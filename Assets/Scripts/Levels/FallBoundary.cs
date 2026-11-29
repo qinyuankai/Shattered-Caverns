@@ -1,0 +1,57 @@
+using UnityEngine;
+
+[RequireComponent(typeof(BoxCollider2D))]
+public sealed class FallBoundary : MonoBehaviour
+{
+    [SerializeField] private BoxCollider2D trigger;
+    [SerializeField, Min(0f)] private float distanceBelowChunks = 4f;
+
+    private LevelManager levelManager;
+
+    private void OnEnable()
+    {
+        if (trigger == null)
+        {
+            Debug.LogError("Fall boundary trigger is not assigned.", this);
+            return;
+        }
+
+        levelManager = FindObjectOfType<LevelManager>();
+        if (levelManager == null) return;
+
+        levelManager.ChunkLayoutChanged += RefreshHeight;
+        RefreshHeight();
+    }
+
+    private void OnDisable()
+    {
+        if (levelManager != null)
+            levelManager.ChunkLayoutChanged -= RefreshHeight;
+
+        levelManager = null;
+    }
+
+    private void RefreshHeight()
+    {
+        float lowestBottom = float.PositiveInfinity;
+        foreach (LevelChunkConfiguration configuration in levelManager.ChunkConfigurations)
+        {
+            if (configuration == null || !configuration.IsPlaced || configuration.chunk == null
+                || !configuration.chunk.TryGetWorldBounds(out Rect bounds)) continue;
+
+            lowestBottom = Mathf.Min(lowestBottom, bounds.yMin);
+        }
+
+        if (float.IsPositiveInfinity(lowestBottom)) return;
+
+        Vector2 halfSize = trigger.size * 0.5f;
+        Transform triggerTransform = trigger.transform;
+        float triggerTop = triggerTransform.TransformPoint(trigger.offset).y
+            + Mathf.Abs(triggerTransform.TransformVector(Vector2.right * halfSize.x).y)
+            + Mathf.Abs(triggerTransform.TransformVector(Vector2.up * halfSize.y).y);
+
+        Vector3 position = transform.position;
+        position.y += lowestBottom - distanceBelowChunks - triggerTop;
+        transform.position = position;
+    }
+}

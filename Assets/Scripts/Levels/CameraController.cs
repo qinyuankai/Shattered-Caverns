@@ -9,16 +9,37 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0f)] private float smoothTime = 0.2f;
     [SerializeField] private float cameraZ = -10f;
     [SerializeField, Min(0.01f)] private float interactionSize = 12f;
+    [SerializeField, Min(0.01f)] private float minFollowSize = 7f;
+    [SerializeField, Min(0.01f)] private float maxFollowSize = 16f;
+    [SerializeField, Min(0.01f)] private float zoomStep = 1f;
+    [SerializeField, Min(0f)] private float zoomRepeatDelay = 0.25f;
+    [SerializeField, Min(0.01f)] private float zoomRepeatInterval = 0.1f;
 
     private Camera controlledCamera;
     private Vector3 movementVelocity;
     private bool isFocusedForInteraction;
-    private Vector3 followPositionBeforeInteraction;
-    private float followSizeBeforeInteraction;
+    private Vector3 positionBeforeInteraction;
+    private float sizeBeforeInteraction;
+    private Vector2 heldPosition;
+    private float heldSize;
+    private float holdTimeRemaining;
+    private float followSizeBeforeHold;
+    private int holdShownFrame;
+    private int heldZoomDirection;
+    private float nextZoomTime;
+
+    private void OnValidate()
+    {
+        maxFollowSize = Mathf.Max(minFollowSize, maxFollowSize);
+    }
 
     private void Awake()
     {
         controlledCamera = GetComponent<Camera>();
+        if (controlledCamera.orthographic)
+        {
+            controlledCamera.orthographicSize = Mathf.Clamp(controlledCamera.orthographicSize, minFollowSize, maxFollowSize);
+        }
 
         if (playerChunkTracker == null)
         {
@@ -36,9 +57,64 @@ public class CameraController : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        GameFlowController flow = GameFlowController.Instance;
+        if (!controlledCamera.orthographic || isFocusedForInteraction || holdTimeRemaining > 0f || Time.timeScale == 0f
+            || (flow != null && flow.BlocksGameplayInput))
+        {
+            heldZoomDirection = 0;
+            return;
+        }
+
+        bool zoomIn = Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus)
+            || (Input.GetKey(KeyCode.Equals)
+                && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+        bool zoomOut = Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus);
+        if (zoomIn == zoomOut)
+        {
+            heldZoomDirection = 0;
+            return;
+        }
+
+        int direction = zoomIn ? -1 : 1;
+        bool directionChanged = direction != heldZoomDirection;
+        float now = Time.time;
+        if (!directionChanged && now < nextZoomTime)
+        {
+            return;
+        }
+
+        heldZoomDirection = direction;
+        nextZoomTime = now + (directionChanged ? zoomRepeatDelay : zoomRepeatInterval);
+        float sizeChange = direction * zoomStep;
+        controlledCamera.orthographicSize = Mathf.Clamp(controlledCamera.orthographicSize + sizeChange, minFollowSize, maxFollowSize);
+    }
+
     private void LateUpdate()
     {
-        if (isFocusedForInteraction || playerChunkTracker == null)
+        if (isFocusedForInteraction)
+        {
+            return;
+        }
+
+        if (holdTimeRemaining > 0f)
+        {
+            if (Time.frameCount != holdShownFrame)
+            {
+                holdTimeRemaining -= Time.deltaTime;
+            }
+
+            if (holdTimeRemaining > 0f)
+            {
+                ApplyHeldView();
+                return;
+            }
+
+            controlledCamera.orthographicSize = followSizeBeforeHold;
+        }
+
+        if (playerChunkTracker == null)
         {
             return;
         }
@@ -54,18 +130,45 @@ public class CameraController : MonoBehaviour
         );
     }
 
+    public void HoldView(Vector2 position, float orthographicSize, float duration)
+    {
+        if (controlledCamera == null || !controlledCamera.orthographic
+            || !IsFinite(position.x) || !IsFinite(position.y)
+            || !IsFinite(orthographicSize) || orthographicSize <= 0f
+            || !IsFinite(duration) || duration <= 0f)
+        {
+            return;
+        }
+
+        if (holdTimeRemaining <= 0f)
+        {
+            followSizeBeforeHold = isFocusedForInteraction ? sizeBeforeInteraction : controlledCamera.orthographicSize;
+        }
+
+        heldPosition = position;
+        heldSize = orthographicSize;
+        holdTimeRemaining = duration;
+        movementVelocity = Vector3.zero;
+
+        if (!isFocusedForInteraction)
+        {
+            holdShownFrame = Time.frameCount;
+            ApplyHeldView();
+        }
+    }
+
     internal void FocusForInteraction(Vector2 targetPosition)
     {
         if (!isFocusedForInteraction)
         {
-            followPositionBeforeInteraction = transform.position;
-            followSizeBeforeInteraction = controlledCamera.orthographicSize;
+            positionBeforeInteraction = transform.position;
+            sizeBeforeInteraction = controlledCamera.orthographicSize;
             movementVelocity = Vector3.zero;
             isFocusedForInteraction = true;
         }
 
         controlledCamera.orthographicSize = interactionSize;
-        transform.position = new Vector3(targetPosition.x, targetPosition.y, followPositionBeforeInteraction.z);
+        transform.position = new Vector3(targetPosition.x, targetPosition.y, positionBeforeInteraction.z);
     }
 
     internal void RestoreFollowView()
@@ -75,9 +178,27 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        transform.position = followPositionBeforeInteraction;
-        controlledCamera.orthographicSize = followSizeBeforeInteraction;
         isFocusedForInteraction = false;
+        if (holdTimeRemaining > 0f)
+        {
+            holdShownFrame = Time.frameCount;
+            ApplyHeldView();
+            return;
+        }
+
+        transform.position = positionBeforeInteraction;
+        controlledCamera.orthographicSize = sizeBeforeInteraction;
+    }
+
+    private void ApplyHeldView()
+    {
+        transform.position = new Vector3(heldPosition.x, heldPosition.y, cameraZ);
+        controlledCamera.orthographicSize = heldSize;
+    }
+
+    private static bool IsFinite(float value)
+    {
+        return !float.IsNaN(value) && !float.IsInfinity(value);
     }
 
     private Vector2 GetTargetPosition()

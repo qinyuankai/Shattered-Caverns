@@ -135,7 +135,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 - 蒲公英携带状态由 `PlayerInventory` 持有的道具实例决定，`PlayerMovement.IsCarryingDandelion` 读取背包状态。
 - `ItemPickup.OnPickedUp` 返回 `bool`，用于表示本次拾取是否成功。
 - 拾取成功时，`PlayerInventory` 调用物品的 `OnPickupSucceeded`。默认销毁物品，蒲公英覆盖该方法并暂时停用本体。
-- 掉空复位时，`PlayerMovement` 恢复重力并通知背包归还蒲公英。背包清除携带记录，并将同一物品移到关卡出生点后重新启用。
+- 掉空复位时，`PlayerMovement` 恢复重力并在身体复位后发出无参数的 `Respawned` 事件。`PlayerInventory` 通过预制体中的移动组件引用订阅该事件，收到通知后清除携带记录，并在原父对象和局部坐标下重新启用同一物品。原区块未放置时，蒲公英随区块一起等到重新放置后可拾取。
 
 ### 3.碎片记录与关卡管理关联
 
@@ -235,7 +235,7 @@ Chunk
 - `PlayerChunkTracker.CurrentChunkCenter` 保存当前区块中心点的世界坐标；当前区块为空时为零向量。
 - 当前区块发生变化时触发 `CurrentChunkChanged` 事件。摄像机和区块交互读取追踪器属性。
 
-### 5.摄像机移动
+### 5.摄像机移动与缩放
 
 - `Camera` 预制体使用 `MainCamera` Tag，挂载 `CameraController`，统一管理跟随视角和区块操作视角。
 - 摄像机在 `LateUpdate` 中于区块追踪器之后更新。
@@ -244,6 +244,9 @@ Chunk
 - 摄像机使用 `Vector3.SmoothDamp` 平滑移动到目标位置，不采用定时跳转。
 - 摄像机的 Z 坐标保持为 `-10`，以适配 2D 正交摄像机。
 - 摄像机使用正交投影，具体可视范围由 `Orthographic Size` 决定。
+- `CameraController.Update` 在正常游玩时读取 `+` 和 `-` 的持续输入，支持主键区和数字键盘。初次按下立即缩放一级，长按 `0.25` 秒后每隔 `0.1` 秒缩放一级。相机初始正交尺寸为 `10`，默认缩放范围为 `7–16`、步长为 `1`。范围、步长和连调节奏均在 `Camera` 预制体上配置。
+- 关卡与机关可在摄像机初始化后调用 `HoldView(Vector2 position, float orthographicSize, float duration)` 临时固定镜头。位置使用世界 XY 坐标，正交尺寸与持续时间须为正数，尺寸可超出手动缩放范围。固定期间忽略手动缩放，结束后恢复固定前的正交尺寸，并平滑跟随玩家当前区块或位置。
+- 固定视角按游戏时间计时。放置或拿下视角接管时保留剩余时间，退出后继续固定。固定期间再次调用会更新位置、尺寸和持续时间，结束时仍恢复第一次固定前的正交尺寸。
 
 ### 6.区块拿下
 
@@ -258,7 +261,7 @@ Chunk
 - 拿下和放置的颜色反馈使用可调节透明度，默认值为 `0.2`，避免覆盖区块原有视觉效果。
 - 满足条件后进入拿下状态并暂停游戏时间。
 - 进入拿下或放置模式时，`PlayerChunkInteraction` 将两个区块中心的中点交给 `CameraController`。控制器暂停跟随并使用操作视角，预制体的操作正交尺寸为 `12`。
-- 退出模式时，`CameraController` 恢复原位置和正交尺寸，并继续跟随。
+- 退出模式时，`CameraController` 优先恢复仍有效的临时固定视角，否则恢复进入操作模式前的位置和正交尺寸并继续跟随。
 - 再次按下 `F` 确认拿下，按下 `X` 取消操作。
 - 确认后通过 `LevelManager.TrySetChunkPlaced` 将目标区块设置为未放置，并加入可使用区块表。
 
@@ -289,7 +292,7 @@ Chunk
 
 ### 10.天气机关
 
-- 关卡初始化、应用放置或旋转预览、还原预览及确认区块操作后，`LevelManager` 同步 2D 物理变换并发出布局变更事件。当前激活的冻僵区块通过 `ChunkSunlightVisual` 重算瓦片颜色，包含临时激活的放置预览。每块实体瓦片从顶部中心向世界上方使用 `WeatherMechanismPhysics.HasClearSky` 检测遮挡。照到日光的瓦片保留原色，阴影下的瓦片乘以预制体配置的亮度倍率。
+- 关卡初始化、应用放置或旋转预览、还原预览及确认区块操作后，`LevelManager` 同步 2D 物理变换并发出布局变更事件。当前激活的冻僵区块通过 `ChunkSunlightVisual` 重算瓦片颜色，包含临时激活的放置预览。每块实体瓦片从顶部中心向世界上方使用 `WeatherMechanismPhysics.HasClearSky` 检测遮挡。照到日光的瓦片保留原色，阴影下的瓦片乘以预制体配置的亮度倍率。区块停用时恢复所有受日照系统处理过的瓦片原色，取消放置或切换预览时，收回的区块在浏览中以原色显示。
 - `SunlightBud` 和 `AbsorbentMoss` 预制体作为所属区块的子对象摆放，读取父级 `ChunkWeather`。在 `FixedUpdate` 从预制体的采样点沿世界上方检测 `Solid`，排除机关自身的碰撞体。区块确认放置时同步物理变换。
 - `SunlightBud` 以花心为原点，切换闭合外观和预设的 3×1 `BoxCollider2D` 平台。
 - `AbsorbentMoss` 以底边中心为原点，累计淋雨达 `absorptionSeconds` 后切换到湿态。预设的 3×1 和 3×6 碰撞体底边对齐。
@@ -329,16 +332,18 @@ Chunk
 - `GameFlowController` 在场景加载前实例化该 Prefab，并使用 `DontDestroyOnLoad` 保留；不需要在每个关卡重复放置管理器。
 - 同一 Prefab 内的 UI、音频与流程引用均序列化绑定。关卡中的玩家与交互组件在场景加载后查找。
 - UI 采用 uGUI 和 TextMeshPro。Canvas 使用 1600×900 参考分辨率与 Scale With Screen Size。
-- 主菜单背景使用 `Assets/Art/Backgrounds/MainMenuBackground.png`，按 Sprite (2D and UI) 导入，关闭 Mipmap 与纹理压缩，使用 Bilinear 过滤和 Clamp 包裹。
-- `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例并裁切超出部分；背景和全屏遮罩均关闭 Raycast Target，不阻挡菜单按钮。
-- 主菜单标题使用保留原图比例的透明 Sprite `Assets/Art/UI/MainMenuTitle.png`。
-- 主菜单标题与开始、继续、选关居中排列，声音设置和退出分别锚定左下与右下。中央按钮共用切角木牌 Sprite，悬停及键盘选中使用带暖灯高光和碎片标记的 Sprite，按钮文字以实际字形的中线垂直居中，禁用继续时压暗，角落按钮使用文字颜色反馈，原有点击事件保持序列化绑定。
+- 主菜单背景使用内含标题的 `Assets/Art/Backgrounds/MainMenuCaveBackground.png`，按 Sprite (2D and UI) 导入，使用 Point 过滤、Clamp 包裹，关闭 Mipmap 和纹理压缩。
+- `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
+- 主菜单面板打开后，从下一帧起按任意键盘按键，由 `GameInterfaceController.StartGame` 打开选关面板。关卡在选关地图中通过关卡门加载。继续、选关、设置和退出的独立主菜单按钮设为停用。
 - 选关由 `LevelSelectMap` 在 `LevelSelectPanel` 中生成 16×16 格的 uGUI 地图。地图运动使用不受时间缩放影响的 UI 坐标，与关卡物理独立。
 - 关卡门按配置顺序从 `00` 开始编号，每页最多 12 扇门，超过时使用 Page Up / Page Down 切换地图。门的颜色和进关权限读取现有存档，进门复用 `GameFlowController.LoadLevel`。
 - 设置界面使用三个独立音量卡片展示标签、用途说明、滑轨与百分比；打开页面时以 `SetValueWithoutNotify` 同步存档值并默认聚焦总音量，从暂停状态进入和返回时保持全局暂停。
-- 暂停界面使用半透明全屏遮罩和居中内容卡片，继续操作为默认焦点，重新开始使用警示层级；界面只调用 `GameFlowController` 的暂停、恢复、重开和返回接口，不直接修改时间缩放。
+- 暂停界面使用暖色半透明全屏遮罩、居中的 `PauseMenuCard.png` 岩框，以及复用 `MainMenuStoneButton.png` 的石质按钮。岩框内侧由不透明的 `ContentBacking` 补底。两张图使用 Point 过滤。继续探索为默认焦点，重开按钮使用暖红色提示。暂停、恢复和场景切换仍由 `GameFlowController` 执行。
+- `GameInterfaceController` 用 `M` 切换区块浏览。`GameFlowController` 通过 `BrowsingChunks` 状态暂停时间并阻断角色输入，区块操作进行中暂不进入浏览。
+- `ChunkCollectionPanel` 按 `LevelManager.ChunkConfigurations` 的顺序列出 `isMovable` 为真的区块，用 `IsChunkUnlocked` 与 `HasFragment` 确定显示状态。预览方形边长默认为视口高度的 85%，窄窗口时按宽度收缩。
+- `ChunkPreviewGraphic` 使用区块边界、瓦片与 Sprite 的数据生成只读 UI 网格，保留区块当前的旋转和镜像。未激活的矩形瓦片地图通过父级 `Grid` 的格尺寸、格间距与瓦片锚点计算位置。预览使用透明底，略去区块的背景 Sprite。未解锁区块根据碎片总数计算固定的周界分割点，按碎片编号顺时针划分，并以不透明的近黑色覆盖缺失区域。所有区块显示白色边框，边框和分割线共用线宽，两侧各有约一个屏幕像素宽的透明度过渡。已解锁区块直接显示完整预览。
 - 通关与失败继续共用 `ResultPanel`：控制器根据流程状态切换标题、说明和暖金/暖红强调色；有下一关时默认聚焦下一关，否则默认聚焦重试。
-- HUD 使用左上状态卡、右上暂停入口和底部操作提示条；普通、放置与拿下状态使用不同文字和强调色，仍以 0.15 秒间隔只读 `LevelManager` 与 `PlayerChunkInteraction`。
+- HUD 使用左上状态卡、右上石质「暂停 Esc」按钮和底部操作提示条。暂停按钮复用暂停面板的石牌和颜色反馈，点击调用 `OpenPause`。普通、放置与拿下状态使用不同文字和强调色，仍以 0.15 秒间隔只读 `LevelManager` 与 `PlayerChunkInteraction`。
 - 主菜单、选关、设置、暂停和结果面板带 0.12 秒 unscaled-time 淡入；淡入不禁用交互，场景加载期间的输入屏蔽仍由 Loading 状态和 Transition CanvasGroup 负责。
 - 全局按钮统一 Hover、Selected、Pressed 和 Disabled 色彩反馈；Canvas 按 1600×900 高度适配，已覆盖 4:3、16:9、16:10 和约 21:9 比例。
 - 中文字体位于 `Assets/Settings/Fonts`，使用 Noto Sans SC，附带 OFL 许可；TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
@@ -367,8 +372,8 @@ Chunk
 - `LevelFlowEvents` 可挂到出口或机关对象，通过 UnityEvent 绑定其公开通关、失败、整关重开和玩家复位方法。该组件本身不判断碰撞或通关条件。
 - `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口、伤害区域或掉空区域，使用 Inspector 选择通关、失败、玩家复位或重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的碰撞体，默认只触发一次。
 - 在关卡场景中直接摆放玩家，玩家根对象的位置就是出生位置。`GameFlowController` 在加载关卡时将该位置记录在内存中，供 `RespawnPlayer()` 使用。
-- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。
-- 第 0 关和冬、春关卡使用 `Assets/Prefab/FallBoundary.prefab`。预制体配置可重复触发的 `RespawnPlayer` 动作，只响应玩家实体碰撞体。各场景根据地图布局配置位置和覆盖宽度。
+- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的 Sprite、颜色、材质和排序统一设置在预制体上，关卡实例继承该配置。
+- 第 0 关和冬、春关卡使用 `Assets/Prefab/FallBoundary.prefab`。预制体配置可重复触发的 `RespawnPlayer` 动作，只响应玩家实体碰撞体。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.ChunkLayoutChanged` 时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
 - 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。
 - 场景切换时取消当前区块预览、禁用移动输入，使用不受 Time.timeScale 影响的淡入淡出，加载期间屏蔽重复加载请求。
 
@@ -399,14 +404,15 @@ Chunk
 
 ### 6.Editor 工具与验证
 
-- `Tools > Shattered Caverns > Build Game Interface` 使用 Unity API 生成初始资源，已有 GameApplication 时拒绝覆盖；正常开发直接编辑现有 Prefab。
+- `Tools > Shattered Caverns > Build Game Interface` 在 UI 预制体缺失时，复用现有关卡配置和字体生成 `GameApplication.prefab`。主菜单场景及关卡构建列表由项目单独维护。
+- `Tools > Shattered Caverns > Apply Responsive Layout` 应用当前 CanvasScaler、HUD 暂停按钮和主菜单按键提示的布局。
 - `Tools > Shattered Caverns > Apply Main Menu Redesign`（macOS `Cmd+Shift+M`）通过 Unity API 配置背景导入并将主菜单视觉结构应用到现有 Prefab。
 - `Tools > Shattered Caverns > Apply Settings Redesign` 通过 Unity API 将声音设置的卡片、滑轨、手柄、百分比和导航样式应用到现有 Prefab，不修改音频与存档架构。
-- `Tools > Shattered Caverns > Apply Pause Redesign` 通过 Unity API 将遮罩、中央卡片、按钮层级与提示信息应用到现有 Prefab，不修改暂停职责边界或区块交互代码。
+- `Tools > Shattered Caverns > Apply Pause Redesign` 通过 Unity API 将遮罩、中央卡片和按钮排版应用到现有 Prefab，不修改暂停职责边界或区块交互代码。
 - `Tools > Shattered Caverns > Apply Result Redesign` 通过 Unity API 将结果遮罩、中央卡片、状态强调条和按钮层级应用到共用结果面板。
 - `Tools > Shattered Caverns > Apply HUD Redesign` 通过 Unity API 将状态卡、暂停入口和底部提示条应用到现有 HUD，不创建第二份玩法状态。
 - `Tools > Shattered Caverns > Apply Interface Polish` 为五个主要面板配置 CanvasGroup，并统一按钮状态色和 CanvasScaler 适配设置。
 - `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、菜单焦点、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面、音频与继续游戏。
 - 验证报告输出到被忽略的 `Logs/GameFlowValidation.txt`；测试前备份该存档键，退出测试后恢复，不影响玩家进度。
 - 验证器临时允许后台运行，避免编辑器失去焦点时停止场景帧而导致超时。
-- 当前 macOS Editor 流程验证通过 36 项检查，并检查所有项目 Prefab 无 Missing Script；尚未验证 Windows 构建或正式音频听感。
+- 旧版主菜单的 macOS Editor 流程验证曾通过 36 项检查。当前纯文字主菜单沿用流程验证工具，已更新验证入口。

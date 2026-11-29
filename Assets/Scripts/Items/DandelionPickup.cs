@@ -1,5 +1,3 @@
-using UnityEngine;
-
 public sealed class DandelionPickup : ItemPickup
 {
     public override bool OnPickedUp(PlayerInventory inventory)
@@ -12,10 +10,8 @@ public sealed class DandelionPickup : ItemPickup
         gameObject.SetActive(false);
     }
 
-    internal void ReturnToSpawn(Vector3 spawnPosition)
+    internal void RestorePickup()
     {
-        transform.SetParent(null, true);
-        transform.position = spawnPosition;
         gameObject.SetActive(true);
     }
 }

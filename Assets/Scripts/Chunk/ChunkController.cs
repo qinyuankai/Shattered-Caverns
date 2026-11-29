@@ -9,6 +9,7 @@ public class ChunkController : MonoBehaviour
 
     public int ChunkId => chunkId;
     public ChunkWeather Weather => weather;
+    internal SpriteRenderer BackgroundRenderer => backgroundRenderer;
 
     private Color originalBackgroundColor;
 
@@ -50,6 +51,22 @@ public class ChunkController : MonoBehaviour
 
         return Mathf.Abs(localPoint.x - localCenter.x) <= halfSize.x
             && Mathf.Abs(localPoint.y - localCenter.y) <= halfSize.y;
+    }
+
+    internal bool TryGetWorldBounds(out Rect bounds)
+    {
+        bounds = default;
+        if (boundary == null) return false;
+
+        Vector2 center = WorldCenter;
+        Vector2 halfSize = boundary.size * 0.5f;
+        Vector2 horizontal = boundary.transform.TransformVector(Vector2.right * halfSize.x);
+        Vector2 vertical = boundary.transform.TransformVector(Vector2.up * halfSize.y);
+        Vector2 extents = new Vector2(Mathf.Abs(horizontal.x) + Mathf.Abs(vertical.x),
+            Mathf.Abs(horizontal.y) + Mathf.Abs(vertical.y));
+        bounds = Rect.MinMaxRect(center.x - extents.x, center.y - extents.y,
+            center.x + extents.x, center.y + extents.y);
+        return bounds.width > 0f && bounds.height > 0f;
     }
 
     public float GetWorldSizeAlongDirection(Vector2 worldDirection)

@@ -1,22 +1,24 @@
-using System.IO;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Events;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public static class GameInterfaceBuilder
 {
-    private const string MainMenuTitlePath = "Assets/Art/UI/MainMenuTitle.png";
-    private const string MainMenuBackgroundPath = "Assets/Art/Backgrounds/MainMenuBackground.png";
+    private const string ApplicationPrefabPath = "Assets/Resources/GameApplication.prefab";
+    private const string StartPromptText = "PRESS ANY KEY TO START";
+    private const float StartPromptFontSize = 26f;
+    private static readonly Color StartPromptColor = new Color(0.97f, 0.86f, 0.68f);
+    private const string MainMenuBackgroundPath = "Assets/Art/Backgrounds/MainMenuCaveBackground.png";
+    private const string PauseCardPath = "Assets/Art/UI/PauseMenuCard.png";
+    private const string StoneButtonPath = "Assets/Art/UI/MainMenuStoneButton.png";
+    private const string ChunkNavigationArrowPath = "Assets/Art/UI/ChunkNavigationArrow.png";
     private static TMP_FontAsset font;
     private static readonly Color Ink = new Color(0.035f, 0.065f, 0.09f);
+    private static readonly Color GameplayOverlay = new Color(0.07f, 0.045f, 0.03f, 0.67f);
     private static readonly Color Surface = new Color(0.075f, 0.13f, 0.16f);
     private static readonly Color Accent = new Color(0.5f, 0.87f, 0.72f);
     private static readonly Color Gold = new Color(0.91f, 0.66f, 0.29f);
@@ -27,75 +29,45 @@ public static class GameInterfaceBuilder
     public static void Build()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        if (AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/GameApplication.prefab") != null)
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(ApplicationPrefabPath) != null)
         {
             Debug.LogWarning("GameApplication already exists. Edit the existing prefab instead of regenerating it.");
             return;
         }
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        if (Resources.Load<TMP_Settings>("TMP Settings") == null)
+
+        GameConfiguration configuration = AssetDatabase.LoadAssetAtPath<GameConfiguration>("Assets/Settings/GameConfiguration.asset");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Settings/Fonts/CavernsChinese.asset");
+        if (configuration == null || font == null)
         {
-            AssetDatabase.importPackageCompleted += AfterPackageImport;
-            AssetDatabase.ImportPackage("Packages/com.unity.textmeshpro/Package Resources/TMP Essential Resources.unitypackage", false);
+            Debug.LogError("Rebuilding GameApplication requires the existing game configuration and CavernsChinese font assets.");
             return;
         }
-        AssetDatabase.Refresh();
-        if (AssetDatabase.IsValidFolder("Assets/TextMesh Pro"))
-            AssetDatabase.MoveAsset("Assets/TextMesh Pro", "Assets/Settings/TextMeshPro");
-        ConfigureRendering();
-        font = CreateFont();
-        GameConfiguration configuration = ScriptableObject.CreateInstance<GameConfiguration>();
-        AssetDatabase.CreateAsset(configuration, "Assets/Settings/GameConfiguration.asset");
-        SerializedObject config = new SerializedObject(configuration);
-        SerializedProperty levels = config.FindProperty("levels");
-        levels.arraySize = 1;
-        SerializedProperty first = levels.GetArrayElementAtIndex(0);
-        first.FindPropertyRelative("id").stringValue = "cavern-01";
-        first.FindPropertyRelative("displayName").stringValue = "初探洞窟";
-        first.FindPropertyRelative("scenePath").stringValue = "Assets/Scenes/Level0.unity";
-        config.ApplyModifiedPropertiesWithoutUndo();
+
         BuildApplication(configuration);
-        Scene menu = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        GameObject cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener));
-        Camera camera = cameraObject.GetComponent<Camera>();
-        cameraObject.tag = "MainCamera";
-        camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = Ink;
-        camera.orthographic = true;
-        cameraObject.transform.position = new Vector3(0f, 0f, -10f);
-        EditorSceneManager.SaveScene(menu, configuration.MainMenuScenePath);
-        EditorBuildSettings.scenes = new[]
-        {
-            new EditorBuildSettingsScene(configuration.MainMenuScenePath, true),
-            new EditorBuildSettingsScene(configuration.Levels[0].scenePath, true)
-        };
         AssetDatabase.SaveAssets();
-        Debug.Log("Game interface created. Open MainMenu and press Play.");
+        Debug.Log("GameApplication created using the existing project configuration.");
     }
 
     [MenuItem("Tools/Shattered Caverns/Apply Responsive Layout")]
     public static void ApplyResponsiveLayout()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
-            root.GetComponentInChildren<CanvasScaler>(true).matchWidthOrHeight = 1f;
-            RectTransform pause = root.transform.Find("GameCanvas/GameHUD/PauseButton").GetComponent<RectTransform>();
-            pause.anchorMin = pause.anchorMax = pause.pivot = Vector2.one;
-            pause.anchoredPosition = new Vector2(-40, -30);
-            Transform art = root.transform.Find("GameCanvas/MainMenuPanel/CavernIllustration");
-            for (int i = 0; i < 9; i++)
+            CanvasScaler scaler = root.GetComponentInChildren<CanvasScaler>(true);
+            RectTransform pause = root.transform.Find("GameCanvas/GameHUD/PauseButton") as RectTransform;
+            RectTransform prompt = root.transform.Find("GameCanvas/MainMenuPanel/StartPrompt") as RectTransform;
+            if (scaler == null || pause == null || prompt == null)
             {
-                Transform block = art.Find("CavernBlock" + i);
-                if (block == null) continue;
-                block.GetComponent<RectTransform>().anchoredPosition = new Vector2(780 + i % 3 * 142, -285 - i / 3 * 142);
+                Debug.LogError("GameApplication is missing the CanvasScaler, PauseButton or StartPrompt.");
+                return;
             }
-            RectTransform caption = art.Find("Caption").GetComponent<RectTransform>();
-            caption.anchoredPosition = new Vector2(780, -760);
-            caption.sizeDelta = new Vector2(350, 45);
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+
+            scaler.matchWidthOrHeight = 1f;
+            PositionHudPauseButton(pause);
+            PositionStartPrompt(prompt);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
@@ -108,15 +80,15 @@ public static class GameInterfaceBuilder
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         ConfigureMainMenuBackground();
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
             Transform mainMenu = root.transform.Find("GameCanvas/MainMenuPanel");
+            GameInterfaceController ui = root.GetComponentInChildren<GameInterfaceController>(true);
             ApplyMainMenuStyle(mainMenu);
-            Assign(root.GetComponentInChildren<GameInterfaceController>(true), "continueLabel",
+            Assign(ui, "continueLabel",
                 mainMenu.Find("ContinueButton/Label").GetComponent<TMP_Text>());
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
@@ -129,13 +101,12 @@ public static class GameInterfaceBuilder
     public static void ApplySettingsRedesign()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
             Transform settings = root.transform.Find("GameCanvas/SettingsPanel");
             ApplySettingsStyle(settings);
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
@@ -148,12 +119,11 @@ public static class GameInterfaceBuilder
     public static void ApplyPauseRedesign()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
             ApplyPauseStyle(root.transform.Find("GameCanvas/PausePanel"));
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
@@ -166,13 +136,12 @@ public static class GameInterfaceBuilder
     public static void ApplyResultRedesign()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
             GameInterfaceController ui = root.GetComponentInChildren<GameInterfaceController>(true);
             ApplyResultStyle(root.transform.Find("GameCanvas/ResultPanel"), ui);
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
@@ -185,12 +154,11 @@ public static class GameInterfaceBuilder
     public static void ApplyHudRedesign()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
             ApplyHudStyle(root.transform.Find("GameCanvas/GameHUD"));
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
@@ -203,29 +171,33 @@ public static class GameInterfaceBuilder
     public static void ApplyInterfacePolish()
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
-        string path = "Assets/Resources/GameApplication.prefab";
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
+        GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
             CanvasScaler scaler = root.GetComponentInChildren<CanvasScaler>(true);
             scaler.matchWidthOrHeight = 1f;
-            Transform canvas = root.transform.Find("GameCanvas");
-            string[] panelNames = { "MainMenuPanel", "LevelSelectPanel", "SettingsPanel", "PausePanel", "ResultPanel" };
-            foreach (string panelName in panelNames)
-            {
-                Transform panel = canvas.Find(panelName);
-                if (panel != null && panel.GetComponent<CanvasGroup>() == null) panel.gameObject.AddComponent<CanvasGroup>();
-            }
-            Transform mainMenu = canvas.Find("MainMenuPanel");
-            foreach (Button button in canvas.GetComponentsInChildren<Button>(true))
-                if (mainMenu == null || !button.transform.IsChildOf(mainMenu)) ApplyUnifiedButtonState(button);
-            PrefabUtility.SaveAsPrefabAsset(root, path);
+            ApplyInterfacePolish(scaler.transform);
+            PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
         Debug.Log("Interface polish applied.");
+    }
+
+    private static void ApplyInterfacePolish(Transform canvas)
+    {
+        string[] panelNames = { "MainMenuPanel", "LevelSelectPanel", "SettingsPanel", "PausePanel", "ChunkCollectionPanel", "ResultPanel" };
+        foreach (string panelName in panelNames)
+        {
+            Transform panel = canvas.Find(panelName);
+            if (panel != null && panel.GetComponent<CanvasGroup>() == null) panel.gameObject.AddComponent<CanvasGroup>();
+        }
+
+        Transform mainMenu = canvas.Find("MainMenuPanel");
+        foreach (Button button in canvas.GetComponentsInChildren<Button>(true))
+            if (mainMenu == null || !button.transform.IsChildOf(mainMenu)) ApplyUnifiedButtonState(button);
     }
 
     private static void ApplyUnifiedButtonState(Button button)
@@ -248,7 +220,7 @@ public static class GameInterfaceBuilder
         importer.textureType = TextureImporterType.Sprite;
         importer.spriteImportMode = SpriteImportMode.Single;
         importer.mipmapEnabled = false;
-        importer.filterMode = FilterMode.Bilinear;
+        importer.filterMode = FilterMode.Point;
         importer.wrapMode = TextureWrapMode.Clamp;
         importer.textureCompression = TextureImporterCompression.Uncompressed;
         importer.SaveAndReimport();
@@ -275,96 +247,47 @@ public static class GameInterfaceBuilder
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         fitter.aspectRatio = backgroundSprite == null ? 16f / 9f : backgroundSprite.rect.width / backgroundSprite.rect.height;
 
-        Transform existingShade = mainMenu.Find("MenuShade");
-        GameObject shade = existingShade == null
-            ? new GameObject("MenuShade", typeof(RectTransform), typeof(Image))
-            : existingShade.gameObject;
-        shade.transform.SetParent(mainMenu, false);
-        shade.transform.SetSiblingIndex(1);
-        Stretch(shade.GetComponent<RectTransform>());
-        Image shadeImage = shade.GetComponent<Image>();
-        shadeImage.color = new Color(0.01f, 0.02f, 0.035f, 0.22f);
-        shadeImage.raycastTarget = false;
+        Transform shade = mainMenu.Find("MenuShade");
+        if (shade != null) shade.gameObject.SetActive(false);
 
-        foreach (string name in new[] { "Eyebrow", "Subtitle", "Footer" })
+        foreach (string name in new[] { "Eyebrow", "Subtitle", "Footer", "StartButton" })
         {
             Transform decoration = mainMenu.Find(name);
             if (decoration != null) Object.DestroyImmediate(decoration.gameObject);
         }
 
         Transform title = mainMenu.Find("Title");
-        TextMeshProUGUI titleText = title.GetComponent<TextMeshProUGUI>();
-        if (titleText != null) Object.DestroyImmediate(titleText);
-        Image titleImage = title.GetComponent<Image>();
-        if (titleImage == null) titleImage = title.gameObject.AddComponent<Image>();
-        Place(titleImage.rectTransform, new Vector2(0, 190), new Vector2(470, 160));
-        titleImage.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MainMenuTitlePath);
-        titleImage.preserveAspect = true;
-        titleImage.raycastTarget = false;
+        if (title != null) Object.DestroyImmediate(title.gameObject);
 
-        Vector2 center = new Vector2(0.5f, 0.5f);
-        Vector2 mainSize = new Vector2(320, 54);
-        Vector2 cornerSize = new Vector2(154, 48);
-        StyleMenuButton(mainMenu.Find("StartButton"), "开始游戏", center, new Vector2(0, 54), mainSize, 28);
-        StyleMenuButton(mainMenu.Find("ContinueButton"), "继续游戏", center, new Vector2(0, -10), mainSize, 28);
-        StyleMenuButton(mainMenu.Find("LevelsButton"), "选择关卡", center, new Vector2(0, -74), mainSize, 28);
-        StyleMenuButton(mainMenu.Find("SettingsButton"), "声音设置", Vector2.zero, new Vector2(34, 26), cornerSize, 21);
-        StyleMenuButton(mainMenu.Find("QuitButton"), "退出游戏", Vector2.right, new Vector2(-34, 26), cornerSize, 21);
-    }
-
-    private static void StyleMenuButton(Transform target, string value, Vector2 anchor, Vector2 position,
-        Vector2 size, float fontSize)
-    {
-        RectTransform rect = target.GetComponent<RectTransform>();
-        rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-        rect.sizeDelta = size;
-        rect.anchoredPosition = position;
-
-        Image image = target.GetComponent<Image>();
-        bool framed = anchor.x == 0.5f;
-        image.color = framed ? Color.white : new Color(0f, 0f, 0f, 0.08f);
-        Transform existingFill = target.Find("ButtonFill");
-        if (existingFill != null) Object.DestroyImmediate(existingFill.gameObject);
-
-        Transform accent = target.Find("Accent");
-        if (accent != null) Object.DestroyImmediate(accent.gameObject);
-
-        TextMeshProUGUI label = target.Find("Label").GetComponent<TextMeshProUGUI>();
-        Stretch(label.rectTransform);
-        label.text = value;
-        label.fontSize = fontSize;
-        label.color = White;
-        label.alignment = TextAlignmentOptions.Center;
-        label.fontStyle = FontStyles.Normal;
-        label.raycastTarget = false;
-
-        Button button = target.GetComponent<Button>();
-        button.targetGraphic = framed ? (Graphic)image : label;
-        if (framed)
+        foreach (string name in new[] { "ContinueButton", "LevelsButton", "SettingsButton", "QuitButton" })
         {
-            image.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenuSignNormal.png");
-            button.transition = Selectable.Transition.SpriteSwap;
-            SpriteState state = button.spriteState;
-            state.highlightedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenuSignFocus.png");
-            state.selectedSprite = state.highlightedSprite;
-            state.pressedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenuSignPressed.png");
-            state.disabledSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenuSignDisabled.png");
-            button.spriteState = state;
-            label.alignment = TextAlignmentOptions.Midline;
-            label.margin = new Vector4(56f, 0f, 56f, 0f);
-            label.enableWordWrapping = false;
-            label.overflowMode = target.name == "ContinueButton" ? TextOverflowModes.Truncate : TextOverflowModes.Ellipsis;
-            return;
+            Transform alternateButton = mainMenu.Find(name);
+            if (alternateButton != null) alternateButton.gameObject.SetActive(false);
         }
 
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1f, 0.87f, 0.61f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.pressedColor = new Color(0.81f, 0.65f, 0.39f);
-        colors.disabledColor = new Color(0.58f, 0.62f, 0.64f, 0.62f);
-        colors.fadeDuration = 0.12f;
-        button.colors = colors;
+        TextMeshProUGUI prompt = mainMenu.Find("StartPrompt")?.GetComponent<TextMeshProUGUI>();
+        if (prompt == null)
+        {
+            prompt = Text(mainMenu, "StartPrompt", StartPromptText, Vector2.zero, Vector2.zero,
+                StartPromptFontSize, StartPromptColor);
+        }
+
+        prompt.font = mainMenu.Find("ContinueButton/Label").GetComponent<TMP_Text>().font;
+        prompt.text = StartPromptText;
+        prompt.fontSize = StartPromptFontSize;
+        prompt.color = StartPromptColor;
+        prompt.alignment = TextAlignmentOptions.Center;
+        prompt.enableWordWrapping = false;
+        prompt.raycastTarget = false;
+        PositionStartPrompt(prompt.rectTransform);
+    }
+
+    private static void PositionStartPrompt(RectTransform rect)
+    {
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f, 96f);
+        rect.sizeDelta = new Vector2(520f, 48f);
     }
 
     private static void ApplySettingsStyle(Transform settings)
@@ -506,7 +429,7 @@ public static class GameInterfaceBuilder
     {
         if (pause == null) return;
         Image overlay = pause.GetComponent<Image>();
-        overlay.color = new Color(0.01f, 0.025f, 0.04f, 0.72f);
+        overlay.color = GameplayOverlay;
 
         Transform existingCard = pause.Find("ContentCard");
         GameObject card = existingCard == null
@@ -514,28 +437,34 @@ public static class GameInterfaceBuilder
             : existingCard.gameObject;
         card.transform.SetParent(pause, false);
         card.transform.SetAsFirstSibling();
-        Place(card.GetComponent<RectTransform>(), Vector2.zero, new Vector2(620, 650));
+        Place(card.GetComponent<RectTransform>(), Vector2.zero, new Vector2(620, 620));
         Image cardImage = card.GetComponent<Image>();
-        cardImage.color = new Color(Surface.r, Surface.g, Surface.b, 0.97f);
+        cardImage.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PauseCardPath);
+        cardImage.type = Image.Type.Simple;
+        cardImage.color = Color.white;
         cardImage.raycastTarget = false;
 
-        StylePauseText(pause.Find("Title"), "暂停探索", new Vector2(0, 245), new Vector2(500, 72), 44, White, FontStyles.Bold);
-        StylePauseText(pause.Find("Subtitle"), "前路仍在，稍作停留。", new Vector2(0, 188), new Vector2(500, 34), 18, Muted, FontStyles.Normal);
-        StylePauseButton(pause.Find("ResumeButton"), "继续探索", new Vector2(0, 95), new Vector2(420, 62), PauseButtonStyle.Primary);
-        StylePauseButton(pause.Find("SettingsButton"), "声音设置", new Vector2(0, 18), new Vector2(420, 54), PauseButtonStyle.Secondary);
-        StylePauseButton(pause.Find("RestartButton"), "重新开始本关", new Vector2(0, -50), new Vector2(420, 54), PauseButtonStyle.Warning);
-        StylePauseButton(pause.Find("MenuButton"), "返回主菜单", new Vector2(0, -118), new Vector2(420, 54), PauseButtonStyle.Secondary);
-        StylePauseText(pause.Find("RestartHint"), "重新开始会重置本关；关卡解锁与声音设置会保留。", new Vector2(0, -225), new Vector2(500, 54), 15, Muted, FontStyles.Normal);
+        Image backing = pause.Find("ContentBacking")?.GetComponent<Image>();
+        if (backing == null)
+            backing = Panel(pause, "ContentBacking", Color.clear).GetComponent<Image>();
+        backing.transform.SetAsFirstSibling();
+        Place(backing.rectTransform, Vector2.zero, new Vector2(520, 520));
+        backing.color = new Color32(59, 46, 39, 255);
+        backing.raycastTarget = false;
 
-        Transform rule = pause.Find("Divider");
-        GameObject ruleObject = rule == null
-            ? new GameObject("Divider", typeof(RectTransform), typeof(Image))
-            : rule.gameObject;
-        ruleObject.transform.SetParent(pause, false);
-        Place(ruleObject.GetComponent<RectTransform>(), new Vector2(0, 157), new Vector2(420, 1));
-        Image ruleImage = ruleObject.GetComponent<Image>();
-        ruleImage.color = new Color(Accent.r, Accent.g, Accent.b, 0.28f);
-        ruleImage.raycastTarget = false;
+        foreach (string name in new[] { "Subtitle", "Divider", "RestartHint" })
+        {
+            Transform decoration = pause.Find(name);
+            if (decoration != null) Object.DestroyImmediate(decoration.gameObject);
+        }
+
+        StylePauseText(pause.Find("Title"), "暂停探索", new Vector2(0, 214), new Vector2(480, 64),
+            46, new Color(0.97f, 0.86f, 0.68f), FontStyles.Bold);
+        Sprite stoneButton = AssetDatabase.LoadAssetAtPath<Sprite>(StoneButtonPath);
+        StylePauseButton(pause.Find("ResumeButton"), "继续探索", 120, stoneButton, PauseButtonStyle.Primary);
+        StylePauseButton(pause.Find("SettingsButton"), "声音设置", 24, stoneButton, PauseButtonStyle.Secondary);
+        StylePauseButton(pause.Find("RestartButton"), "重新开始本关", -72, stoneButton, PauseButtonStyle.Warning);
+        StylePauseButton(pause.Find("MenuButton"), "返回主菜单", -168, stoneButton, PauseButtonStyle.Secondary);
     }
 
     private enum PauseButtonStyle
@@ -558,35 +487,42 @@ public static class GameInterfaceBuilder
         text.alignment = TextAlignmentOptions.Center;
     }
 
-    private static void StylePauseButton(Transform target, string value, Vector2 position, Vector2 size, PauseButtonStyle style)
+    private static void StylePauseButton(Transform target, string value, float y, Sprite sprite, PauseButtonStyle style)
     {
         if (target == null) return;
-        Place(target.GetComponent<RectTransform>(), position, size);
+        Place(target.GetComponent<RectTransform>(), new Vector2(0, y), new Vector2(384, 82));
+        StyleStoneButton(target, value, sprite, style, style == PauseButtonStyle.Primary ? 26 : 24);
+    }
+
+    private static void StyleStoneButton(Transform target, string value, Sprite sprite, PauseButtonStyle style, float fontSize)
+    {
         Image image = target.GetComponent<Image>();
+        image.sprite = sprite;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = false;
         image.color = style == PauseButtonStyle.Primary
-            ? Gold
+            ? Color.white
             : style == PauseButtonStyle.Warning
-                ? new Color(0.27f, 0.15f, 0.14f, 1f)
-                : new Color(Ink.r, Ink.g, Ink.b, 0.82f);
+                ? new Color(0.92f, 0.68f, 0.59f)
+                : new Color(0.83f, 0.77f, 0.69f);
         Button button = target.GetComponent<Button>();
         ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = style == PauseButtonStyle.Warning
-            ? new Color(1f, 0.72f, 0.63f)
-            : new Color(0.78f, 1f, 0.91f);
+        colors.colorMultiplier = 1.15f;
+        colors.normalColor = new Color(0.83f, 0.83f, 0.83f);
+        colors.highlightedColor = new Color(1f, 0.91f, 0.73f);
         colors.selectedColor = colors.highlightedColor;
-        colors.pressedColor = style == PauseButtonStyle.Warning
-            ? new Color(0.72f, 0.45f, 0.4f)
-            : new Color(0.52f, 0.72f, 0.65f);
+        colors.pressedColor = new Color(0.66f, 0.56f, 0.46f);
         colors.fadeDuration = 0.1f;
         button.colors = colors;
         Transform labelTarget = target.Find("Label");
         if (labelTarget == null) return;
         TextMeshProUGUI label = labelTarget.GetComponent<TextMeshProUGUI>();
-        label.text = style == PauseButtonStyle.Primary ? value + "    →" : value;
-        label.fontSize = style == PauseButtonStyle.Primary ? 23 : 20;
+        Stretch(label.rectTransform);
+        label.alignment = TextAlignmentOptions.Center;
+        label.text = value;
+        label.fontSize = fontSize;
         label.fontStyle = style == PauseButtonStyle.Primary ? FontStyles.Bold : FontStyles.Normal;
-        label.color = style == PauseButtonStyle.Primary ? Ink : White;
+        label.color = new Color(0.99f, 0.91f, 0.77f);
     }
 
     private static void ApplyResultStyle(Transform result, GameInterfaceController ui)
@@ -704,23 +640,7 @@ public static class GameInterfaceBuilder
             progress.alignment = TextAlignmentOptions.TopLeft;
         }
 
-        Transform pauseTarget = hud.Find("PauseButton");
-        if (pauseTarget != null)
-        {
-            RectTransform pauseRect = pauseTarget.GetComponent<RectTransform>();
-            pauseRect.anchorMin = pauseRect.anchorMax = pauseRect.pivot = Vector2.one;
-            pauseRect.anchoredPosition = new Vector2(-30, -28);
-            pauseRect.sizeDelta = new Vector2(190, 46);
-            pauseTarget.GetComponent<Image>().color = new Color(Ink.r, Ink.g, Ink.b, 0.88f);
-            Transform labelTarget = pauseTarget.Find("Label");
-            if (labelTarget != null)
-            {
-                TextMeshProUGUI label = labelTarget.GetComponent<TextMeshProUGUI>();
-                label.text = "暂停    Esc";
-                label.fontSize = 18;
-                label.color = White;
-            }
-        }
+        StyleHudPauseButton(hud.Find("PauseButton"));
 
         Transform existingHint = hud.Find("HintCard");
         GameObject hintCard = existingHint == null
@@ -751,39 +671,19 @@ public static class GameInterfaceBuilder
         }
     }
 
-    private static void AfterPackageImport(string packageName)
+    private static void StyleHudPauseButton(Transform target)
     {
-        AssetDatabase.importPackageCompleted -= AfterPackageImport;
-        EditorApplication.delayCall += Build;
+        if (target == null) return;
+        PositionHudPauseButton(target.GetComponent<RectTransform>());
+        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(StoneButtonPath);
+        StyleStoneButton(target, "暂停    Esc", sprite, PauseButtonStyle.Secondary, 19);
     }
 
-    private static void ConfigureRendering()
+    private static void PositionHudPauseButton(RectTransform rect)
     {
-        if (GraphicsSettings.defaultRenderPipeline != null) return;
-        Renderer2DData renderer = ScriptableObject.CreateInstance<Renderer2DData>();
-        AssetDatabase.CreateAsset(renderer, "Assets/Settings/CavernsRenderer2D.asset");
-        UnityEngine.Rendering.ResourceReloader.ReloadAllNullIn(renderer, UniversalRenderPipelineAsset.packagePath);
-        UniversalRenderPipelineAsset pipeline = UniversalRenderPipelineAsset.Create(renderer);
-        AssetDatabase.CreateAsset(pipeline, "Assets/Settings/CavernsPipeline.asset");
-        GraphicsSettings.defaultRenderPipeline = pipeline;
-        EditorUtility.SetDirty(renderer);
-    }
-
-    private static TMP_FontAsset CreateFont()
-    {
-        Font source = AssetDatabase.LoadAssetAtPath<Font>("Assets/Settings/Fonts/NotoSansSC.ttf");
-        TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(source, 48, 6,
-            UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048);
-        asset.name = "CavernsChinese";
-        AssetDatabase.CreateAsset(asset, "Assets/Settings/Fonts/CavernsChinese.asset");
-        asset.material.name = "CavernsChinese Material";
-        asset.atlasTexture.name = "CavernsChinese Atlas";
-        AssetDatabase.AddObjectToAsset(asset.material, asset);
-        AssetDatabase.AddObjectToAsset(asset.atlasTexture, asset);
-        SerializedObject settings = new SerializedObject(TMP_Settings.instance);
-        settings.FindProperty("m_defaultFontAsset").objectReferenceValue = asset;
-        settings.ApplyModifiedPropertiesWithoutUndo();
-        return asset;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+        rect.anchoredPosition = new Vector2(-30, -22);
+        rect.sizeDelta = new Vector2(190, 64);
     }
 
     private static void BuildApplication(GameConfiguration configuration)
@@ -820,20 +720,14 @@ public static class GameInterfaceBuilder
         Assign(ui, "hudPanel", hud);
         TextMeshProUGUI levelTitle = Text(hud.transform, "LevelTitle", "初探洞窟", new Vector2(40, -35), new Vector2(500, 45), 25, White, true);
         Assign(ui, "levelTitle", levelTitle);
-        Button pause = Button(hud.transform, "PauseButton", "暂停  Esc", new Vector2(1320, -30), new Vector2(220, 48), ui.OpenPause, true);
-        RectTransform pauseRect = pause.GetComponent<RectTransform>();
-        pauseRect.anchorMin = pauseRect.anchorMax = pauseRect.pivot = Vector2.one;
-        pauseRect.anchoredPosition = new Vector2(-40, -30);
-        pause.GetComponent<Image>().color = Surface;
+        Button(hud.transform, "PauseButton", "暂停    Esc", Vector2.zero, new Vector2(190, 64), ui.OpenPause);
         Assign(ui, "fragmentProgress", Text(hud.transform, "FragmentProgress", "", new Vector2(40, -95), new Vector2(340, 240), 20, White, true));
         TextMeshProUGUI hint = Text(hud.transform, "InteractionHint", "", new Vector2(0, -395), new Vector2(1200, 55), 20, Accent);
         Assign(ui, "interactionHint", hint);
+        ApplyHudStyle(hud.transform);
 
         GameObject main = Panel(canvasObject.transform, "MainMenuPanel", Ink);
         Assign(ui, "mainMenuPanel", main);
-        GameObject menuTitle = new GameObject("Title", typeof(RectTransform), typeof(Image));
-        menuTitle.transform.SetParent(main.transform, false);
-        Button(main.transform, "StartButton", "开始游戏", new Vector2(130, -500), new Vector2(390, 62), ui.StartGame, true, true);
         Button continueButton = Button(main.transform, "ContinueButton", "继续游戏", new Vector2(130, -578), new Vector2(390, 54), ui.ContinueGame, true);
         Assign(ui, "continueButton", continueButton);
         Assign(ui, "continueLabel", continueButton.transform.Find("Label").GetComponent<TMP_Text>());
@@ -852,16 +746,24 @@ public static class GameInterfaceBuilder
         MakeSlider(settings.transform, ui, "Master", "总音量", 85);
         MakeSlider(settings.transform, ui, "Music", "背景音乐", -25);
         MakeSlider(settings.transform, ui, "Sound", "音效", -135);
+        ApplySettingsStyle(settings.transform);
 
         GameObject pausePanel = Panel(canvasObject.transform, "PausePanel", new Color(Ink.r, Ink.g, Ink.b, 0.96f));
         Assign(ui, "pausePanel", pausePanel);
         Text(pausePanel.transform, "Title", "暂停探索", new Vector2(0, 245), new Vector2(600, 85), 48, White);
-        Text(pausePanel.transform, "Subtitle", "前路仍在，稍作停留。", new Vector2(0, 170), new Vector2(600, 45), 22, Muted);
         Button(pausePanel.transform, "ResumeButton", "继续探索", new Vector2(0, 70), new Vector2(390, 62), ui.Resume, false, true);
         Button(pausePanel.transform, "SettingsButton", "声音设置", new Vector2(0, -10), new Vector2(390, 54), ui.OpenSettings);
         Button(pausePanel.transform, "RestartButton", "重新开始本关", new Vector2(0, -80), new Vector2(390, 54), ui.RestartLevel);
         Button(pausePanel.transform, "MenuButton", "返回主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
-        Text(pausePanel.transform, "RestartHint", "重新开始将重置本关，已解锁关卡与设置会保留。", new Vector2(0, -255), new Vector2(900, 45), 18, Muted);
+        ApplyPauseStyle(pausePanel.transform);
+
+        Color collectionOverlay = GameplayOverlay;
+        collectionOverlay.a = 0.85f;
+        GameObject collection = Panel(canvasObject.transform, "ChunkCollectionPanel", collectionOverlay);
+        ChunkCollectionPanel chunkCollection = collection.AddComponent<ChunkCollectionPanel>();
+        Assign(chunkCollection, "navigationArrow", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkNavigationArrowPath));
+        Assign(ui, "chunkCollectionPanel", chunkCollection);
+        collection.SetActive(false);
 
         GameObject result = Panel(canvasObject.transform, "ResultPanel", new Color(Ink.r, Ink.g, Ink.b, 0.97f));
         Assign(ui, "resultPanel", result);
@@ -870,6 +772,7 @@ public static class GameInterfaceBuilder
         Assign(ui, "nextLevelButton", Button(result.transform, "NextButton", "下一关", new Vector2(0, 10), new Vector2(390, 62), ui.NextLevel, false, true));
         Assign(ui, "retryButton", Button(result.transform, "RetryButton", "重新开始本关", new Vector2(0, -75), new Vector2(390, 54), ui.RestartLevel));
         Button(result.transform, "MenuButton", "返回主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
+        ApplyResultStyle(result.transform, ui);
 
         Assign(ui, "message", Text(canvasObject.transform, "Message", "", new Vector2(0, -330), new Vector2(1300, 65), 22, Accent));
         GameObject curtain = Panel(canvasObject.transform, "Transition", Ink);
@@ -877,30 +780,9 @@ public static class GameInterfaceBuilder
         Assign(ui, "transition", group);
         main.SetActive(true); levels.SetActive(false); settings.SetActive(false);
         pausePanel.SetActive(false); result.SetActive(false); hud.SetActive(false);
-        PrefabUtility.SaveAsPrefabAsset(root, "Assets/Resources/GameApplication.prefab");
+        ApplyInterfacePolish(canvasObject.transform);
+        PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         Object.DestroyImmediate(root);
-    }
-
-    private static void DrawCavern(Transform parent)
-    {
-        Transform art = Panel(parent, "CavernIllustration", Color.clear).transform;
-        for (int i = 0; i < 9; i++)
-        {
-            float x = 780 + i % 3 * 142;
-            float y = -285 - i / 3 * 142;
-            if (i == 2 || i == 6) continue;
-            GameObject block = Panel(art, "CavernBlock" + i, i == 4 ? new Color(0.14f, 0.3f, 0.29f) : Surface);
-            Place(block.GetComponent<RectTransform>(), new Vector2(x, y), new Vector2(130, 130), true);
-            GameObject line = Panel(block.transform, "Path", i == 4 ? Accent : Muted);
-            Place(line.GetComponent<RectTransform>(), Vector2.zero, new Vector2(90, 3));
-            if (i == 4)
-            {
-                GameObject dot = Panel(block.transform, "Fragment", Accent);
-                Place(dot.GetComponent<RectTransform>(), new Vector2(0, 26), new Vector2(17, 17));
-                dot.transform.localRotation = Quaternion.Euler(0, 0, 45);
-            }
-        }
-        Text(art, "Caption", "碎片重组，前路重现。", new Vector2(780, -760), new Vector2(350, 45), 20, Muted, true);
     }
 
     private static GameObject Page(Transform parent, string name, string title, string subtitle, UnityAction back)

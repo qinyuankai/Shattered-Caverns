@@ -15,6 +15,7 @@ public class PlayerChunkTracker : MonoBehaviour
 
     private readonly HashSet<ChunkController> trackedChunks =
         new HashSet<ChunkController>();
+    private readonly List<ChunkController> invalidChunks = new List<ChunkController>();
     private LevelManager levelManager;
     private int chunkLayerMask;
 
@@ -87,7 +88,6 @@ public class PlayerChunkTracker : MonoBehaviour
     {
         ChunkController nextChunk = null;
         float nearestDistance = float.PositiveInfinity;
-        List<ChunkController> invalidChunks = new List<ChunkController>();
 
         foreach (ChunkController trackedChunk in trackedChunks)
         {
@@ -118,6 +118,7 @@ public class PlayerChunkTracker : MonoBehaviour
         {
             trackedChunks.Remove(invalidChunk);
         }
+        invalidChunks.Clear();
 
         if (currentChunk == nextChunk)
         {

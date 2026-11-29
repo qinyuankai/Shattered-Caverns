@@ -126,10 +126,16 @@ public static class GameFlowValidation
             {
                 case 0:
                     Require(flow.State == GameFlowState.MainMenu, "Main menu bootstraps persistent application");
+                    GameObject mainMenu = Get<GameObject>(ui, "mainMenuPanel");
+                    TMPro.TMP_Text startPrompt = mainMenu.transform.Find("StartPrompt")?.GetComponent<TMPro.TMP_Text>();
+                    Require(startPrompt != null && startPrompt.gameObject.activeInHierarchy && !startPrompt.raycastTarget
+                        && mainMenu.GetComponentsInChildren<Button>().Length == 0,
+                        "Main menu shows a keyboard prompt without clickable buttons");
                     Require(!Get<Button>(ui, "continueButton").interactable, "Continue is disabled without progress");
                     TestSaveNormalization(flow);
-                    ui.OpenLevelSelect();
-                    Require(Get<GameObject>(ui, "levelSelectPanel").activeSelf, "Level selection opens");
+                    ui.StartGame();
+                    Require(flow.State == GameFlowState.MainMenu && Get<GameObject>(ui, "levelSelectPanel").activeSelf
+                        && !mainMenu.activeSelf, "Start opens level selection before loading any level");
                     Transform levelPanel = Get<GameObject>(ui, "levelSelectPanel").transform;
                     Transform cavern = levelPanel.Find("LevelMap/Cavern");
                     Require(cavern != null && cavern.Find("Explorer") != null && cavern.Find("Door") != null,
@@ -143,8 +149,8 @@ public static class GameFlowValidation
                     Require((int)findNearbyDoor.Invoke(map, null) == 0,
                         "The explorer lands on the first platform and reaches the first configured door");
                     ui.Back();
-                    ClickPointer(ui, "MainMenuPanel/SettingsButton");
-                    Require(Get<GameObject>(ui, "settingsPanel").activeSelf, "Pointer raycast and click open settings");
+                    ui.OpenSettings();
+                    Require(Get<GameObject>(ui, "settingsPanel").activeSelf, "Settings opens via its controller");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == Get<Slider>(ui, "masterSlider").gameObject,
                         "Settings focus the master volume slider");
                     Get<Slider>(ui, "masterSlider").value = 0.4f;
@@ -155,10 +161,12 @@ public static class GameFlowValidation
                     Require(Mathf.Approximately(loaded.Data.masterVolume, 0.4f)
                         && Mathf.Approximately(loaded.Data.musicVolume, 0.3f)
                         && Mathf.Approximately(loaded.Data.soundVolume, 0.2f), "Volume sliders persist and reload");
-                    Click(ui, "MainMenuPanel/StartButton");
+                    ui.StartGame();
+                    flow.LoadLevel(flow.Configuration.Levels[0].id);
                     step++; break;
                 case 1:
-                    Require(flow.State == GameFlowState.Playing && flow.CurrentLevel != null, "Start button loads configured level");
+                    Require(flow.State == GameFlowState.Playing && flow.CurrentLevel == flow.Configuration.Levels[0],
+                        "The first unlocked level loads from level selection");
                     Require(UnityEngine.Object.FindObjectsOfType<GameFlowController>().Length == 1, "Only one persistent application exists");
                     Require(UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length == 1, "Only one active event system exists");
                     initialPosition = UnityEngine.Object.FindObjectOfType<PlayerMovement>().transform.position;
@@ -198,10 +206,10 @@ public static class GameFlowValidation
                 case 3:
                     Require(flow.State == GameFlowState.MainMenu, "Return to menu succeeds");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
-                        == ui.transform.Find("MainMenuPanel/StartButton").gameObject, "Main menu focuses Start");
+                        == null, "Main menu leaves keyboard focus clear");
                     Require(Get<Button>(ui, "continueButton").interactable, "Saved level enables Continue");
                     Require(Mathf.Approximately(flow.AudioPlayer.MasterVolume, 0.4f), "Audio settings survive scene changes");
-                    Click(ui, "MainMenuPanel/ContinueButton"); step++; break;
+                    ui.ContinueGame(); step++; break;
                 case 4:
                     Require(flow.State == GameFlowState.Playing, "Continue loads last level");
                     TestAudio(flow);
@@ -318,20 +326,6 @@ public static class GameFlowValidation
     private static T Get<T>(object target, string name)
     {
         return (T)target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
-    }
-
-    private static void ClickPointer(GameInterfaceController ui, string path)
-    {
-        var target = ui.transform.Find(path).GetComponent<RectTransform>();
-        var events = UnityEngine.EventSystems.EventSystem.current;
-        var data = new UnityEngine.EventSystems.PointerEventData(events);
-        data.position = RectTransformUtility.WorldToScreenPoint(null, target.TransformPoint(target.rect.center));
-        var hits = new List<UnityEngine.EventSystems.RaycastResult>();
-        events.RaycastAll(data, hits);
-        Require(hits.Count > 0 && hits[0].gameObject == target.gameObject, "Menu button is not blocked by another graphic");
-        UnityEngine.EventSystems.ExecuteEvents.Execute(target.gameObject, data, UnityEngine.EventSystems.ExecuteEvents.pointerDownHandler);
-        UnityEngine.EventSystems.ExecuteEvents.Execute(target.gameObject, data, UnityEngine.EventSystems.ExecuteEvents.pointerUpHandler);
-        UnityEngine.EventSystems.ExecuteEvents.Execute(target.gameObject, data, UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
     }
 
     private static void Click(GameInterfaceController ui, string path)

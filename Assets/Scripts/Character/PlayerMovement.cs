@@ -91,10 +91,6 @@ public class PlayerMovement : MonoBehaviour
         skipFirstThawLandingCheck = false;
         UpdateState(HasGroundSupport);
         UpdateFacingDirection();
-        if (inventory != null)
-        {
-            inventory.ReturnCarriedDandelion(position);
-        }
         Respawned?.Invoke();
     }
 

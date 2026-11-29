@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class PlayerInventory : MonoBehaviour
 {
+    [SerializeField] private PlayerMovement playerMovement;
+
     private LevelManager levelManager;
     private DandelionPickup carriedDandelion;
 
@@ -14,6 +16,22 @@ public class PlayerInventory : MonoBehaviour
         if (levelManager == null)
         {
             Debug.LogError("LevelManager is not found.", this);
+        }
+
+        if (playerMovement == null)
+        {
+            Debug.LogError("PlayerMovement is not assigned.", this);
+            return;
+        }
+
+        playerMovement.Respawned += ReturnCarriedDandelion;
+    }
+
+    private void OnDestroy()
+    {
+        if (playerMovement != null)
+        {
+            playerMovement.Respawned -= ReturnCarriedDandelion;
         }
     }
 
@@ -43,13 +61,13 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    internal void ReturnCarriedDandelion(Vector3 spawnPosition)
+    private void ReturnCarriedDandelion()
     {
         DandelionPickup pickup = carriedDandelion;
         carriedDandelion = null;
         if (pickup != null)
         {
-            pickup.ReturnToSpawn(spawnPosition);
+            pickup.RestorePickup();
         }
     }
 

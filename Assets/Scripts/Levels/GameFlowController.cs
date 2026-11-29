@@ -10,7 +10,8 @@ public enum GameFlowState
     Paused,
     Completed,
     Failed,
-    Loading
+    Loading,
+    BrowsingChunks
 }
 
 [DefaultExecutionOrder(-200)]
@@ -194,6 +195,18 @@ public class GameFlowController : MonoBehaviour
     {
         if (State != GameFlowState.Paused) return;
         SetState(GameFlowState.Playing);
+    }
+
+    internal void OpenChunkCollection()
+    {
+        if (State != GameFlowState.Playing
+            || (chunkInteraction != null && chunkInteraction.CurrentState != PlayerChunkInteractionState.Normal)) return;
+        SetState(GameFlowState.BrowsingChunks);
+    }
+
+    internal void CloseChunkCollection()
+    {
+        if (State == GameFlowState.BrowsingChunks) SetState(GameFlowState.Playing);
     }
 
     public void CompleteLevel()

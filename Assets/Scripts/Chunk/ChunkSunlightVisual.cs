@@ -38,6 +38,19 @@ public sealed class ChunkSunlightVisual : MonoBehaviour
         }
 
         levelManager = null;
+
+        if (solidTilemap != null)
+        {
+            foreach (KeyValuePair<Vector3Int, Color> entry in originalColors)
+            {
+                if (solidTilemap.HasTile(entry.Key))
+                {
+                    ApplyColor(entry.Key, entry.Value);
+                }
+            }
+        }
+
+        originalColors.Clear();
     }
 
     private void RefreshSunlight()
