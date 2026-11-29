@@ -346,7 +346,7 @@ Chunk
 - HUD 使用左上状态卡、右上石质「暂停 Esc」按钮和底部操作提示条。暂停按钮复用暂停面板的石牌和颜色反馈，点击调用 `OpenPause`。普通、放置与拿下状态使用不同文字和强调色，仍以 0.15 秒间隔只读 `LevelManager` 与 `PlayerChunkInteraction`。
 - 主菜单、选关、设置、暂停和结果面板带 0.12 秒 unscaled-time 淡入；淡入不禁用交互，场景加载期间的输入屏蔽仍由 Loading 状态和 Transition CanvasGroup 负责。
 - 全局按钮统一 Hover、Selected、Pressed 和 Disabled 色彩反馈；Canvas 按 1600×900 高度适配，已覆盖 4:3、16:9、16:10 和约 21:9 比例。
-- 中文字体位于 `Assets/Settings/Fonts`，使用 Noto Sans SC，附带 OFL 许可；TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
+- 中文字体源文件与许可证位于 `Assets/Settings/Fonts`。界面和 TextMeshPro 默认字体使用动态 SDF 的站酷小薇体，缺字时回退到 Noto Sans SC。缝合像素字体 12px 简体比例版已存入字体目录。UI 重建工具读取 TextMeshPro 默认字体。TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
 - `CavernsPipeline.asset` 和 `CavernsRenderer2D.asset` 为缺失管线引用的替代配置，使用 URP 2D Renderer；没有调整 Layer、Tag 或物理矩阵。
 
 ### 2.关卡配置

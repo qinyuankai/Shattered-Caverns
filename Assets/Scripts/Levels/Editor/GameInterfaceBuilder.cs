@@ -36,10 +36,10 @@ public static class GameInterfaceBuilder
         }
 
         GameConfiguration configuration = AssetDatabase.LoadAssetAtPath<GameConfiguration>("Assets/Settings/GameConfiguration.asset");
-        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Settings/Fonts/CavernsChinese.asset");
+        font = TMP_Settings.defaultFontAsset;
         if (configuration == null || font == null)
         {
-            Debug.LogError("Rebuilding GameApplication requires the existing game configuration and CavernsChinese font assets.");
+            Debug.LogError("Rebuilding GameApplication requires the existing game configuration and a default TextMeshPro font asset.");
             return;
         }
 
@@ -352,7 +352,7 @@ public static class GameInterfaceBuilder
         Place(descriptionObject.GetComponent<RectTransform>(), new Vector2(-300, y - 18), new Vector2(230, 26));
         TextMeshProUGUI descriptionText = descriptionObject.GetComponent<TextMeshProUGUI>();
         descriptionText.text = description;
-        descriptionText.font = font == null ? AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Settings/Fonts/CavernsChinese.asset") : font;
+        descriptionText.font = font == null ? TMP_Settings.defaultFontAsset : font;
         descriptionText.fontSize = 14;
         descriptionText.color = Muted;
         descriptionText.alignment = TextAlignmentOptions.MidlineLeft;
