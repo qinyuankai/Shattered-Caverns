@@ -335,15 +335,15 @@ Chunk
 - 主菜单背景使用内含标题的 `Assets/Art/Backgrounds/MainMenuCaveBackground.png`，按 Sprite (2D and UI) 导入，使用 Point 过滤、Clamp 包裹，关闭 Mipmap 和纹理压缩。
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单面板打开后，从下一帧起按任意键盘按键，由 `GameInterfaceController.StartGame` 打开选关面板。关卡在选关地图中通过关卡门加载。继续、选关、设置和退出的独立主菜单按钮设为停用。
-- 选关由 `LevelSelectMap` 在 `LevelSelectPanel` 中生成 16×16 格的 uGUI 地图。地图运动使用不受时间缩放影响的 UI 坐标，与关卡物理独立。
-- 关卡门按配置顺序从 `00` 开始编号，每页最多 12 扇门，超过时使用 Page Up / Page Down 切换地图。门的颜色和进关权限读取现有存档，进门复用 `GameFlowController.LoadLevel`。
+- `LevelSelectMap` 在 `LevelSelectPanel` 内生成连续的 uGUI 洞窟路线。地图每层最多三扇门，角色逐层下落，视野跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
+- 地图的背景、岩壁、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关以 UI Image 显示同一个玩家 Sprite。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。打开选关和按 R 都将角色放在 00 号门前。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。
 - 设置界面使用三个独立音量卡片展示标签、用途说明、滑轨与百分比；打开页面时以 `SetValueWithoutNotify` 同步存档值并默认聚焦总音量，从暂停状态进入和返回时保持全局暂停。
 - 暂停界面使用暖色半透明全屏遮罩、居中的 `PauseMenuCard.png` 岩框，以及复用 `MainMenuStoneButton.png` 的石质按钮。岩框内侧由不透明的 `ContentBacking` 补底。两张图使用 Point 过滤。继续探索为默认焦点，重开按钮使用暖红色提示。暂停、恢复和场景切换仍由 `GameFlowController` 执行。
 - `GameInterfaceController` 用 `M` 切换区块浏览。`GameFlowController` 通过 `BrowsingChunks` 状态暂停时间并阻断角色输入，区块操作进行中暂不进入浏览。
 - `ChunkCollectionPanel` 按 `LevelManager.ChunkConfigurations` 的顺序列出 `isMovable` 为真的区块，用 `IsChunkUnlocked` 与 `HasFragment` 确定显示状态。预览方形边长默认为视口高度的 85%，窄窗口时按宽度收缩。
 - `ChunkPreviewGraphic` 使用区块边界、瓦片与 Sprite 的数据生成只读 UI 网格，保留区块当前的旋转和镜像。未激活的矩形瓦片地图通过父级 `Grid` 的格尺寸、格间距与瓦片锚点计算位置。预览使用透明底，略去区块的背景 Sprite。未解锁区块根据碎片总数计算固定的周界分割点，按碎片编号顺时针划分，并以不透明的近黑色覆盖缺失区域。所有区块显示白色边框，边框和分割线共用线宽，两侧各有约一个屏幕像素宽的透明度过渡。已解锁区块直接显示完整预览。
 - 通关与失败继续共用 `ResultPanel`：控制器根据流程状态切换标题、说明和暖金/暖红强调色；有下一关时默认聚焦下一关，否则默认聚焦重试。
-- HUD 使用左上状态卡、右上石质「暂停 Esc」按钮和底部操作提示条。暂停按钮复用暂停面板的石牌和颜色反馈，点击调用 `OpenPause`。普通、放置与拿下状态使用不同文字和强调色，仍以 0.15 秒间隔只读 `LevelManager` 与 `PlayerChunkInteraction`。
+- 关卡 HUD 只显示右上角石质「暂停 Esc」按钮，点击调用 `OpenPause`。M 键区块浏览使用 `chunkCollectionFont` 作为独立的序列化字体引用。
 - 主菜单、选关、设置、暂停和结果面板带 0.12 秒 unscaled-time 淡入；淡入不禁用交互，场景加载期间的输入屏蔽仍由 Loading 状态和 Transition CanvasGroup 负责。
 - 全局按钮统一 Hover、Selected、Pressed 和 Disabled 色彩反馈；Canvas 按 1600×900 高度适配，已覆盖 4:3、16:9、16:10 和约 21:9 比例。
 - 中文字体源文件与许可证位于 `Assets/Settings/Fonts`。界面和 TextMeshPro 默认字体使用动态 SDF 的站酷小薇体，缺字时回退到 Noto Sans SC。缝合像素字体 12px 简体比例版已存入字体目录。UI 重建工具读取 TextMeshPro 默认字体。TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
@@ -359,7 +359,10 @@ Chunk
 - 冬季每关的设计表包含上下两个 16×16 图块，对应第 1–16 行和第 19–34 行。跳过第 17、18 行分隔，保留图块内部空格。`1` 生成地块，`-1` 和 `0` 分别定位玩家和过关点。
 - 冬 4 开局放置两个区块，上方区块固定，`Available Chunks` 为空。其余冬季关卡只预放置出生区块，另一块由 `Available Chunks` 直接提供给玩家。各区块的 `ChunkWeather` 启用冻僵。
 - 春季工作簿第 0 关至第 6 关对应场景 `Spring1` 至 `Spring7`，按 16×16 格相邻摆放。全空槽留空，带地形的待放置区块按配置由碎片解锁。新增首关的存档 ID 为 `SpringIntro`，顺延的六关保留原存档 ID。
-- `Spring3` 的淋雨藤蔓区块按拿下、旋转和放回流程操作，`Spring6` 全部区块有降雨，`Spring7` 仅上层苔藓区块有降雨。
+- `Spring3` 的淋雨藤蔓区块按拿下、旋转和放回流程操作，下层 C 区块由 4 片碎片解锁。
+- `Spring4` 的上层桥从碎片解锁，下层花苞初始受光。图表的 `G` 使用可透光的即死触发区。
+- `Spring5` 的下层风井区块由碎片解锁，风区向上跨层。右上的出口区块开局已放置且可拿下。
+- `Spring6` 的下层苔藓区块开启降雨，上层遮雨顶开局已放置且可拿下。`Spring7` 的底层藤蔓区块和中层苔藓区块开启降雨，中层盖顶开局已放置且可拿下。两关都用 4 片碎片解锁顶层桥，苔藓湿态高度均在场景中配置为 5 格。
 
 ### 3.流程入口
 
@@ -384,7 +387,6 @@ Chunk
 - 菜单暂停保留区块交互状态，继续时恢复到先前的操作。加载和结算期间保持暂停，区块操作取消后仍由当前全局状态决定是否恢复。
 - `PlayerChunkInteraction.Update` 在全局流程阻止输入时不读取操作键。
 - 新增 `CancelCurrentInteraction()` 接口，在通关、失败和切换场景前复用原有取消逻辑恢复预览与摄像机。
-- HUD 只读现有 `LevelManager` 与 `PlayerChunkInteraction`，不持有第二份背包／区块数据。
 
 ### 5.本地记录与音频
 
@@ -410,9 +412,9 @@ Chunk
 - `Tools > Shattered Caverns > Apply Settings Redesign` 通过 Unity API 将声音设置的卡片、滑轨、手柄、百分比和导航样式应用到现有 Prefab，不修改音频与存档架构。
 - `Tools > Shattered Caverns > Apply Pause Redesign` 通过 Unity API 将遮罩、中央卡片和按钮排版应用到现有 Prefab，不修改暂停职责边界或区块交互代码。
 - `Tools > Shattered Caverns > Apply Result Redesign` 通过 Unity API 将结果遮罩、中央卡片、状态强调条和按钮层级应用到共用结果面板。
-- `Tools > Shattered Caverns > Apply HUD Redesign` 通过 Unity API 将状态卡、暂停入口和底部提示条应用到现有 HUD，不创建第二份玩法状态。
+- `Tools > Shattered Caverns > Apply HUD Redesign` 将现有 HUD 精简到暂停按钮。界面重建工具会生成连续选关面板并接好素材与字体。
 - `Tools > Shattered Caverns > Apply Interface Polish` 为五个主要面板配置 CanvasGroup，并统一按钮状态色和 CanvasScaler 适配设置。
-- `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、菜单焦点、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面、音频与继续游戏。
+- `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、连续选关、进洞、菜单焦点、区块浏览、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面、音频与继续游戏。
 - 验证报告输出到被忽略的 `Logs/GameFlowValidation.txt`；测试前备份该存档键，退出测试后恢复，不影响玩家进度。
 - 验证器临时允许后台运行，避免编辑器失去焦点时停止场景帧而导致超时。
-- 旧版主菜单的 macOS Editor 流程验证曾通过 36 项检查。当前纯文字主菜单沿用流程验证工具，已更新验证入口。
+- 实际通过项数以 `Logs/GameFlowValidation.txt` 为准。

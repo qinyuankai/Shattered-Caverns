@@ -464,7 +464,7 @@ public static class GameInterfaceBuilder
         StylePauseButton(pause.Find("ResumeButton"), "继续探索", 120, stoneButton, PauseButtonStyle.Primary);
         StylePauseButton(pause.Find("SettingsButton"), "声音设置", 24, stoneButton, PauseButtonStyle.Secondary);
         StylePauseButton(pause.Find("RestartButton"), "重新开始本关", -72, stoneButton, PauseButtonStyle.Warning);
-        StylePauseButton(pause.Find("MenuButton"), "返回主菜单", -168, stoneButton, PauseButtonStyle.Secondary);
+        StylePauseButton(pause.Find("MenuButton"), "主菜单", -168, stoneButton, PauseButtonStyle.Secondary);
     }
 
     private enum PauseButtonStyle
@@ -557,7 +557,7 @@ public static class GameInterfaceBuilder
         StyleResultText(result.Find("Description"), new Vector2(0, 105), new Vector2(570, 58), 19, FontStyles.Normal);
         StyleResultButton(result.Find("NextButton"), "继续前往下一关    →", new Vector2(0, 20), new Vector2(430, 62), true, false);
         StyleResultButton(result.Find("RetryButton"), "重新开始本关", new Vector2(0, -58), new Vector2(430, 54), false, false);
-        StyleResultButton(result.Find("MenuButton"), "返回主菜单", new Vector2(0, -126), new Vector2(430, 54), false, true);
+        StyleResultButton(result.Find("MenuButton"), "主菜单", new Vector2(0, -126), new Vector2(430, 54), false, true);
 
         Transform retry = result.Find("RetryButton");
         if (retry != null) Assign(ui, "retryButton", retry.GetComponent<Button>());
@@ -604,71 +604,62 @@ public static class GameInterfaceBuilder
         hudImage.color = Color.clear;
         hudImage.raycastTarget = false;
 
-        Transform existingStatus = hud.Find("StatusCard");
-        GameObject status = existingStatus == null
-            ? new GameObject("StatusCard", typeof(RectTransform), typeof(Image))
-            : existingStatus.gameObject;
-        status.transform.SetParent(hud, false);
-        status.transform.SetAsFirstSibling();
-        RectTransform statusRect = status.GetComponent<RectTransform>();
-        statusRect.anchorMin = statusRect.anchorMax = statusRect.pivot = new Vector2(0f, 1f);
-        statusRect.anchoredPosition = new Vector2(28, -28);
-        statusRect.sizeDelta = new Vector2(390, 250);
-        Image statusImage = status.GetComponent<Image>();
-        statusImage.color = new Color(Ink.r, Ink.g, Ink.b, 0.84f);
-        statusImage.raycastTarget = false;
-
-        Transform titleTarget = hud.Find("LevelTitle");
-        if (titleTarget != null)
+        foreach (string name in new[] { "StatusCard", "HintCard", "LevelTitle", "FragmentProgress", "InteractionHint" })
         {
-            Place(titleTarget.GetComponent<RectTransform>(), new Vector2(52, -48), new Vector2(320, 40), true);
-            TextMeshProUGUI title = titleTarget.GetComponent<TextMeshProUGUI>();
-            title.fontSize = 24;
-            title.fontStyle = FontStyles.Bold;
-            title.color = White;
-            title.alignment = TextAlignmentOptions.TopLeft;
-        }
-
-        Transform progressTarget = hud.Find("FragmentProgress");
-        if (progressTarget != null)
-        {
-            Place(progressTarget.GetComponent<RectTransform>(), new Vector2(52, -96), new Vector2(320, 160), true);
-            TextMeshProUGUI progress = progressTarget.GetComponent<TextMeshProUGUI>();
-            progress.fontSize = 17;
-            progress.lineSpacing = 8f;
-            progress.color = new Color(0.78f, 0.86f, 0.84f);
-            progress.alignment = TextAlignmentOptions.TopLeft;
+            Transform target = hud.Find(name);
+            if (target != null) Object.DestroyImmediate(target.gameObject);
         }
 
         StyleHudPauseButton(hud.Find("PauseButton"));
+    }
 
-        Transform existingHint = hud.Find("HintCard");
-        GameObject hintCard = existingHint == null
-            ? new GameObject("HintCard", typeof(RectTransform), typeof(Image))
-            : existingHint.gameObject;
-        hintCard.transform.SetParent(hud, false);
-        hintCard.transform.SetSiblingIndex(1);
-        RectTransform hintRect = hintCard.GetComponent<RectTransform>();
-        hintRect.anchorMin = hintRect.anchorMax = hintRect.pivot = new Vector2(0.5f, 0f);
-        hintRect.anchoredPosition = new Vector2(0, 26);
-        hintRect.sizeDelta = new Vector2(980, 52);
-        Image hintImage = hintCard.GetComponent<Image>();
-        hintImage.color = new Color(Ink.r, Ink.g, Ink.b, 0.8f);
-        hintImage.raycastTarget = false;
-
-        Transform hintTarget = hud.Find("InteractionHint");
-        if (hintTarget != null)
+    private static void ApplyLevelSelectStyle(Transform panel, GameInterfaceController ui)
+    {
+        panel.GetComponent<Image>().color = new Color32(35, 29, 27, 255);
+        Transform title = panel.Find("Title");
+        if (title != null) Object.DestroyImmediate(title.gameObject);
+        RectTransform back = (RectTransform)panel.Find("BackButton");
+        back.anchorMin = back.anchorMax = new Vector2(0.5f, 0.066f);
+        back.pivot = new Vector2(0.5f, 0.5f);
+        back.anchoredPosition = Vector2.zero;
+        back.sizeDelta = new Vector2(286f, 58f);
+        const string art = "Assets/Art/UI/";
+        var backButton = back.GetComponent<Button>();
+        backButton.navigation = new Navigation { mode = Navigation.Mode.None };
+        backButton.transition = Selectable.Transition.SpriteSwap;
+        Image backImage = back.GetComponent<Image>();
+        backImage.color = Color.white;
+        backImage.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(art + "MainMenuSignNormal.png");
+        Sprite focus = AssetDatabase.LoadAssetAtPath<Sprite>(art + "MainMenuSignFocus.png");
+        backButton.spriteState = new SpriteState
         {
-            RectTransform hint = hintTarget.GetComponent<RectTransform>();
-            hint.anchorMin = hint.anchorMax = hint.pivot = new Vector2(0.5f, 0f);
-            hint.anchoredPosition = new Vector2(0, 26);
-            hint.sizeDelta = new Vector2(920, 48);
-            TextMeshProUGUI hintText = hintTarget.GetComponent<TextMeshProUGUI>();
-            hintText.fontSize = 18;
-            hintText.fontStyle = FontStyles.Bold;
-            hintText.alignment = TextAlignmentOptions.Center;
-            hintText.enableWordWrapping = false;
-        }
+            highlightedSprite = focus,
+            selectedSprite = focus,
+            pressedSprite = AssetDatabase.LoadAssetAtPath<Sprite>(art + "MainMenuSignPressed.png"),
+            disabledSprite = AssetDatabase.LoadAssetAtPath<Sprite>(art + "MainMenuSignDisabled.png")
+        };
+        TMP_Text label = back.Find("Label").GetComponent<TMP_Text>();
+        label.fontStyle = FontStyles.Normal;
+        label.fontSize = 30f;
+        label.verticalAlignment = VerticalAlignmentOptions.Geometry;
+        label.color = new Color32(240, 221, 193, 255);
+
+        Assign(ui, "levelMapBackground", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectCorridorBackdrop.png"));
+        Assign(ui, "levelTierBoard", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectFourTierBoard.png"));
+        GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Player.prefab");
+        Assign(ui, "levelExplorer", playerPrefab.transform.Find("Sprite").GetComponent<SpriteRenderer>());
+        var mouths = new System.Collections.Generic.List<Sprite>();
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(art + "LevelSelectCaveMouths.png"))
+            if (asset is Sprite mouth) mouths.Add(mouth);
+        mouths.Sort((left, right) => string.CompareOrdinal(left.name, right.name));
+        SerializedObject serialized = new SerializedObject(ui);
+        SerializedProperty entrances = serialized.FindProperty("levelEntrances");
+        entrances.arraySize = mouths.Count;
+        for (int i = 0; i < mouths.Count; i++)
+            entrances.GetArrayElementAtIndex(i).objectReferenceValue = mouths[i];
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Assign(ui, "levelNumberFont", AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+            "Assets/Settings/TextMeshPro/Resources/Fonts & Materials/LiberationSans SDF.asset"));
     }
 
     private static void StyleHudPauseButton(Transform target)
@@ -715,15 +706,11 @@ public static class GameInterfaceBuilder
         Assign(flow, "audioPlayer", audio);
         Assign(flow, "gameInterface", ui);
         Assign(ui, "eventSystem", events.GetComponent<EventSystem>());
+        Assign(ui, "chunkCollectionFont", font);
 
         GameObject hud = Panel(canvasObject.transform, "GameHUD", Color.clear);
         Assign(ui, "hudPanel", hud);
-        TextMeshProUGUI levelTitle = Text(hud.transform, "LevelTitle", "初探洞窟", new Vector2(40, -35), new Vector2(500, 45), 25, White, true);
-        Assign(ui, "levelTitle", levelTitle);
         Button(hud.transform, "PauseButton", "暂停    Esc", Vector2.zero, new Vector2(190, 64), ui.OpenPause);
-        Assign(ui, "fragmentProgress", Text(hud.transform, "FragmentProgress", "", new Vector2(40, -95), new Vector2(340, 240), 20, White, true));
-        TextMeshProUGUI hint = Text(hud.transform, "InteractionHint", "", new Vector2(0, -395), new Vector2(1200, 55), 20, Accent);
-        Assign(ui, "interactionHint", hint);
         ApplyHudStyle(hud.transform);
 
         GameObject main = Panel(canvasObject.transform, "MainMenuPanel", Ink);
@@ -737,9 +724,9 @@ public static class GameInterfaceBuilder
         ApplyMainMenuStyle(main.transform);
 
         GameObject levels = Panel(canvasObject.transform, "LevelSelectPanel", Ink);
-        Text(levels.transform, "Title", "选择关卡", new Vector2(0, 295), new Vector2(900, 80), 48, White);
-        Button(levels.transform, "BackButton", "返回", new Vector2(0, -330), new Vector2(280, 55), ui.Back);
+        Button(levels.transform, "BackButton", "主菜单", new Vector2(0, -330), new Vector2(280, 55), ui.Back);
         Assign(ui, "levelSelectPanel", levels);
+        ApplyLevelSelectStyle(levels.transform, ui);
 
         GameObject settings = Page(canvasObject.transform, "SettingsPanel", "声音设置", "调整你的洞窟声景。设置会自动保留。", ui.Back);
         Assign(ui, "settingsPanel", settings);
@@ -754,7 +741,7 @@ public static class GameInterfaceBuilder
         Button(pausePanel.transform, "ResumeButton", "继续探索", new Vector2(0, 70), new Vector2(390, 62), ui.Resume, false, true);
         Button(pausePanel.transform, "SettingsButton", "声音设置", new Vector2(0, -10), new Vector2(390, 54), ui.OpenSettings);
         Button(pausePanel.transform, "RestartButton", "重新开始本关", new Vector2(0, -80), new Vector2(390, 54), ui.RestartLevel);
-        Button(pausePanel.transform, "MenuButton", "返回主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
+        Button(pausePanel.transform, "MenuButton", "主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
         ApplyPauseStyle(pausePanel.transform);
 
         Color collectionOverlay = GameplayOverlay;
@@ -771,7 +758,7 @@ public static class GameInterfaceBuilder
         Assign(ui, "resultDescription", Text(result.transform, "Description", "", new Vector2(0, 110), new Vector2(1000, 60), 22, Muted));
         Assign(ui, "nextLevelButton", Button(result.transform, "NextButton", "下一关", new Vector2(0, 10), new Vector2(390, 62), ui.NextLevel, false, true));
         Assign(ui, "retryButton", Button(result.transform, "RetryButton", "重新开始本关", new Vector2(0, -75), new Vector2(390, 54), ui.RestartLevel));
-        Button(result.transform, "MenuButton", "返回主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
+        Button(result.transform, "MenuButton", "主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
         ApplyResultStyle(result.transform, ui);
 
         Assign(ui, "message", Text(canvasObject.transform, "Message", "", new Vector2(0, -330), new Vector2(1300, 65), 22, Accent));

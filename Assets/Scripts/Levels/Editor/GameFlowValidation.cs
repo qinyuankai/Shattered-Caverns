@@ -34,6 +34,7 @@ public static class GameFlowValidation
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
         ValidateConfiguration();
+        ValidateLevelSelectVisualReferences();
         foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }))
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
@@ -74,6 +75,32 @@ public static class GameFlowValidation
             if (string.IsNullOrWhiteSpace(level.displayName)) throw new Exception("Level display name cannot be empty: " + level.id);
             if (!scenePaths.Add(level.scenePath)) throw new Exception("Duplicate level scene: " + level.scenePath);
             RequireScene(level.scenePath, "Level " + level.id, enabledScenes);
+        }
+    }
+
+    private static void ValidateLevelSelectVisualReferences()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/GameApplication.prefab");
+        if (prefab == null) throw new Exception("Missing Assets/Resources/GameApplication.prefab");
+        GameInterfaceController ui = prefab.GetComponentInChildren<GameInterfaceController>(true);
+        if (ui == null) throw new Exception("GameApplication prefab is missing GameInterfaceController");
+
+        if (Get<TMP_FontAsset>(ui, "chunkCollectionFont") == null || Get<TMP_FontAsset>(ui, "levelNumberFont") == null)
+            throw new Exception("Assign the chunk collection and level number fonts");
+        Sprite[] entrances = Get<Sprite[]>(ui, "levelEntrances");
+        if (entrances == null || entrances.Length < 4 || Array.Exists(entrances, sprite => sprite == null)
+            || new HashSet<Sprite>(entrances).Count != entrances.Length)
+            throw new Exception("Assign at least four distinct map entrance Sprites");
+        SpriteRenderer explorer = Get<SpriteRenderer>(ui, "levelExplorer");
+        if (explorer == null || explorer.sprite == null || AssetDatabase.GetAssetPath(explorer) != "Assets/Prefab/Player.prefab")
+            throw new Exception("Assign the Player prefab's SpriteRenderer for the level select explorer");
+        string[] fields = { "levelMapBackground", "levelTierBoard" };
+        foreach (string field in fields)
+        {
+            Sprite sprite = GetSpriteField(ui, field);
+            string path = AssetDatabase.GetAssetPath(sprite);
+            if (!path.StartsWith("Assets/Art/UI/", StringComparison.Ordinal))
+                throw new Exception("GameApplication " + field + " must reference a Sprite in Assets/Art/UI: " + path);
         }
     }
 
@@ -137,18 +164,16 @@ public static class GameFlowValidation
                     Require(flow.State == GameFlowState.MainMenu && Get<GameObject>(ui, "levelSelectPanel").activeSelf
                         && !mainMenu.activeSelf, "Start opens level selection before loading any level");
                     Transform levelPanel = Get<GameObject>(ui, "levelSelectPanel").transform;
-                    Transform cavern = levelPanel.Find("LevelMap/Cavern");
-                    Require(cavern != null && cavern.Find("Explorer") != null && cavern.Find("Door") != null,
-                        "Level selection builds the cavern, explorer and level doors");
+                    Transform cavern = levelPanel.Find("TierMap");
+                    Require(cavern != null && cavern.Find("Window/Route/Explorer") != null
+                        && cavern.Find("Window/Route/Door_00") != null, "Level selection builds the continuous route");
+                    Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == null,
+                        "Opening level selection leaves keyboard focus on the explorer");
                     object map = Get<object>(ui, "levelSelectMap");
-                    MethodInfo move = map.GetType().GetMethod("Move", BindingFlags.Instance | BindingFlags.NonPublic);
-                    for (int frame = 0; frame < 14; frame++)
-                        move.Invoke(map, new object[] { frame < 6 ? 1f : 0f, 0.05f });
-                    MethodInfo findNearbyDoor = map.GetType().GetMethod("FindNearbyDoor",
-                        BindingFlags.Instance | BindingFlags.NonPublic);
-                    Require((int)findNearbyDoor.Invoke(map, null) == 0,
-                        "The explorer lands on the first platform and reaches the first configured door");
-                    ui.Back();
+                    TestLevelSelectVisuals(ui, flow, cavern, map);
+                    Click(ui, "LevelSelectPanel/BackButton");
+                    Require(mainMenu.activeSelf && !levelPanel.gameObject.activeSelf,
+                        "The map's back button returns to the main menu");
                     ui.OpenSettings();
                     Require(Get<GameObject>(ui, "settingsPanel").activeSelf, "Settings opens via its controller");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == Get<Slider>(ui, "masterSlider").gameObject,
@@ -162,13 +187,27 @@ public static class GameFlowValidation
                         && Mathf.Approximately(loaded.Data.musicVolume, 0.3f)
                         && Mathf.Approximately(loaded.Data.soundVolume, 0.2f), "Volume sliders persist and reload");
                     ui.StartGame();
-                    flow.LoadLevel(flow.Configuration.Levels[0].id);
+                    MethodInfo moveToFirstDoor = GetMethod(map, "Move");
+                    for (int frame = 0; frame < 360 && Get<int>(map, "nearby") != 0; frame++)
+                        moveToFirstDoor.Invoke(map, new object[] { 1f, 1f / 60f });
+                    GetMethod(map, "TryEnter").Invoke(map, null);
+                    Require(Get<int>(map, "entering") == 0, "An unlocked map door accepts entry");
                     step++; break;
                 case 1:
+                    if (flow.State == GameFlowState.MainMenu) return;
                     Require(flow.State == GameFlowState.Playing && flow.CurrentLevel == flow.Configuration.Levels[0],
                         "The first unlocked level loads from level selection");
                     Require(UnityEngine.Object.FindObjectsOfType<GameFlowController>().Length == 1, "Only one persistent application exists");
                     Require(UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length == 1, "Only one active event system exists");
+                    Transform hud = Get<GameObject>(ui, "hudPanel").transform;
+                    Require(hud.childCount == 1 && hud.Find("PauseButton") != null, "Gameplay HUD shows only the pause button");
+                    GetMethod(flow, "OpenChunkCollection").Invoke(flow, null);
+                    Require(flow.State == GameFlowState.BrowsingChunks
+                        && Get<ChunkCollectionPanel>(ui, "chunkCollectionPanel").gameObject.activeInHierarchy
+                        && Mathf.Approximately(Time.timeScale, 0f), "Chunk collection opens with the compact HUD");
+                    GetMethod(flow, "CloseChunkCollection").Invoke(flow, null);
+                    Require(flow.State == GameFlowState.Playing && Mathf.Approximately(Time.timeScale, 1f),
+                        "Closing the chunk collection resumes gameplay");
                     initialPosition = UnityEngine.Object.FindObjectOfType<PlayerMovement>().transform.position;
                     flow.PauseGame();
                     Require(flow.State == GameFlowState.Paused && Time.timeScale == 0, "Pause freezes gameplay");
@@ -306,6 +345,95 @@ public static class GameFlowValidation
         UnityEngine.Object.Destroy(clip);
     }
 
+    private static void TestLevelSelectVisuals(GameInterfaceController ui, GameFlowController flow,
+        Transform cavern, object map)
+    {
+        Transform route = cavern.Find("Window/Route");
+        Require(cavern.parent.Find("Backdrop").GetComponent<Image>().sprite == GetSpriteField(ui, "levelMapBackground")
+            && route.Find("RockTier_1").GetComponent<RawImage>().texture == GetSpriteField(ui, "levelTierBoard").texture
+            && route.Find("Explorer").GetComponent<Image>().sprite == Get<SpriteRenderer>(ui, "levelExplorer").sprite,
+            "Map uses the tier artwork and the Player prefab's sprite");
+        Require(cavern.Find("Page") == null && cavern.Find("NextPage") == null && cavern.Find("PreviousPage") == null,
+            "Continuous map has no paging controls");
+        Image[] doors = Get<Image[]>(map, "doors");
+        Require(doors.Length == flow.Configuration.Levels.Count, "Every configured level has one entrance");
+        for (int i = 0; i < doors.Length; i++)
+            for (int j = Mathf.Max(0, i - 3); j < i; j++)
+                if (doors[i].sprite == doors[j].sprite) throw new Exception("Repeated entrance within four doors");
+        MethodInfo move = GetMethod(map, "Move");
+        MethodInfo enter = GetMethod(map, "TryEnter");
+        var player = (RectTransform)route.Find("Explorer");
+        Require(Get<int>(map, "floor") == 0 && Get<int>(map, "nearby") == 0
+            && Mathf.Approximately(Get<float>(map, "cameraOffset"), 0f), "Opening level selection starts at door 00");
+        MethodInfo jump = GetMethod(map, "TryJump");
+        float groundY = player.anchoredPosition.y;
+        jump.Invoke(map, null);
+        move.Invoke(map, new object[] { 0f, 1f / 60f });
+        Require(Get<int>(map, "floor") < 0 && player.anchoredPosition.y > groundY,
+            "The explorer jumps from the first ledge");
+        float airborneSpeed = Get<float>(map, "fallSpeed");
+        jump.Invoke(map, null);
+        Require(Mathf.Approximately(Get<float>(map, "fallSpeed"), airborneSpeed),
+            "The explorer can only jump from the ground");
+        for (int frame = 0; frame < 120 && Get<int>(map, "floor") < 0; frame++)
+            move.Invoke(map, new object[] { 0f, 1f / 60f });
+        Require(Get<int>(map, "floor") == 0 && Get<int>(map, "nearby") == 0
+            && Mathf.Approximately(player.anchoredPosition.y, groundY), "The explorer lands at door 00");
+        for (int i = 0; i < doors.Length; i++)
+        {
+            int row = i / 3;
+            float direction = row % 2 == 0 ? 1f : -1f;
+            if (Get<int>(map, "floor") != row)
+            {
+                float fromY = player.anchoredPosition.y;
+                bool airborne = false;
+                for (int frame = 0; frame < 360 && Get<int>(map, "floor") != row; frame++)
+                {
+                    move.Invoke(map, new object[] { -direction, 1f / 60f });
+                    if (Get<int>(map, "floor") >= 0) continue;
+                    airborne = true;
+                    enter.Invoke(map, null);
+                    if (Get<int>(map, "entering") >= 0) throw new Exception("Entered a door in midair");
+                }
+                Require(airborne && Get<int>(map, "floor") == row && player.anchoredPosition.y < fromY,
+                    "Walking off the open end drops onto tier " + (row + 1));
+            }
+            for (int frame = 0; frame < 360 && Get<int>(map, "nearby") != i; frame++)
+                move.Invoke(map, new object[] { direction, 1f / 60f });
+            Require(Get<int>(map, "nearby") == i && Get<int>(map, "floor") == row
+                && doors[i].transform.Find("Number").GetComponent<TMP_Text>().text == i.ToString("00"),
+                "Walking reaches the matching numbered door " + i.ToString("00"));
+            if (!flow.SaveStore.IsUnlocked(flow.Configuration.Levels[i].id))
+            {
+                enter.Invoke(map, null);
+                if (Get<int>(map, "entering") >= 0) throw new Exception("Locked door accepted entry");
+            }
+        }
+        if (doors.Length > 12)
+        {
+            Require(Get<float>(map, "cameraOffset") > 0f, "Walking past door 11 scrolls down to the next tier");
+            Require(doors[12].gameObject.activeInHierarchy, "Door 12 remains part of the same route");
+        }
+        int lastTier = (doors.Length - 1) / 3;
+        if (lastTier >= 3)
+        {
+            float y = player.anchoredPosition.y;
+            for (int frame = 0; frame < 300; frame++) move.Invoke(map, new object[] { -1f, 1f / 60f });
+            Require(Get<int>(map, "floor") == lastTier && Mathf.Approximately(y, player.anchoredPosition.y),
+                "The final ledge catches and retains the explorer");
+        }
+        GetMethod(map, "ResetToStart").Invoke(map, null);
+        Require(Get<int>(map, "floor") == 0 && Get<int>(map, "nearby") == 0
+            && Mathf.Approximately(Get<float>(map, "cameraOffset"), 0f), "Reset returns the explorer and camera to door 00");
+        string original = flow.SaveStore.Data.lastLevelId;
+        flow.SaveStore.Data.lastLevelId = flow.Configuration.Levels[doors.Length - 1].id;
+        ui.OpenLevelSelect();
+        Require(Get<int>(map, "nearby") == 0 && Get<int>(map, "floor") == 0,
+            "Reopening starts at door 00 even when a later level was visited");
+        flow.SaveStore.Data.lastLevelId = original;
+        ui.OpenLevelSelect();
+    }
+
     private static void TriggerFlow(LevelFlowTriggerAction action)
     {
         GameObject triggerObject = new GameObject("ValidationLevelFlowTrigger", typeof(BoxCollider2D), typeof(LevelFlowTrigger));
@@ -326,6 +454,20 @@ public static class GameFlowValidation
     private static T Get<T>(object target, string name)
     {
         return (T)target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
+    }
+
+    private static MethodInfo GetMethod(object target, string name)
+    {
+        MethodInfo method = target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        if (method == null) throw new Exception(target.GetType().Name + " is missing method " + name);
+        return method;
+    }
+
+    private static Sprite GetSpriteField(object target, string name)
+    {
+        Sprite sprite = Get<Sprite>(target, name);
+        if (sprite == null) throw new Exception(target.GetType().Name + "." + name + " is not assigned");
+        return sprite;
     }
 
     private static void Click(GameInterfaceController ui, string path)

@@ -34,7 +34,7 @@
 主菜单与暂停／结束界面位于 `Assets/Resources/GameApplication.prefab`；双击该 Prefab 可以编辑 Canvas 布局与按钮。
 关卡与音频在 `Assets/Settings/GameConfiguration.asset` 中配置。当前关卡顺序为第 0 关、冬季 6 关、春季 7 关，音乐与音效槽位尚未配置正式素材。
 
-在主菜单按任意键盘按键进入选关。到达已解锁的关卡门前按 F 进入。游戏中按 Esc 打开暂停菜单，可调整音量或重新开始当前关卡。
+在主菜单按任意键盘按键进入选关。从 00 号门前出发，按空格跳跃，到达已解锁的洞口后按 F 进关。按 R 回到 00 号门前。游戏中按 Esc 打开暂停菜单，可调整音量或重新开始当前关卡。
 出口或伤害区域可挂载 `LevelFlowTrigger` 直接触发通关／失败；复杂条件可通过 `GameFlowController.Instance` 或 `LevelFlowEvents` 接入，详见 `Docs/TDD.md` 第七节。
 
-已提供 Editor 流程验证工具：`Tools > Shattered Caverns > Validate Game Flow`，当前包含 36 项关卡配置与运行流程检查。
+已提供 Editor 流程验证工具：`Tools > Shattered Caverns > Validate Game Flow`，覆盖关卡配置、连续选关与主要游戏流程。
