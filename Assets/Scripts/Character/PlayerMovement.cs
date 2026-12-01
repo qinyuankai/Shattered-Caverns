@@ -30,8 +30,8 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private bool isFrozen;
     [SerializeField, Min(0f)] private float verticalFacingSpeedThreshold = 0.01f;
     [SerializeField] private PlayerFacingDirection facingDirection = PlayerFacingDirection.Right;
-    [SerializeField] private Vector2 groundCheckOffset = new Vector2(0f, -0.55f);
-    [SerializeField] private Vector2 groundCheckSize = new Vector2(0.8f, 0.1f);
+    [SerializeField] private Vector2 groundCheckOffset = new Vector2(0f, -0.47f);
+    [SerializeField] private Vector2 groundCheckSize = new Vector2(0.3318f, 0.06f);
     [SerializeField] private LayerMask groundLayer;
     [SerializeField] private Collider2D bodyCollider;
     [SerializeField] private PlayerInventory inventory;

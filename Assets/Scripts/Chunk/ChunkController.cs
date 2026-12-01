@@ -8,6 +8,7 @@ public class ChunkController : MonoBehaviour
     [SerializeField] private SpriteRenderer backgroundRenderer;
     [SerializeField] private ChunkWeather weather;
     [SerializeField] private Tilemap solidTilemap;
+    [SerializeField] private TilemapCollider2D solidTilemapCollider;
 
     public int ChunkId => chunkId;
     public ChunkWeather Weather => weather;
@@ -43,6 +44,11 @@ public class ChunkController : MonoBehaviour
         if (solidTilemap != null)
         {
             solidTilemap.RefreshAllTiles();
+        }
+
+        if (solidTilemapCollider != null)
+        {
+            solidTilemapCollider.ProcessTilemapChanges();
         }
     }
 

@@ -69,7 +69,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 
 - 玩家移动由 `PlayerMovement` 组件负责，组件挂载于玩家根对象。
 - 玩家根对象使用 `Rigidbody2D` 参与 2D 物理模拟。
-- 玩家实体碰撞箱统一继承 `Player` 预制体的 `BoxCollider2D`，尺寸为 `0.8×0.8`，`Edge Radius` 为 `0.05`。
+- 玩家实体碰撞箱统一继承 `Player` 预制体的竖向 `CapsuleCollider2D`，尺寸为 `0.6952×0.9717`、局部偏移 `(0, 0.02585)`。尺寸按跑步帧中角色本体的可见轮廓确定，围巾尾和冻冰特效属于视觉效果。角色贴图与主体胶囊按相同比例缩放，胶囊底部保持在局部 Y = -0.46。
 - 玩家 `Rigidbody2D` 启用插值（`Interpolate`），用于减小物理更新频率与画面渲染频率不同步造成的视觉抖动。
 
 ### 2.输入
@@ -88,12 +88,12 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 ### 4.地面检测
 
 - `PlayerMovement` 每个物理帧读取一次玩家刚体在 `Solid` 图层上的实际支撑接触。移动状态、解冻后的落地判定和 `PlayerFreezeController` 共用这次采样。冻结组件在移动组件之后执行，实体碰撞箱引用用于定位头顶光照检测点。
-- 跳跃继续使用局部矩形，通过 `Physics2D.OverlapBox` 查询 `Solid` 图层。检测范围由 `groundCheckOffset` 和 `groundCheckSize` 控制。
+- 跳跃继续使用局部矩形，通过 `Physics2D.OverlapBox` 查询 `Solid` 图层。默认局部偏移为 `(0, -0.47)`，检测范围为 `0.3318×0.06`，覆盖胶囊底端。
 
 ### 5.状态机
 
 - 玩家移动状态由 `PlayerMovementState` 状态机表示，当前包含 `Idle`、`Running`、`Rising`、`Falling` 和 `Climbing`。
-- 当前状态通过 `CurrentState` 属性提供给后续动画系统读取。
+- `PlayerVisualAnimation` 挂在玩家的 `Sprite` 子对象上，读取移动状态和刚体速度，驱动待机、跑动、起跳、空中和落地贴图。落地帧从实际获得地面支撑时播放。
 - 玩家朝向由 `PlayerFacingDirection` 表示，当前包括 `Left`、`Right`、`Up` 和 `Down`。
 - 当存在有效水平输入时，玩家朝向根据实际生效的水平输入更新；左右控制颠倒时，朝向也使用颠倒后的实际输入判断。
 - 当玩家竖直速度绝对值超过 `verticalFacingSpeedThreshold` 时，朝向切换为 `Up` 或 `Down`。竖直速度处于容差内时，沿用最近一次有效的左右朝向。脚本和玩家预制体的默认阈值均为 `0.01`。
@@ -102,6 +102,8 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 - 冻结由可序列化的 `isFrozen` 保存，可在 Inspector 中切换或由 `SetFrozen(bool)` 修改。`IsFrozen` 提供只读查询，与区块操作使用的输入开关独立。
 - 进入冻结时清除缓存输入和刚体速度，将移动状态设为 `Idle`，并用 `FreezeAll` 锁定刚体的位置和旋转。冻结期间跳过主动移动和跳跃。解冻时恢复原有刚体约束，速度从零开始。
 - 解冻后先经过一个物理步，再使用实际支撑接触恢复控制，避免读取区块旋转前的接触结果。掉空复位会清除等待落地的状态。
+
+- 普通动作的身体帧保留包住脖子的围巾，每帧保存一个围巾尾挂点。跑动帧使用 1.2 倍视觉缩放，配合每帧的 Sprite 支点，让支撑脚贴近胶囊底部并保留腾空步态；围巾尾挂点随支点同步校准。`PlayerScarfRig` 根据刚体速度、速度变化和朝向驱动三节骨骼，沿骨链逐节增加响应延迟。冻结和解冻播放原始整张帧，并隐藏独立围巾；掉空复位时清除摆动状态。
 
 ### 6.暂未实现功能
 
@@ -196,6 +198,7 @@ Chunk
 - `SolidTilemap` 用于绘制区块中的实体地面、墙壁及其他阻挡对象。
 - `SolidTilemap` 挂载 `Tilemap Renderer`，负责瓦片显示。
 - `SolidTilemap` 挂载 `Tilemap Collider 2D`，负责根据实体瓦片生成碰撞形状。
+- `SolidTilemap` 的运动学刚体与 `Composite Collider 2D` 将同一区块内相邻实体瓦片合并为多边形碰撞轮廓，沿用墙体物理材质。瓦片碰撞外扩为 0.001 单位。区块启用时刷新瓦片并立即处理待更新的碰撞形状。
 - `SolidTilemap` 使用 `Solid` Layer 和 `Solid` Tag。
 - 背景和装饰 Tilemap 根据绘制用途设置 Sorting Layer，非实体装饰不添加碰撞体。
 - 当前基础墙体 Tile 使用 `Assets/Settings/Tiles` 下的 Tile 资源和 Tile Palette 进行关卡绘制。
@@ -305,7 +308,7 @@ Chunk
 - 可生长藤蔓引用所属区块的实体 Tilemap。贴墙的两面共用一段长度，任一面见雨即可进入生长检测。每轮分别计算两面对当前端点连续可生长的格数，取较大值同步延伸贴图和 Trigger，每端最多两格。每个新增格须有墙体支撑，且至少一面的检测范围可延伸。长度随区块拿下和放回保留。
 - 贴墙藤蔓每格覆一张透明像素贴图，保留底下的实体 Tilemap。贴图高度为一格，两侧按各自攀爬检测面的宽度伸出。初始段直接显示成熟帧，新增格按延伸方向逐格播放生长帧。
 - 区块浏览读取已生成的藤蔓贴图。区块尚未激活且贴图尚未生成时，藤蔓只提供初始贴图和摆放矩阵，面板在自己的 UI 中绘制。预览和实际渲染共用每格的摆放计算，浏览期间不会创建关卡对象。
-- 支撑墙所在 Tilemap 的障碍按每面新增范围覆盖的碰撞瓦片判断。物理重叠查询检查其他实体，跳过已经按格检测的支撑墙碰撞体。
+- 支撑墙所在 Tilemap 的障碍按每面新增范围覆盖的碰撞瓦片判断。物理重叠查询检查其他实体，跳过已经按格检测的支撑墙碰撞体。支撑墙启用合并碰撞时，跳过对应的合并碰撞体。
 
 ## 六、待补充技术章节
 
@@ -381,7 +384,7 @@ Chunk
 - `LevelFlowEvents` 可挂到出口或机关对象，通过 UnityEvent 绑定其公开通关、失败、整关重开和玩家复位方法。该组件本身不判断碰撞或通关条件。
 - `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口、伤害区域或掉空区域，使用 Inspector 选择通关、失败、玩家复位或重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的碰撞体，默认只触发一次。
 - 在关卡场景中直接摆放玩家，玩家根对象的位置就是出生位置。`GameFlowController` 在加载关卡时将该位置记录在内存中，供 `RespawnPlayer()` 使用。
-- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的 Sprite、颜色、材质和排序统一设置在预制体上，关卡实例继承该配置。
+- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。第 0 关继承默认贴图，冬、春关卡的出口实例各自覆盖 Sprite 为对应季节款。
 - 第 0 关和冬、春关卡使用 `Assets/Prefab/FallBoundary.prefab`。预制体配置可重复触发的 `RespawnPlayer` 动作，只响应玩家实体碰撞体。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.ChunkLayoutChanged` 时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
 - 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。 `Visual` 子对象使用 64 PPU 的岩石钟乳石 Sprite，在渲染器上沿 Y 翻转以对齐朝上的碰撞尖端。
 - 场景切换时取消当前区块预览、禁用移动输入，使用不受 Time.timeScale 影响的淡入淡出，加载期间屏蔽重复加载请求。

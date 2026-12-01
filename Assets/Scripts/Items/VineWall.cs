@@ -220,6 +220,15 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
     {
         int count = 0;
         Vector2 size = new Vector2(trigger.size.x, 1f);
+        Collider2D wallCollider = growthWallCollider;
+        if (growthWallCollider != null && growthWallCollider.usedByComposite)
+        {
+            CompositeCollider2D composite = growthWallCollider.composite;
+            if (composite != null)
+            {
+                wallCollider = composite;
+            }
+        }
         for (int i = 0; i < 2; i++)
         {
             float y = endY + (i + 1) * step;
@@ -227,7 +236,7 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
             if (growthWall.GetColliderType(WallCellAt(new Vector2(0f, y))) == Tile.ColliderType.None
                 || ContainsSolidWallCell(center, size)
                 || !WeatherMechanismPhysics.HasRoomForBox(
-                    trigger.transform, center, size, solidLayers, growthWallCollider, growthOverlaps))
+                    trigger.transform, center, size, solidLayers, wallCollider, growthOverlaps))
             {
                 break;
             }
