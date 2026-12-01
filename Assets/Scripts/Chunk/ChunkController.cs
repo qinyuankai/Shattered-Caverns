@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 public class ChunkController : MonoBehaviour
 {
@@ -6,10 +7,12 @@ public class ChunkController : MonoBehaviour
     [SerializeField] private BoxCollider2D boundary;
     [SerializeField] private SpriteRenderer backgroundRenderer;
     [SerializeField] private ChunkWeather weather;
+    [SerializeField] private Tilemap solidTilemap;
 
     public int ChunkId => chunkId;
     public ChunkWeather Weather => weather;
     internal SpriteRenderer BackgroundRenderer => backgroundRenderer;
+    internal Tilemap SolidTilemap => solidTilemap;
 
     private Color originalBackgroundColor;
 
@@ -32,6 +35,14 @@ public class ChunkController : MonoBehaviour
         else
         {
             originalBackgroundColor = backgroundRenderer.color;
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (solidTilemap != null)
+        {
+            solidTilemap.RefreshAllTiles();
         }
     }
 

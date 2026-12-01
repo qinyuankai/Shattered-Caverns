@@ -167,7 +167,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 - 区块根对象使用 `Chunk` Layer 和 `Chunk` Tag，作为区块整体平移与旋转的对象。
 - 区块根对象挂载 `ChunkController`，负责提供区块边界和区块中心点信息。
 - 区块根对象挂载 `ChunkWeather`，通过 Inspector 配置并对外只读提供 `HasSunlight`、`HasRain`、`CanFreezePlayer`。默认有日照、无降雨且不冻僵。外部系统通过 `ChunkController.Weather` 获取配置并执行各自的机制。
-- `ChunkSunlightVisual` 与 `ChunkWeather` 同挂在区块根对象，绑定 `ChunkController` 和 `SolidTilemap`，负责冻僵区块的瓦片亮暗反馈。
+- `ChunkController` 序列化引用 `SolidTilemap`，在区块启用时刷新瓦片。`ChunkSunlightVisual` 与 `ChunkWeather` 同挂在区块根对象，通过 `ChunkController` 获取实体 Tilemap，负责冻僵区块的瓦片亮暗反馈和原色恢复。
 - `Grid` 是区块根对象的子对象，负责承载 `SolidTilemap`。机关、碎片和出口等地图对象直接挂在所属区块根对象下。
 - `Boundary` 作为区块根对象的子对象，挂载与区块范围一致的 `BoxCollider2D`。
 - `Boundary` 使用 `Chunk` Layer，并将 `Is Trigger` 开启，用于向玩家报告区块接触情况。
@@ -199,6 +199,8 @@ Chunk
 - `SolidTilemap` 使用 `Solid` Layer 和 `Solid` Tag。
 - 背景和装饰 Tilemap 根据绘制用途设置 Sorting Layer，非实体装饰不添加碰撞体。
 - 当前基础墙体 Tile 使用 `Assets/Settings/Tiles` 下的 Tile 资源和 Tile Palette 进行关卡绘制。
+- 冬季六关的实体瓦片使用 `WinterIce` Rule Tile，按同一 SolidTilemap 的上下左右邻格选择 16 种霜边组合，每种组合通过两帧表现轻微霜光。贴图缩放为每格 128 像素，使用 Point 过滤，碰撞仍为整格 Sprite 碰撞。区块启用时由 `ChunkController` 刷新瓦片。
+- 春季七关的实体瓦片使用 `SpringRock` Rule Tile，沿用同一 SolidTilemap 的 16 种邻接组合和两帧动画。内部使用暖色岩石，外露边缘加苔绿，每格 64 像素，使用 Point 过滤。区块启用时刷新瓦片，日照亮暗仍只应用于冻僵区块。
 - 基础墙体使用 `Assets/Settings/PhysicsMaterials/DefaultWall2D.physicsMaterial2D` 作为统一的 2D 物理材质；具体摩擦和弹性参数由该资源集中维护。
 - 区块边界碰撞体与实体碰撞体分开设置，`Boundary` 不用于阻挡角色移动。
 
@@ -297,9 +299,13 @@ Chunk
 - `SunlightBud` 以花心为原点，切换闭合外观和预设的 3×1 `BoxCollider2D` 平台。
 - `AbsorbentMoss` 以底边中心为原点，累计淋雨达 `absorptionSeconds` 后切换到湿态。预设的 3×1 和 3×6 碰撞体底边对齐。
 - 两种机关在启用实体前都使用 `Player` 图层检查目标范围，玩家实体占用时等待。地形可以遮住日照或降雨，生长后的碰撞体可以与地形重叠。
-- `VineWall` 可悬空或贴墙。`Wall Width` 为零时只有一条居中的藤蔓，贴墙时用 `Wall Surfaces` 选择双面、仅正面（局部 +X）或仅背面（局部 −X）。攀爬检测面是宽 0.1 的 `AutoTrigger`。藤蔓沿世界方向竖直时，玩家实体进入范围即附着，`PlayerMovement` 用 `Vertical` 输入控制上下速度并暂停重力，跳跃脱离后离开该检测范围才可重新附着。
-- 可生长藤蔓引用所属区块的实体 Tilemap。启用面的贴图和 Trigger 各自从墙面外侧向两端生长，每轮每端最多两格。降雨只从启用面检测。每格须有墙体支撑，且墙面外侧新增的范围未被非 Trigger 的 `Solid` 占用。受阻的一侧停在障碍前，空着的一侧可继续生长。长度随区块拿下和放回保留。
-- 支撑墙所在 Tilemap 的障碍按新增范围覆盖的碰撞瓦片判断。物理重叠查询检查其他实体，跳过已经按格检测的支撑墙碰撞体。
+- 两个预制体的 `WeatherMechanismAnimation` 只读取碰撞状态并切换 Sprite。每帧默认 0.2 秒，花苞闭合时倒放，冲突检测和碰撞切换时机沿用原机关逻辑。
+- 运行用的花苞和苔藓贴图采用 64 PPU 和 Point 过滤。花苞可通过 `Visual` 的位置和缩放微调，苔藓可通过 `DryVisualBounds` 和 `WetVisualBounds` 调整贴图宽高，湿态动画以底边为原点向上展开。
+- `VineWall` 只支持贴墙，墙体两侧各设一个攀爬检测面。攀爬检测面是宽 0.1 的 `AutoTrigger`。藤蔓沿世界方向竖直时，玩家实体进入范围即附着，`PlayerMovement` 用 `Vertical` 输入控制上下速度并暂停重力，跳跃脱离后离开该检测范围才可重新附着。
+- 可生长藤蔓引用所属区块的实体 Tilemap。贴墙的两面共用一段长度，任一面见雨即可进入生长检测。每轮分别计算两面对当前端点连续可生长的格数，取较大值同步延伸贴图和 Trigger，每端最多两格。每个新增格须有墙体支撑，且至少一面的检测范围可延伸。长度随区块拿下和放回保留。
+- 贴墙藤蔓每格覆一张透明像素贴图，保留底下的实体 Tilemap。贴图高度为一格，两侧按各自攀爬检测面的宽度伸出。初始段直接显示成熟帧，新增格按延伸方向逐格播放生长帧。
+- 区块浏览读取已生成的藤蔓贴图。区块尚未激活且贴图尚未生成时，藤蔓只提供初始贴图和摆放矩阵，面板在自己的 UI 中绘制。预览和实际渲染共用每格的摆放计算，浏览期间不会创建关卡对象。
+- 支撑墙所在 Tilemap 的障碍按每面新增范围覆盖的碰撞瓦片判断。物理重叠查询检查其他实体，跳过已经按格检测的支撑墙碰撞体。
 
 ## 六、待补充技术章节
 
@@ -377,7 +383,7 @@ Chunk
 - 在关卡场景中直接摆放玩家，玩家根对象的位置就是出生位置。`GameFlowController` 在加载关卡时将该位置记录在内存中，供 `RespawnPlayer()` 使用。
 - 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的 Sprite、颜色、材质和排序统一设置在预制体上，关卡实例继承该配置。
 - 第 0 关和冬、春关卡使用 `Assets/Prefab/FallBoundary.prefab`。预制体配置可重复触发的 `RespawnPlayer` 动作，只响应玩家实体碰撞体。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.ChunkLayoutChanged` 时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
-- 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。
+- 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。 `Visual` 子对象使用 64 PPU 的岩石钟乳石 Sprite，在渲染器上沿 Y 翻转以对齐朝上的碰撞尖端。
 - 场景切换时取消当前区块预览、禁用移动输入，使用不受 Time.timeScale 影响的淡入淡出，加载期间屏蔽重复加载请求。
 
 ### 4.暂停与输入

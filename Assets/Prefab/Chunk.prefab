@@ -81,6 +81,7 @@ MonoBehaviour:
   boundary: {fileID: 8376268777373151827}
   backgroundRenderer: {fileID: 5741327864521079417}
   weather: {fileID: 6298161000000000047}
+  solidTilemap: {fileID: 4924255647201357726}
 --- !u!114 &6298161000000000047
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -109,7 +110,6 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   chunk: {fileID: 8049438956682016707}
-  solidTilemap: {fileID: 4924255647201357726}
   solidLayers:
     serializedVersion: 2
     m_Bits: 256

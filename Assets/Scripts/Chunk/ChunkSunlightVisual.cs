@@ -8,17 +8,23 @@ public sealed class ChunkSunlightVisual : MonoBehaviour
     private const float SurfaceOffset = 0.01f;
 
     [SerializeField] private ChunkController chunk;
-    [SerializeField] private Tilemap solidTilemap;
     [SerializeField] private LayerMask solidLayers;
     [SerializeField, Range(0f, 1f)] private float shadowBrightness = 0.55f;
 
     private readonly List<RaycastHit2D> skyHits = new List<RaycastHit2D>();
     private readonly Dictionary<Vector3Int, Color> originalColors = new Dictionary<Vector3Int, Color>();
     private LevelManager levelManager;
+    private Tilemap solidTilemap;
 
     private void OnEnable()
     {
-        if (chunk == null || solidTilemap == null || chunk.Weather == null || !chunk.Weather.CanFreezePlayer)
+        if (chunk == null || chunk.Weather == null || !chunk.Weather.CanFreezePlayer)
+        {
+            return;
+        }
+
+        solidTilemap = chunk.SolidTilemap;
+        if (solidTilemap == null)
         {
             return;
         }
@@ -51,6 +57,7 @@ public sealed class ChunkSunlightVisual : MonoBehaviour
         }
 
         originalColors.Clear();
+        solidTilemap = null;
     }
 
     private void RefreshSunlight()

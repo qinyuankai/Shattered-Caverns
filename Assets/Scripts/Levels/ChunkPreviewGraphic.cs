@@ -1,8 +1,12 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
+
+internal interface IChunkPreviewSpriteSource
+{
+    IEnumerable<(SpriteRenderer Renderer, Matrix4x4 LocalToWorld)> GetPreviewSprites();
+}
 
 public sealed class ChunkPreviewGraphic : MaskableGraphic
 {
@@ -43,21 +47,40 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
     {
         if (!chunk.TryGetWorldBounds(out Rect bounds)) return;
 
-        Renderer[] renderers = chunk.GetComponentsInChildren<Renderer>(true);
-        Array.Sort(renderers, CompareRenderers);
-        var geometryBySprite = new Dictionary<Sprite, SpriteGeometry>();
-        foreach (Renderer renderer in renderers)
+        var entries = new List<(Renderer Renderer, Matrix4x4 LocalToWorld)>();
+        foreach (Renderer renderer in chunk.GetComponentsInChildren<Renderer>(true))
         {
             if (renderer == chunk.BackgroundRenderer || !renderer.enabled || renderer.forceRenderingOff
                 || !IsVisibleWithinChunk(renderer.transform, chunk.transform)) continue;
 
+            entries.Add((renderer, renderer.transform.localToWorldMatrix));
+        }
+
+        if (!chunk.gameObject.activeInHierarchy)
+        {
+            foreach (IChunkPreviewSpriteSource source in chunk.GetComponentsInChildren<IChunkPreviewSpriteSource>(true))
+            {
+                if (source is Component component && IsVisibleWithinChunk(component.transform, chunk.transform))
+                {
+                    foreach (var sprite in source.GetPreviewSprites())
+                    {
+                        entries.Add((sprite.Renderer, sprite.LocalToWorld));
+                    }
+                }
+            }
+        }
+
+        entries.Sort(CompareDrawEntries);
+        var geometryBySprite = new Dictionary<Sprite, SpriteGeometry>();
+        foreach (var (renderer, localToWorld) in entries)
+        {
             if (renderer is SpriteRenderer spriteRenderer && spriteRenderer.sprite != null)
             {
                 SpriteGeometry geometry = GetSpriteGeometry(spriteRenderer.sprite, geometryBySprite);
                 Matrix4x4 flip = Matrix4x4.Scale(new Vector3(
                     spriteRenderer.flipX ? -1f : 1f, spriteRenderer.flipY ? -1f : 1f, 1f));
                 Create(parent, spriteRenderer.name, geometry.Texture).AppendSprite(
-                    geometry, spriteRenderer.transform.localToWorldMatrix * flip, bounds, spriteRenderer.color);
+                    geometry, localToWorld * flip, bounds, spriteRenderer.color);
             }
             else if (renderer is TilemapRenderer && renderer.TryGetComponent(out Tilemap tilemap))
             {
@@ -172,13 +195,14 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
         return true;
     }
 
-    private static int CompareRenderers(Renderer a, Renderer b)
+    private static int CompareDrawEntries(
+        (Renderer Renderer, Matrix4x4 LocalToWorld) a, (Renderer Renderer, Matrix4x4 LocalToWorld) b)
     {
-        int layerComparison = SortingLayer.GetLayerValueFromID(a.sortingLayerID)
-            .CompareTo(SortingLayer.GetLayerValueFromID(b.sortingLayerID));
+        int layerComparison = SortingLayer.GetLayerValueFromID(a.Renderer.sortingLayerID)
+            .CompareTo(SortingLayer.GetLayerValueFromID(b.Renderer.sortingLayerID));
         if (layerComparison != 0) return layerComparison;
-        int orderComparison = a.sortingOrder.CompareTo(b.sortingOrder);
-        return orderComparison != 0 ? orderComparison : b.transform.position.z.CompareTo(a.transform.position.z);
+        int orderComparison = a.Renderer.sortingOrder.CompareTo(b.Renderer.sortingOrder);
+        return orderComparison != 0 ? orderComparison : b.LocalToWorld.m23.CompareTo(a.LocalToWorld.m23);
     }
 
     private static SpriteGeometry GetSpriteGeometry(Sprite sprite, Dictionary<Sprite, SpriteGeometry> geometryBySprite)
