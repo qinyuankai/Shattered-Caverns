@@ -8,6 +8,8 @@ public class GameLevelDefinition
     public string id;
     public string displayName;
     public string scenePath;
+    public Sprite cameraBackground;
+    public Sprite chunkBackground;
     public AudioClip music;
 }
 

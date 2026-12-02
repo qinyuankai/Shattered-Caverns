@@ -50,7 +50,7 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
         var entries = new List<(Renderer Renderer, Matrix4x4 LocalToWorld)>();
         foreach (Renderer renderer in chunk.GetComponentsInChildren<Renderer>(true))
         {
-            if (renderer == chunk.BackgroundRenderer || !renderer.enabled || renderer.forceRenderingOff
+            if (renderer == chunk.BackgroundRenderer || renderer == chunk.WallRenderer || !renderer.enabled || renderer.forceRenderingOff
                 || !IsVisibleWithinChunk(renderer.transform, chunk.transform)) continue;
 
             entries.Add((renderer, renderer.transform.localToWorldMatrix));

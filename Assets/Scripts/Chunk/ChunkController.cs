@@ -13,6 +13,7 @@ public class ChunkController : MonoBehaviour
     public int ChunkId => chunkId;
     public ChunkWeather Weather => weather;
     internal SpriteRenderer BackgroundRenderer => backgroundRenderer;
+    internal SpriteRenderer WallRenderer { get; private set; }
     internal Tilemap SolidTilemap => solidTilemap;
 
     private Color originalBackgroundColor;
@@ -36,6 +37,15 @@ public class ChunkController : MonoBehaviour
         else
         {
             originalBackgroundColor = backgroundRenderer.color;
+            Sprite wall = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.chunkBackground;
+            if (wall != null)
+            {
+                WallRenderer = new GameObject("ChunkWall").AddComponent<SpriteRenderer>();
+                WallRenderer.transform.SetParent(backgroundRenderer.transform, false);
+                WallRenderer.sprite = wall;
+                WallRenderer.sortingLayerID = backgroundRenderer.sortingLayerID;
+                WallRenderer.sortingOrder = backgroundRenderer.sortingOrder - 1;
+            }
         }
     }
 

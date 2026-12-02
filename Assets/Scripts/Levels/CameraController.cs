@@ -16,6 +16,28 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float zoomRepeatInterval = 0.1f;
 
     private Camera controlledCamera;
+    private SpriteRenderer backdrop;
+
+    private void Start()
+    {
+        Sprite sprite = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.cameraBackground;
+        if (sprite == null || !controlledCamera.orthographic) return;
+        backdrop = new GameObject("CameraBackground").AddComponent<SpriteRenderer>();
+        backdrop.transform.SetParent(transform, false);
+        backdrop.transform.localPosition = Vector3.forward * (controlledCamera.nearClipPlane + 1f);
+        backdrop.sprite = sprite;
+        backdrop.sortingOrder = short.MinValue;
+        FitBackdrop();
+    }
+
+    private void FitBackdrop()
+    {
+        if (backdrop == null) return;
+        Vector2 size = backdrop.sprite.bounds.size;
+        float height = controlledCamera.orthographicSize * 2f;
+        float scale = Mathf.Max(height / size.y, height * controlledCamera.aspect / size.x);
+        backdrop.transform.localScale = new Vector3(scale, scale, 1f);
+    }
     private Vector3 movementVelocity;
     private bool isFocusedForInteraction;
     private Vector3 positionBeforeInteraction;
@@ -93,6 +115,7 @@ public class CameraController : MonoBehaviour
 
     private void LateUpdate()
     {
+        FitBackdrop();
         if (isFocusedForInteraction)
         {
             return;

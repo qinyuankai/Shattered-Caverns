@@ -17,58 +17,86 @@ MonoBehaviour:
   - id: Level0
     displayName: Level0
     scenePath: Assets/Scenes/Level0.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
     music: {fileID: 0}
   - id: Winter1
     displayName: Winter1
     scenePath: Assets/Scenes/Winter1.unity
+    cameraBackground: {fileID: 21300000, guid: 1bd3411920424dc28364f644ad0e1e08, type: 3}
+    chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
     music: {fileID: 0}
   - id: Winter2
     displayName: Winter2
     scenePath: Assets/Scenes/Winter2.unity
+    cameraBackground: {fileID: 21300000, guid: 1bd3411920424dc28364f644ad0e1e08, type: 3}
+    chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
     music: {fileID: 0}
   - id: Winter3
     displayName: Winter3
     scenePath: Assets/Scenes/Winter3.unity
+    cameraBackground: {fileID: 21300000, guid: 776eef674dc04b0aaf8f37398edceb7d, type: 3}
+    chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
     music: {fileID: 0}
   - id: Winter4
     displayName: Winter4
     scenePath: Assets/Scenes/Winter4.unity
+    cameraBackground: {fileID: 21300000, guid: 776eef674dc04b0aaf8f37398edceb7d, type: 3}
+    chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
     music: {fileID: 0}
   - id: Winter5
     displayName: Winter5
     scenePath: Assets/Scenes/Winter5.unity
+    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
     music: {fileID: 0}
   - id: Winter6
     displayName: Winter6
     scenePath: Assets/Scenes/Winter6.unity
+    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
     music: {fileID: 0}
   - id: SpringIntro
     displayName: Spring1
     scenePath: Assets/Scenes/Spring1.unity
+    cameraBackground: {fileID: 21300000, guid: 2e9aee91d761409ea3e608132aa3b2c8, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   - id: Spring1
     displayName: Spring2
     scenePath: Assets/Scenes/Spring2.unity
+    cameraBackground: {fileID: 21300000, guid: 2e9aee91d761409ea3e608132aa3b2c8, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   - id: Spring2
     displayName: Spring3
     scenePath: Assets/Scenes/Spring3.unity
+    cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   - id: Spring3
     displayName: Spring4
     scenePath: Assets/Scenes/Spring4.unity
+    cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   - id: Spring4
     displayName: Spring5
     scenePath: Assets/Scenes/Spring5.unity
+    cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   - id: Spring5
     displayName: Spring6
     scenePath: Assets/Scenes/Spring6.unity
+    cameraBackground: {fileID: 21300000, guid: 59d5fb4f6860476ca8ab2e2358054d2f, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   - id: Spring6
     displayName: Spring7
     scenePath: Assets/Scenes/Spring7.unity
+    cameraBackground: {fileID: 21300000, guid: 59d5fb4f6860476ca8ab2e2358054d2f, type: 3}
+    chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
     music: {fileID: 0}
   menuMusic: {fileID: 0}
   buttonSound: {fileID: 0}
