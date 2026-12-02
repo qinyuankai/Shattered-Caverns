@@ -367,6 +367,8 @@ Chunk
 
 - `Assets/Settings/GameConfiguration.asset` 保存菜单场景路径和有序关卡列表。
 - 每项包含稳定且唯一的 `id`、显示名称、完整场景路径与音乐资源。
+- 每关分别引用摄像机远景和区块岩壁 Sprite。可选的 `cameraBackgroundMaterial` 只作用于远景，留空时按原图绘制。岩壁共用 `chunkWallMaterial`，单关通过 `wallTone`、`wallDetail` 和 `wallEdgeWidth` 调整色调、纹理对比和外沿过渡。使用带透明边的岩壁图片时，Sprite 网格选 Full Rect，使拼接处也能完整绘制。
+- 区块布局变化时按岩壁的实际朝向检查四边，预览中的区块也参与判断。贴合的两边过渡到同一岩色，外露的边缘逐渐显出摄像机远景。放置和拿下时由同一个岩壁渲染器直接显示绿、红染色。
 - ID 用于存档，后续不要随意更名；关卡顺序决定下一关与解锁顺序。
 - 新增关卡时同时加入此配置与 Build Settings，并保留原场景 GUID。
 - 当前关卡顺序为 `Level0`、`Winter1` 至 `Winter6`、`Spring1` 至 `Spring7`。第 0 关的出口随所在区块旋转和移动，通关后解锁 `Winter1`。

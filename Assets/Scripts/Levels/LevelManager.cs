@@ -170,7 +170,30 @@ public class LevelManager : MonoBehaviour
     internal void NotifyChunkLayoutChanged()
     {
         Physics2D.SyncTransforms();
+        foreach (var configuration in chunkConfigurations)
+        {
+            var chunk = configuration?.chunk;
+            if (chunk != null && chunk.isActiveAndEnabled)
+            {
+                chunk.RefreshWallEdges(this);
+            }
+        }
         ChunkLayoutChanged?.Invoke();
+    }
+
+    internal bool HasVisibleChunkAt(Vector2 position)
+    {
+        foreach (var configuration in chunkConfigurations)
+        {
+            var chunk = configuration?.chunk;
+            var wall = chunk?.BackgroundRenderer;
+            if (wall != null && wall.enabled && wall.gameObject.activeInHierarchy && !wall.forceRenderingOff
+                && chunk.ContainsWorldPoint(position))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public bool IsChunkAvailable(int chunkId)

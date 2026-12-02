@@ -47,13 +47,18 @@ public class CameraController : MonoBehaviour
         if (!controlledCamera.orthographic) return;
 
         levelManager = FindObjectOfType<LevelManager>();
-        Sprite sprite = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.cameraBackground;
+        var level = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path);
+        Sprite sprite = level?.cameraBackground;
         if (sprite != null)
         {
             backdrop = new GameObject("CameraBackground").AddComponent<SpriteRenderer>();
             backdrop.transform.SetParent(transform, false);
             backdrop.transform.localPosition = Vector3.forward * (controlledCamera.nearClipPlane + 1f);
             backdrop.sprite = sprite;
+            if (level.cameraBackgroundMaterial != null)
+            {
+                backdrop.sharedMaterial = level.cameraBackgroundMaterial;
+            }
             backdrop.sortingLayerName = "Background";
             backdrop.sortingOrder = short.MinValue;
         }

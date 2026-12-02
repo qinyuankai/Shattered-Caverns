@@ -9,7 +9,11 @@ public class GameLevelDefinition
     public string displayName;
     public string scenePath;
     public Sprite cameraBackground;
+    public Material cameraBackgroundMaterial;
     public Sprite chunkBackground;
+    [ColorUsage(false)] public Color wallTone = new Color32(48, 48, 50, 255);
+    [Range(0f, 1f)] public float wallDetail = 0.7f;
+    [Range(0.01f, 0.3f)] public float wallEdgeWidth = 0.12f;
     public AudioClip music;
 }
 
@@ -17,6 +21,7 @@ public class GameLevelDefinition
 public class GameConfiguration : ScriptableObject
 {
     [SerializeField] private string mainMenuScenePath = "Assets/Scenes/MainMenu.unity";
+    [SerializeField] private Material chunkWallMaterial;
     [SerializeField] private List<GameLevelDefinition> levels = new List<GameLevelDefinition>();
     [SerializeField] private AudioClip menuMusic;
     [SerializeField] private AudioClip buttonSound;
@@ -26,6 +31,7 @@ public class GameConfiguration : ScriptableObject
     [SerializeField, Min(0f)] private float musicFadeDuration = 0.5f;
 
     public string MainMenuScenePath => mainMenuScenePath;
+    public Material ChunkWallMaterial => chunkWallMaterial;
     public IReadOnlyList<GameLevelDefinition> Levels => levels;
     public AudioClip MenuMusic => menuMusic;
     public AudioClip ButtonSound => buttonSound;

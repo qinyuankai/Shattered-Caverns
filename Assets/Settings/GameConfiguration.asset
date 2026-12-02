@@ -13,90 +13,138 @@ MonoBehaviour:
   m_Name: GameConfiguration
   m_EditorClassIdentifier: 
   mainMenuScenePath: Assets/Scenes/MainMenu.unity
+  chunkWallMaterial: {fileID: 2100000, guid: 69c9ba47847324d0baa94ecf764e9a04, type: 2}
   levels:
   - id: Level0
     displayName: Level0
     scenePath: Assets/Scenes/Level0.unity
     cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
     chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.22352941, g: 0.20392157, b: 0.20392157, a: 1}
+    wallDetail: 0.38
+    wallEdgeWidth: 0.18
     music: {fileID: 0}
   - id: Winter1
     displayName: Winter1
     scenePath: Assets/Scenes/Winter1.unity
     cameraBackground: {fileID: 21300000, guid: 1bd3411920424dc28364f644ad0e1e08, type: 3}
     chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
+    wallTone: {r: 0.12941177, g: 0.17254902, b: 0.24313726, a: 1}
+    wallDetail: 0.52
+    wallEdgeWidth: 0.12
     music: {fileID: 0}
   - id: Winter2
     displayName: Winter2
     scenePath: Assets/Scenes/Winter2.unity
     cameraBackground: {fileID: 21300000, guid: 1bd3411920424dc28364f644ad0e1e08, type: 3}
     chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
+    wallTone: {r: 0.13725491, g: 0.1882353, b: 0.26666668, a: 1}
+    wallDetail: 0.58
+    wallEdgeWidth: 0.14
     music: {fileID: 0}
   - id: Winter3
     displayName: Winter3
     scenePath: Assets/Scenes/Winter3.unity
     cameraBackground: {fileID: 21300000, guid: 776eef674dc04b0aaf8f37398edceb7d, type: 3}
     chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
+    wallTone: {r: 0.14117648, g: 0.19607843, b: 0.28627452, a: 1}
+    wallDetail: 0.95
+    wallEdgeWidth: 0.07
     music: {fileID: 0}
   - id: Winter4
     displayName: Winter4
     scenePath: Assets/Scenes/Winter4.unity
     cameraBackground: {fileID: 21300000, guid: 776eef674dc04b0aaf8f37398edceb7d, type: 3}
     chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
+    wallTone: {r: 0.11764706, g: 0.16862746, b: 0.23921569, a: 1}
+    wallDetail: 0.4
+    wallEdgeWidth: 0.12
     music: {fileID: 0}
   - id: Winter5
     displayName: Winter5
     scenePath: Assets/Scenes/Winter5.unity
     cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
     chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
+    wallTone: {r: 0.14117648, g: 0.21176471, b: 0.29411766, a: 1}
+    wallDetail: 0.74
+    wallEdgeWidth: 0.22
     music: {fileID: 0}
   - id: Winter6
     displayName: Winter6
     scenePath: Assets/Scenes/Winter6.unity
     cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
     chunkBackground: {fileID: 21300000, guid: ebddffdcb0f747fdb2600afa7902bc2a, type: 3}
+    wallTone: {r: 0.13725491, g: 0.19215687, b: 0.2627451, a: 1}
+    wallDetail: 0.48
+    wallEdgeWidth: 0.16
     music: {fileID: 0}
   - id: SpringIntro
     displayName: Spring1
     scenePath: Assets/Scenes/Spring1.unity
     cameraBackground: {fileID: 21300000, guid: 2e9aee91d761409ea3e608132aa3b2c8, type: 3}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.23921569, g: 0.19215687, b: 0.17254902, a: 1}
+    wallDetail: 0.78
+    wallEdgeWidth: 0.18
     music: {fileID: 0}
   - id: Spring1
     displayName: Spring2
     scenePath: Assets/Scenes/Spring2.unity
     cameraBackground: {fileID: 21300000, guid: 2e9aee91d761409ea3e608132aa3b2c8, type: 3}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.23137255, g: 0.2, b: 0.18039216, a: 1}
+    wallDetail: 0.71
+    wallEdgeWidth: 0.15
     music: {fileID: 0}
   - id: Spring2
     displayName: Spring3
     scenePath: Assets/Scenes/Spring3.unity
     cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: dc91675a0b0324cc7a4eff94ede5fdfb, type: 2}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.23529412, g: 0.2, b: 0.18039216, a: 1}
+    wallDetail: 0.71
+    wallEdgeWidth: 0.14
     music: {fileID: 0}
   - id: Spring3
     displayName: Spring4
     scenePath: Assets/Scenes/Spring4.unity
     cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: dc91675a0b0324cc7a4eff94ede5fdfb, type: 2}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.23529412, g: 0.19607843, b: 0.18039216, a: 1}
+    wallDetail: 0.48
+    wallEdgeWidth: 0.13
     music: {fileID: 0}
   - id: Spring4
     displayName: Spring5
     scenePath: Assets/Scenes/Spring5.unity
     cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: dc91675a0b0324cc7a4eff94ede5fdfb, type: 2}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.23137255, g: 0.19215687, b: 0.1764706, a: 1}
+    wallDetail: 0.56
+    wallEdgeWidth: 0.18
     music: {fileID: 0}
   - id: Spring5
     displayName: Spring6
     scenePath: Assets/Scenes/Spring6.unity
     cameraBackground: {fileID: 21300000, guid: 59d5fb4f6860476ca8ab2e2358054d2f, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 425eed7e7ab7449658e94c1059956f2b, type: 2}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.22745098, g: 0.19215687, b: 0.1764706, a: 1}
+    wallDetail: 0.52
+    wallEdgeWidth: 0.15
     music: {fileID: 0}
   - id: Spring6
     displayName: Spring7
     scenePath: Assets/Scenes/Spring7.unity
     cameraBackground: {fileID: 21300000, guid: 59d5fb4f6860476ca8ab2e2358054d2f, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 425eed7e7ab7449658e94c1059956f2b, type: 2}
     chunkBackground: {fileID: 21300000, guid: e7ad46518bfb4f4aaf9e4415b6c70a9b, type: 3}
+    wallTone: {r: 0.22352941, g: 0.1882353, b: 0.17254902, a: 1}
+    wallDetail: 0.46
+    wallEdgeWidth: 0.16
     music: {fileID: 0}
   menuMusic: {fileID: 0}
   buttonSound: {fileID: 0}
