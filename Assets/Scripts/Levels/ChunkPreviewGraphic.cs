@@ -47,10 +47,18 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
     {
         if (!chunk.TryGetWorldBounds(out Rect bounds)) return;
 
+        var geometryBySprite = new Dictionary<Sprite, SpriteGeometry>();
+        if (chunk.TryGetPreviewBackground(out Sprite background, out Matrix4x4 backgroundMatrix))
+        {
+            SpriteGeometry geometry = GetSpriteGeometry(background, geometryBySprite);
+            Create(parent, "ChunkBackground", geometry.Texture).AppendSprite(
+                geometry, backgroundMatrix, bounds, Color.white);
+        }
+
         var entries = new List<(Renderer Renderer, Matrix4x4 LocalToWorld)>();
         foreach (Renderer renderer in chunk.GetComponentsInChildren<Renderer>(true))
         {
-            if (renderer == chunk.BackgroundRenderer || renderer == chunk.WallRenderer || !renderer.enabled || renderer.forceRenderingOff
+            if (renderer == chunk.BackgroundRenderer || !renderer.enabled || renderer.forceRenderingOff
                 || !IsVisibleWithinChunk(renderer.transform, chunk.transform)) continue;
 
             entries.Add((renderer, renderer.transform.localToWorldMatrix));
@@ -71,7 +79,6 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
         }
 
         entries.Sort(CompareDrawEntries);
-        var geometryBySprite = new Dictionary<Sprite, SpriteGeometry>();
         foreach (var (renderer, localToWorld) in entries)
         {
             if (renderer is SpriteRenderer spriteRenderer && spriteRenderer.sprite != null)

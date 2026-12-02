@@ -17,7 +17,7 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
     [SerializeField] private LayerMask solidLayers;
     [SerializeField, Min(1)] private int initialLength = 1;
     [SerializeField, Min(0f)] private float wallWidth = 1f;
-    [SerializeField, Min(0.05f)] private float growthInterval = 0.5f;
+    [SerializeField, Min(0.05f)] private float growthInterval = 1f;
 
     private readonly List<RaycastHit2D> skyHits = new List<RaycastHit2D>();
     private readonly List<Collider2D> growthOverlaps = new List<Collider2D>();

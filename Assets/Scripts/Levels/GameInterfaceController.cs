@@ -84,10 +84,10 @@ public class GameInterfaceController : MonoBehaviour
         }
         if (flow.State == GameFlowState.BrowsingChunks)
         {
-            if (Input.GetKeyDown(KeyCode.M) || Input.GetKeyDown(KeyCode.Escape)) flow.CloseChunkCollection();
+            if (Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.Escape)) flow.CloseChunkCollection();
             return;
         }
-        if (Input.GetKeyDown(KeyCode.M) && flow.State == GameFlowState.Playing
+        if (Input.GetKeyDown(KeyCode.B) && flow.State == GameFlowState.Playing
             && activePanel == null && chunkCollectionPanel != null)
         {
             if (levelManager == null) levelManager = FindObjectOfType<LevelManager>();

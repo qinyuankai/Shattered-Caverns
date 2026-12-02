@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public enum PlayerChunkInteractionState
 {
@@ -23,7 +24,8 @@ public class PlayerChunkInteraction : MonoBehaviour
     [SerializeField] private int selectedAvailableChunkIndex;
     [SerializeField] private float placementRotation;
     [SerializeField] private bool placementMirrored;
-    [SerializeField, Range(0f, 1f)] private float interactionColorAlpha = 0.2f;
+    [FormerlySerializedAs("interactionColorAlpha")]
+    [SerializeField, Range(0f, 1f)] private float interactionTintStrength = 0.45f;
 
     public PlayerChunkInteractionState CurrentState => currentState;
     public ChunkController SelectedChunk => selectedChunk;
@@ -80,7 +82,7 @@ public class PlayerChunkInteraction : MonoBehaviour
 
         if (currentState == PlayerChunkInteractionState.Normal)
         {
-            if (Input.GetKeyDown(KeyCode.F))
+            if (!flow.IsOverviewActive && Input.GetKeyDown(KeyCode.F))
             {
                 TryEnterInteractionState();
             }
@@ -185,7 +187,7 @@ public class PlayerChunkInteraction : MonoBehaviour
             }
 
             selectedChunk = target.chunk;
-            selectedChunk.SetBackgroundColor(GetInteractionColor(Color.red));
+            selectedChunk.SetBackgroundTint(Color.red, interactionTintStrength);
             FocusCameraForInteraction(sourceCenter, targetCenter);
             SetInteractionState(PlayerChunkInteractionState.Removing);
             return;
@@ -220,7 +222,7 @@ public class PlayerChunkInteraction : MonoBehaviour
             PreviewCurrentChunk(originalRotation, mirroredScale);
         }
 
-        selectedChunk.SetBackgroundColor(GetInteractionColor(Color.green));
+        selectedChunk.SetBackgroundTint(Color.green, interactionTintStrength);
         SetInteractionState(PlayerChunkInteractionState.Rotating);
     }
 
@@ -284,7 +286,7 @@ public class PlayerChunkInteraction : MonoBehaviour
         Vector2 centerOffset = placementTargetCenter - selectedChunk.WorldCenter;
         selectedTransform.position += (Vector3)centerOffset;
         selectedTransform.gameObject.SetActive(true);
-        selectedChunk.SetBackgroundColor(GetInteractionColor(Color.green));
+        selectedChunk.SetBackgroundTint(Color.green, interactionTintStrength);
         levelManager.NotifyChunkLayoutChanged();
     }
 
@@ -479,11 +481,5 @@ public class PlayerChunkInteraction : MonoBehaviour
             default:
                 return Vector2.right;
         }
-    }
-
-    private Color GetInteractionColor(Color color)
-    {
-        color.a = interactionColorAlpha;
-        return color;
     }
 }

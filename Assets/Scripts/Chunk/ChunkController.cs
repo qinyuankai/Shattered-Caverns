@@ -13,10 +13,11 @@ public class ChunkController : MonoBehaviour
     public int ChunkId => chunkId;
     public ChunkWeather Weather => weather;
     internal SpriteRenderer BackgroundRenderer => backgroundRenderer;
-    internal SpriteRenderer WallRenderer { get; private set; }
     internal Tilemap SolidTilemap => solidTilemap;
 
     private Color originalBackgroundColor;
+    private Sprite ConfiguredBackground =>
+        GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.chunkBackground;
 
     internal void AssignChunkId(int id)
     {
@@ -36,16 +37,15 @@ public class ChunkController : MonoBehaviour
         }
         else
         {
-            originalBackgroundColor = backgroundRenderer.color;
-            Sprite wall = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.chunkBackground;
+            Sprite wall = ConfiguredBackground;
             if (wall != null)
             {
-                WallRenderer = new GameObject("ChunkWall").AddComponent<SpriteRenderer>();
-                WallRenderer.transform.SetParent(backgroundRenderer.transform, false);
-                WallRenderer.sprite = wall;
-                WallRenderer.sortingLayerID = backgroundRenderer.sortingLayerID;
-                WallRenderer.sortingOrder = backgroundRenderer.sortingOrder - 1;
+                backgroundRenderer.sprite = wall;
+                backgroundRenderer.color = Color.white;
+                backgroundRenderer.sortingOrder--;
             }
+
+            originalBackgroundColor = backgroundRenderer.color;
         }
     }
 
@@ -60,6 +60,50 @@ public class ChunkController : MonoBehaviour
         {
             solidTilemapCollider.ProcessTilemapChanges();
         }
+    }
+
+    private void LateUpdate()
+    {
+        if (backgroundRenderer == null)
+        {
+            return;
+        }
+
+        Transform background = backgroundRenderer.transform;
+        background.localRotation = GetBackgroundLocalRotation(background.parent);
+    }
+
+    internal bool TryGetPreviewBackground(out Sprite sprite, out Matrix4x4 localToWorld)
+    {
+        sprite = null;
+        localToWorld = default;
+        if (backgroundRenderer == null || !backgroundRenderer.enabled || backgroundRenderer.forceRenderingOff
+            || !backgroundRenderer.gameObject.activeSelf)
+        {
+            return false;
+        }
+
+        sprite = ConfiguredBackground;
+        if (sprite == null)
+        {
+            return false;
+        }
+
+        Transform background = backgroundRenderer.transform;
+        Transform parent = background.parent;
+        Vector3 scale = background.localScale;
+        scale.x *= backgroundRenderer.flipX ? -1f : 1f;
+        scale.y *= backgroundRenderer.flipY ? -1f : 1f;
+        localToWorld = parent.localToWorldMatrix
+            * Matrix4x4.TRS(background.localPosition, GetBackgroundLocalRotation(parent), scale);
+        return true;
+    }
+
+    private static Quaternion GetBackgroundLocalRotation(Transform parent)
+    {
+        Vector2 localUp = parent.InverseTransformVector(Vector3.up);
+        float localAngle = Vector2.SignedAngle(Vector2.up, localUp);
+        return Quaternion.AngleAxis(localAngle, Vector3.forward);
     }
 
     public Vector2 WorldCenter
@@ -107,11 +151,11 @@ public class ChunkController : MonoBehaviour
             + Mathf.Abs(localDirection.y) * size.y;
     }
 
-    public void SetBackgroundColor(Color color)
+    public void SetBackgroundTint(Color tint, float strength)
     {
         if (backgroundRenderer != null)
         {
-            backgroundRenderer.color = color;
+            backgroundRenderer.color = Color.Lerp(originalBackgroundColor, originalBackgroundColor * tint, strength);
         }
     }
 

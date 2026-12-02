@@ -28,6 +28,7 @@ public class GameFlowController : MonoBehaviour
     public GameAudioPlayer AudioPlayer => audioPlayer;
     public GameLevelDefinition CurrentLevel { get; private set; }
     public bool BlocksGameplayInput => State != GameFlowState.Playing;
+    internal bool IsOverviewActive { get; private set; }
     public event Action StateChanged;
 
     private PlayerMovement playerMovement;
@@ -92,6 +93,7 @@ public class GameFlowController : MonoBehaviour
 
     private void BindScene(Scene scene)
     {
+        IsOverviewActive = false;
         playerMovement = FindObjectOfType<PlayerMovement>();
         if (chunkInteraction != null) chunkInteraction.InteractionStateChanged -= ApplyGameplayState;
         chunkInteraction = FindObjectOfType<PlayerChunkInteraction>();
@@ -275,13 +277,25 @@ public class GameFlowController : MonoBehaviour
         StateChanged?.Invoke();
     }
 
+    internal void SetOverviewActive(bool active)
+    {
+        if (IsOverviewActive == active) return;
+        IsOverviewActive = active;
+        ApplyPlayerInput(IsGameplayRunning);
+    }
+
+    private bool IsGameplayRunning => State == GameFlowState.Playing
+        && (chunkInteraction == null || chunkInteraction.CurrentState == PlayerChunkInteractionState.Normal);
+
     private void ApplyGameplayState()
     {
-        bool isInteracting = chunkInteraction != null
-            && chunkInteraction.CurrentState != PlayerChunkInteractionState.Normal;
-        bool allowMovement = State == GameFlowState.Playing && !isInteracting;
+        bool gameplayRunning = IsGameplayRunning;
+        Time.timeScale = State == GameFlowState.MainMenu || gameplayRunning ? 1f : 0f;
+        ApplyPlayerInput(gameplayRunning);
+    }
 
-        Time.timeScale = State == GameFlowState.MainMenu || allowMovement ? 1f : 0f;
-        if (playerMovement != null) playerMovement.SetInputEnabled(allowMovement);
+    private void ApplyPlayerInput(bool gameplayRunning)
+    {
+        if (playerMovement != null) playerMovement.SetInputEnabled(gameplayRunning && !IsOverviewActive);
     }
 }

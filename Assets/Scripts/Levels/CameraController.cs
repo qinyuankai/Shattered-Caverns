@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 [RequireComponent(typeof(Camera))]
 [DefaultExecutionOrder(20)]
@@ -14,20 +15,64 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float zoomStep = 1f;
     [SerializeField, Min(0f)] private float zoomRepeatDelay = 0.25f;
     [SerializeField, Min(0.01f)] private float zoomRepeatInterval = 0.1f;
+    [SerializeField, Min(0f)] private float overviewPadding = 1f;
+    [FormerlySerializedAs("openingOverviewTransitionSeconds")]
+    [SerializeField, Min(0f)] private float overviewTransitionSeconds = 1f;
 
     private Camera controlledCamera;
     private SpriteRenderer backdrop;
+    private LevelManager levelManager;
+    private Vector3 movementVelocity;
+    private float followSize;
+    private bool isViewingOverview;
+    private Rect overviewBounds;
+    private float overviewAspect;
+    private float overviewSize;
+    private bool isTransitioningOverview;
+    private Vector2 overviewTransitionStartPosition;
+    private float overviewTransitionStartSize;
+    private float overviewTransitionElapsed;
+    private bool isFocusedForInteraction;
+    private Vector3 positionBeforeInteraction;
+    private float sizeBeforeInteraction;
+    private Vector2 heldPosition;
+    private float heldSize;
+    private float holdTimeRemaining;
+    private int viewStartedFrame;
+    private int heldZoomDirection;
+    private float nextZoomTime;
 
     private void Start()
     {
+        if (!controlledCamera.orthographic) return;
+
+        levelManager = FindObjectOfType<LevelManager>();
         Sprite sprite = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.cameraBackground;
-        if (sprite == null || !controlledCamera.orthographic) return;
-        backdrop = new GameObject("CameraBackground").AddComponent<SpriteRenderer>();
-        backdrop.transform.SetParent(transform, false);
-        backdrop.transform.localPosition = Vector3.forward * (controlledCamera.nearClipPlane + 1f);
-        backdrop.sprite = sprite;
-        backdrop.sortingOrder = short.MinValue;
+        if (sprite != null)
+        {
+            backdrop = new GameObject("CameraBackground").AddComponent<SpriteRenderer>();
+            backdrop.transform.SetParent(transform, false);
+            backdrop.transform.localPosition = Vector3.forward * (controlledCamera.nearClipPlane + 1f);
+            backdrop.sprite = sprite;
+            backdrop.sortingLayerName = "Background";
+            backdrop.sortingOrder = short.MinValue;
+        }
+
+        if (TryGetOverviewBounds(out Rect bounds))
+        {
+            ApplyView(GetTargetPosition(), followSize);
+            EnterOverview(bounds);
+        }
+
         FitBackdrop();
+    }
+
+    private void OnDisable()
+    {
+        if (!isViewingOverview && !isTransitioningOverview) return;
+        isViewingOverview = false;
+        isTransitioningOverview = false;
+        GameFlowController.Instance?.SetOverviewActive(false);
     }
 
     private void FitBackdrop()
@@ -38,17 +83,7 @@ public class CameraController : MonoBehaviour
         float scale = Mathf.Max(height / size.y, height * controlledCamera.aspect / size.x);
         backdrop.transform.localScale = new Vector3(scale, scale, 1f);
     }
-    private Vector3 movementVelocity;
-    private bool isFocusedForInteraction;
-    private Vector3 positionBeforeInteraction;
-    private float sizeBeforeInteraction;
-    private Vector2 heldPosition;
-    private float heldSize;
-    private float holdTimeRemaining;
-    private float followSizeBeforeHold;
-    private int holdShownFrame;
-    private int heldZoomDirection;
-    private float nextZoomTime;
+
 
     private void OnValidate()
     {
@@ -60,7 +95,8 @@ public class CameraController : MonoBehaviour
         controlledCamera = GetComponent<Camera>();
         if (controlledCamera.orthographic)
         {
-            controlledCamera.orthographicSize = Mathf.Clamp(controlledCamera.orthographicSize, minFollowSize, maxFollowSize);
+            followSize = Mathf.Clamp(controlledCamera.orthographicSize, minFollowSize, maxFollowSize);
+            controlledCamera.orthographicSize = followSize;
         }
 
         if (playerChunkTracker == null)
@@ -82,8 +118,30 @@ public class CameraController : MonoBehaviour
     private void Update()
     {
         GameFlowController flow = GameFlowController.Instance;
-        if (!controlledCamera.orthographic || isFocusedForInteraction || holdTimeRemaining > 0f || Time.timeScale == 0f
+        if (!controlledCamera.orthographic || isFocusedForInteraction || Time.timeScale == 0f
             || (flow != null && flow.BlocksGameplayInput))
+        {
+            heldZoomDirection = 0;
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.M))
+        {
+            if (isViewingOverview)
+            {
+                isViewingOverview = false;
+                BeginOverviewTransition();
+            }
+            else if (holdTimeRemaining <= 0f && TryGetOverviewBounds(out Rect bounds))
+            {
+                EnterOverview(bounds);
+            }
+
+            heldZoomDirection = 0;
+            return;
+        }
+
+        if (isViewingOverview || isTransitioningOverview || holdTimeRemaining > 0f)
         {
             heldZoomDirection = 0;
             return;
@@ -110,12 +168,17 @@ public class CameraController : MonoBehaviour
         heldZoomDirection = direction;
         nextZoomTime = now + (directionChanged ? zoomRepeatDelay : zoomRepeatInterval);
         float sizeChange = direction * zoomStep;
-        controlledCamera.orthographicSize = Mathf.Clamp(controlledCamera.orthographicSize + sizeChange, minFollowSize, maxFollowSize);
+        followSize = Mathf.Clamp(followSize + sizeChange, minFollowSize, maxFollowSize);
     }
 
     private void LateUpdate()
     {
+        UpdateCameraView();
         FitBackdrop();
+    }
+
+    private void UpdateCameraView()
+    {
         if (isFocusedForInteraction)
         {
             return;
@@ -123,7 +186,7 @@ public class CameraController : MonoBehaviour
 
         if (holdTimeRemaining > 0f)
         {
-            if (Time.frameCount != holdShownFrame)
+            if (Time.frameCount != viewStartedFrame)
             {
                 holdTimeRemaining -= Time.deltaTime;
             }
@@ -134,9 +197,16 @@ public class CameraController : MonoBehaviour
                 return;
             }
 
-            controlledCamera.orthographicSize = followSizeBeforeHold;
+            if (isViewingOverview || isTransitioningOverview) BeginOverviewTransition();
         }
 
+        if (isViewingOverview || isTransitioningOverview)
+        {
+            UpdateOverviewView();
+            return;
+        }
+
+        if (controlledCamera.orthographic) controlledCamera.orthographicSize = followSize;
         if (playerChunkTracker == null)
         {
             return;
@@ -153,6 +223,67 @@ public class CameraController : MonoBehaviour
         );
     }
 
+    private void EnterOverview(Rect bounds)
+    {
+        overviewBounds = bounds;
+        overviewAspect = 0f;
+        isViewingOverview = true;
+        GameFlowController.Instance?.SetOverviewActive(true);
+        BeginOverviewTransition();
+    }
+
+    private void BeginOverviewTransition()
+    {
+        isTransitioningOverview = true;
+        overviewTransitionStartPosition = transform.position;
+        overviewTransitionStartSize = controlledCamera.orthographicSize;
+        overviewTransitionElapsed = 0f;
+        viewStartedFrame = Time.frameCount;
+        movementVelocity = Vector3.zero;
+    }
+
+    private void UpdateOverviewView()
+    {
+        Vector2 position;
+        float size;
+        if (isViewingOverview)
+        {
+            float aspect = controlledCamera.aspect;
+            if (aspect > 0f && (aspect != overviewAspect || overviewSize <= 0f))
+            {
+                float halfWidth = overviewBounds.width * 0.5f + overviewPadding;
+                float halfHeight = overviewBounds.height * 0.5f + overviewPadding;
+                overviewSize = Mathf.Max(halfHeight, halfWidth / aspect);
+                overviewAspect = aspect;
+            }
+
+            position = overviewBounds.center;
+            size = overviewSize;
+        }
+        else
+        {
+            position = GetTargetPosition();
+            size = followSize;
+        }
+
+        if (isTransitioningOverview)
+        {
+            if (Time.frameCount != viewStartedFrame) overviewTransitionElapsed += Time.deltaTime;
+            if (overviewTransitionElapsed < overviewTransitionSeconds)
+            {
+                float blend = Mathf.SmoothStep(0f, 1f, overviewTransitionElapsed / overviewTransitionSeconds);
+                ApplyView(Vector2.Lerp(overviewTransitionStartPosition, position, blend),
+                    Mathf.Lerp(overviewTransitionStartSize, size, blend));
+                return;
+            }
+
+            isTransitioningOverview = false;
+            if (!isViewingOverview) GameFlowController.Instance?.SetOverviewActive(false);
+        }
+
+        ApplyView(position, size);
+    }
+
     public void HoldView(Vector2 position, float orthographicSize, float duration)
     {
         if (controlledCamera == null || !controlledCamera.orthographic
@@ -163,11 +294,6 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        if (holdTimeRemaining <= 0f)
-        {
-            followSizeBeforeHold = isFocusedForInteraction ? sizeBeforeInteraction : controlledCamera.orthographicSize;
-        }
-
         heldPosition = position;
         heldSize = orthographicSize;
         holdTimeRemaining = duration;
@@ -175,7 +301,7 @@ public class CameraController : MonoBehaviour
 
         if (!isFocusedForInteraction)
         {
-            holdShownFrame = Time.frameCount;
+            viewStartedFrame = Time.frameCount;
             ApplyHeldView();
         }
     }
@@ -204,7 +330,7 @@ public class CameraController : MonoBehaviour
         isFocusedForInteraction = false;
         if (holdTimeRemaining > 0f)
         {
-            holdShownFrame = Time.frameCount;
+            viewStartedFrame = Time.frameCount;
             ApplyHeldView();
             return;
         }
@@ -215,8 +341,37 @@ public class CameraController : MonoBehaviour
 
     private void ApplyHeldView()
     {
-        transform.position = new Vector3(heldPosition.x, heldPosition.y, cameraZ);
-        controlledCamera.orthographicSize = heldSize;
+        ApplyView(heldPosition, heldSize);
+    }
+
+    private void ApplyView(Vector2 position, float size)
+    {
+        transform.position = new Vector3(position.x, position.y, cameraZ);
+        controlledCamera.orthographicSize = size;
+    }
+
+    private bool TryGetOverviewBounds(out Rect worldBounds)
+    {
+        worldBounds = default;
+        if (levelManager == null || controlledCamera.aspect <= 0f) return false;
+        bool hasBounds = false;
+        foreach (LevelChunkConfiguration configuration in levelManager.ChunkConfigurations)
+        {
+            if (configuration == null || !configuration.IsPlaced || configuration.chunk == null
+                || !configuration.chunk.gameObject.activeInHierarchy
+                || !configuration.chunk.TryGetWorldBounds(out Rect bounds)) continue;
+
+            worldBounds = hasBounds
+                ? Rect.MinMaxRect(
+                    Mathf.Min(worldBounds.xMin, bounds.xMin),
+                    Mathf.Min(worldBounds.yMin, bounds.yMin),
+                    Mathf.Max(worldBounds.xMax, bounds.xMax),
+                    Mathf.Max(worldBounds.yMax, bounds.yMax))
+                : bounds;
+            hasBounds = true;
+        }
+
+        return hasBounds;
     }
 
     private static bool IsFinite(float value)
@@ -226,7 +381,7 @@ public class CameraController : MonoBehaviour
 
     private Vector2 GetTargetPosition()
     {
-        if (playerChunkTracker.CurrentChunk != null)
+        if (playerChunkTracker != null && playerChunkTracker.CurrentChunk != null)
         {
             return playerChunkTracker.CurrentChunkCenter;
         }
