@@ -205,7 +205,7 @@ Chunk
 - 背景和装饰 Tilemap 根据绘制用途设置 Sorting Layer，非实体装饰不添加碰撞体。
 - 当前基础墙体 Tile 使用 `Assets/Settings/Tiles` 下的 Tile 资源和 Tile Palette 进行关卡绘制。
 - 冬季六关的实体瓦片使用 `WinterIce` Rule Tile，按同一 SolidTilemap 的上下左右邻格选择 16 种霜边组合，每种组合通过两帧表现轻微霜光。贴图缩放为每格 128 像素，使用 Point 过滤，碰撞仍为整格 Sprite 碰撞。区块启用时由 `ChunkController` 刷新瓦片。
-- 春季七关的实体瓦片使用 `SpringRock` Rule Tile，沿用同一 SolidTilemap 的 16 种邻接组合和两帧动画。内部使用暖色岩石，外露边缘加苔绿，每格 64 像素，使用 Point 过滤。区块启用时刷新瓦片，日照亮暗仍只应用于冻僵区块。
+- `Level0` 和春季七关的普通实体瓦片共用 `SpringRock` Rule Tile。它按同一 `SolidTilemap` 的上下左右邻格匹配 16 种组合，每种组合从两张静态岩面变体中按瓦片位置选取一张。岩面使用深褐灰岩石，外露顶边带局部苔藓，每格 64 像素，使用 Point 过滤和整格 Sprite 碰撞。区块启用时刷新瓦片，日照亮暗仍只应用于冻僵区块。
 - 基础墙体使用 `Assets/Settings/PhysicsMaterials/DefaultWall2D.physicsMaterial2D` 作为统一的 2D 物理材质；具体摩擦和弹性参数由该资源集中维护。
 - 区块边界碰撞体与实体碰撞体分开设置，`Boundary` 不用于阻挡角色移动。
 
