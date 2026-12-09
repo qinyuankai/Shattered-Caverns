@@ -5177,11 +5177,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c52b07f8fc45ea4b99f588364a47647, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!19719996 &1012 stripped
-TilemapCollider2D:
-  m_CorrespondingSourceObject: {fileID: 4304147504446459888, guid: c18813a6533d77943b779811ee29bd12, type: 3}
-  m_PrefabInstance: {fileID: 1010}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1013 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5859802153978539198, guid: c18813a6533d77943b779811ee29bd12, type: 3}
@@ -5213,7 +5208,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4565834082639824406, guid: 076b34e1c3c64364f9ba24e9e4426173, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 4565834082639824406, guid: 076b34e1c3c64364f9ba24e9e4426173, type: 3}
       propertyPath: m_LocalRotation.x
@@ -5225,7 +5220,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4565834082639824406, guid: 076b34e1c3c64364f9ba24e9e4426173, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 4565834082639824406, guid: 076b34e1c3c64364f9ba24e9e4426173, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -5237,7 +5232,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4565834082639824406, guid: 076b34e1c3c64364f9ba24e9e4426173, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
+      value: 90
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
