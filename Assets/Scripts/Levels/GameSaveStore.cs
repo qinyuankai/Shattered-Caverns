@@ -86,26 +86,25 @@ public class GameSaveStore
     private bool NormalizeProgress(GameConfiguration configuration)
     {
         bool changed = false;
+        IReadOnlyList<GameLevelDefinition> levels = configuration.Levels;
         var validIds = new HashSet<string>();
-        foreach (GameLevelDefinition level in configuration.Levels) validIds.Add(level.id);
+        foreach (GameLevelDefinition level in levels) validIds.Add(level.id);
 
         changed |= NormalizeIds(Data.unlockedLevelIds, validIds);
         changed |= NormalizeIds(Data.completedLevelIds, validIds);
-        foreach (string id in Data.completedLevelIds)
+        for (int i = 0; i < levels.Count; i++)
         {
-            if (Data.unlockedLevelIds.Contains(id)) continue;
-            Data.unlockedLevelIds.Add(id);
-            changed = true;
+            string id = levels[i].id;
+            if (!IsUnlocked(id) && (i == 0 || IsCompleted(id) || IsCompleted(levels[i - 1].id)))
+            {
+                Unlock(id);
+                changed = true;
+            }
         }
 
         if (!string.IsNullOrEmpty(Data.lastLevelId) && !validIds.Contains(Data.lastLevelId))
         {
             Data.lastLevelId = null;
-            changed = true;
-        }
-        if (configuration.Levels.Count > 0 && !IsUnlocked(configuration.Levels[0].id))
-        {
-            Data.unlockedLevelIds.Add(configuration.Levels[0].id);
             changed = true;
         }
         return changed;

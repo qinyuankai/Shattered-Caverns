@@ -82,7 +82,7 @@ public class PlayerChunkInteraction : MonoBehaviour
 
         if (currentState == PlayerChunkInteractionState.Normal)
         {
-            if (!flow.IsOverviewActive && Input.GetKeyDown(KeyCode.F))
+            if (Input.GetKeyDown(KeyCode.F))
             {
                 TryEnterInteractionState();
             }
@@ -304,7 +304,6 @@ public class PlayerChunkInteraction : MonoBehaviour
         }
         else if (currentState == PlayerChunkInteractionState.Rotating)
         {
-            levelManager.NotifyChunkLayoutChanged();
             ExitInteraction();
         }
     }

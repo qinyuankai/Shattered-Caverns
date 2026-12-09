@@ -30,6 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _EdgeWidth: 0.12
+    - _LightingInfluence: 0.5
     - _WallDetail: 0.7
     m_Colors:
     - _OuterEdges: {r: 1, g: 1, b: 1, a: 1}

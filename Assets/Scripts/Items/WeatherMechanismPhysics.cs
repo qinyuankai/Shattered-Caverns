@@ -5,27 +5,6 @@ internal static class WeatherMechanismPhysics
 {
     private const float EdgeTolerance = 0.001f;
 
-    internal static bool HasClearSky(
-        Vector2 position,
-        LayerMask solidLayers,
-        Collider2D ownCollider,
-        List<RaycastHit2D> hits)
-    {
-        ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-        filter.SetLayerMask(solidLayers);
-        Physics2D.Raycast(position, Vector2.up, filter, hits);
-
-        foreach (RaycastHit2D hit in hits)
-        {
-            if (hit.collider != ownCollider)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     internal static bool HasRoomFor(
         BoxCollider2D target,
         LayerMask blockingLayers,

@@ -100,6 +100,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerChunkTracker: {fileID: 0}
   player: {fileID: 0}
+  defaultBackgroundMaterial: {fileID: 2100000, guid: 9f7aaeb884a54dad804aa32ec079c888, type: 2}
   smoothTime: 0.2
   cameraZ: -10
   interactionSize: 12

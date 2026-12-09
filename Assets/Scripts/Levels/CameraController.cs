@@ -7,6 +7,7 @@ public class CameraController : MonoBehaviour
 {
     [SerializeField] private PlayerChunkTracker playerChunkTracker;
     [SerializeField] private Transform player;
+    [SerializeField] private Material defaultBackgroundMaterial;
     [SerializeField, Min(0f)] private float smoothTime = 0.2f;
     [SerializeField] private float cameraZ = -10f;
     [SerializeField, Min(0.01f)] private float interactionSize = 12f;
@@ -47,7 +48,7 @@ public class CameraController : MonoBehaviour
         if (!controlledCamera.orthographic) return;
 
         levelManager = FindObjectOfType<LevelManager>();
-        var level = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path);
+        var level = LevelManager.FindSceneVisuals(gameObject.scene.path);
         Sprite sprite = level?.cameraBackground;
         if (sprite != null)
         {
@@ -55,9 +56,11 @@ public class CameraController : MonoBehaviour
             backdrop.transform.SetParent(transform, false);
             backdrop.transform.localPosition = Vector3.forward * (controlledCamera.nearClipPlane + 1f);
             backdrop.sprite = sprite;
-            if (level.cameraBackgroundMaterial != null)
+            Material material = level.cameraBackgroundMaterial != null
+                ? level.cameraBackgroundMaterial : defaultBackgroundMaterial;
+            if (material != null)
             {
-                backdrop.sharedMaterial = level.cameraBackgroundMaterial;
+                backdrop.sharedMaterial = material;
             }
             backdrop.sortingLayerName = "Background";
             backdrop.sortingOrder = short.MinValue;
@@ -74,10 +77,8 @@ public class CameraController : MonoBehaviour
 
     private void OnDisable()
     {
-        if (!isViewingOverview && !isTransitioningOverview) return;
         isViewingOverview = false;
         isTransitioningOverview = false;
-        GameFlowController.Instance?.SetOverviewActive(false);
     }
 
     private void FitBackdrop()
@@ -233,7 +234,6 @@ public class CameraController : MonoBehaviour
         overviewBounds = bounds;
         overviewAspect = 0f;
         isViewingOverview = true;
-        GameFlowController.Instance?.SetOverviewActive(true);
         BeginOverviewTransition();
     }
 
@@ -283,7 +283,6 @@ public class CameraController : MonoBehaviour
             }
 
             isTransitioningOverview = false;
-            if (!isViewingOverview) GameFlowController.Instance?.SetOverviewActive(false);
         }
 
         ApplyView(position, size);
@@ -313,6 +312,11 @@ public class CameraController : MonoBehaviour
 
     internal void FocusForInteraction(Vector2 targetPosition)
     {
+        if (isViewingOverview)
+        {
+            return;
+        }
+
         if (!isFocusedForInteraction)
         {
             positionBeforeInteraction = transform.position;

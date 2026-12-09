@@ -37,15 +37,29 @@ public class LevelManager : MonoBehaviour
         new List<LevelChunkConfiguration>();
     [SerializeField] private List<ChunkController> availableChunks =
         new List<ChunkController>();
+    [SerializeField] private GameLevelDefinition standaloneVisuals;
     [SerializeField] private List<CollectedFragmentDebugRecord> debugCollectedFragments =
         new List<CollectedFragmentDebugRecord>();
 
     public IReadOnlyList<LevelChunkConfiguration> ChunkConfigurations => chunkConfigurations;
     public IReadOnlyList<ChunkController> AvailableChunks => availableChunks;
     internal event Action ChunkLayoutChanged;
+    internal WeatherGrid Weather { get; } = new WeatherGrid();
 
     private readonly Dictionary<ChunkController, HashSet<int>> collectedFragments =
         new Dictionary<ChunkController, HashSet<int>>();
+
+    internal static GameLevelDefinition FindSceneVisuals(string scenePath)
+    {
+        GameLevelDefinition registered = GameFlowController.Instance?.Configuration?.FindScene(scenePath);
+        if (registered != null)
+        {
+            return registered;
+        }
+
+        LevelManager manager = FindObjectOfType<LevelManager>();
+        return manager != null && manager.gameObject.scene.path == scenePath ? manager.standaloneVisuals : null;
+    }
 
     private void Awake()
     {
@@ -178,6 +192,7 @@ public class LevelManager : MonoBehaviour
                 chunk.RefreshWallEdges(this);
             }
         }
+        Weather.Rebuild(chunkConfigurations);
         ChunkLayoutChanged?.Invoke();
     }
 

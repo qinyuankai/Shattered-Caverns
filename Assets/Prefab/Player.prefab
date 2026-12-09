@@ -733,7 +733,4 @@ MonoBehaviour:
   playerMovement: {fileID: 4138345779016227513}
   chunkTracker: {fileID: 6672198822798474703}
   bodyCollider: {fileID: 6168568198300609315}
-  solidLayers:
-    serializedVersion: 2
-    m_Bits: 256
   freezeSeconds: 0.95

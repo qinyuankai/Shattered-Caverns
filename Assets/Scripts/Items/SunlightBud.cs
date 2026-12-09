@@ -6,28 +6,25 @@ public sealed class SunlightBud : MonoBehaviour
 {
     [SerializeField] private GameObject closedBud;
     [SerializeField] private BoxCollider2D openPlatform;
-    [SerializeField] private Transform skyCheckPoint;
-    [SerializeField] private LayerMask solidLayers;
     [SerializeField] private LayerMask blockingLayers;
 
-    private readonly List<RaycastHit2D> skyHits = new List<RaycastHit2D>();
     private readonly List<Collider2D> overlaps = new List<Collider2D>();
-    private ChunkWeather weather;
+    private LevelManager levelManager;
 
     private void Awake()
     {
-        weather = GetComponentInParent<ChunkWeather>();
-        if (weather == null || closedBud == null || openPlatform == null || skyCheckPoint == null)
+        levelManager = FindObjectOfType<LevelManager>();
+        if (levelManager == null || closedBud == null || openPlatform == null)
         {
-            Debug.LogError("SunlightBud requires a parent ChunkWeather and its prefab references.", this);
+            Debug.LogError("SunlightBud requires a LevelManager and its prefab references.", this);
             enabled = false;
         }
     }
 
     private void FixedUpdate()
     {
-        bool shouldOpen = weather.HasSunlight && WeatherMechanismPhysics.HasClearSky(
-            skyCheckPoint.position, solidLayers, openPlatform, skyHits);
+        CellWeather weather = levelManager.Weather.GetAirWeatherAbove(transform.position);
+        bool shouldOpen = (weather & CellWeather.DirectSunlight) != 0;
 
         if (shouldOpen == openPlatform.gameObject.activeSelf)
         {

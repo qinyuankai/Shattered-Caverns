@@ -37,14 +37,14 @@ public class ChunkController : MonoBehaviour
         else
         {
             var configuration = GameFlowController.Instance?.Configuration;
-            var level = configuration?.FindScene(gameObject.scene.path);
+            var level = LevelManager.FindSceneVisuals(gameObject.scene.path);
             Sprite wall = level?.chunkBackground;
             if (wall != null)
             {
                 backgroundRenderer.sprite = wall;
                 backgroundRenderer.color = Color.white;
                 backgroundRenderer.sortingOrder--;
-                if (configuration.ChunkWallMaterial != null)
+                if (configuration?.ChunkWallMaterial != null)
                 {
                     backgroundRenderer.sharedMaterial = configuration.ChunkWallMaterial;
                     wallProperties = new MaterialPropertyBlock();
@@ -116,7 +116,7 @@ public class ChunkController : MonoBehaviour
             return false;
         }
 
-        sprite = GameFlowController.Instance?.Configuration.FindScene(gameObject.scene.path)?.chunkBackground;
+        sprite = LevelManager.FindSceneVisuals(gameObject.scene.path)?.chunkBackground;
         if (sprite == null)
         {
             return false;

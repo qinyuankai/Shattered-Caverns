@@ -19,11 +19,10 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
     [SerializeField, Min(0f)] private float wallWidth = 1f;
     [SerializeField, Min(0.05f)] private float growthInterval = 1f;
 
-    private readonly List<RaycastHit2D> skyHits = new List<RaycastHit2D>();
     private readonly List<Collider2D> growthOverlaps = new List<Collider2D>();
     private readonly List<(SpriteRenderer Renderer, Sprite[] Frames, int Distance)> growingTiles =
         new List<(SpriteRenderer Renderer, Sprite[] Frames, int Distance)>();
-    private ChunkWeather weather;
+    private LevelManager levelManager;
     private TilemapCollider2D growthWallCollider;
     private (int Bottom, int Top) span;
     private float elapsed;
@@ -36,7 +35,7 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
 
     private void Awake()
     {
-        weather = GetComponentInParent<ChunkWeather>();
+        levelManager = FindObjectOfType<LevelManager>();
         if (growthWall != null)
         {
             growthWall.TryGetComponent(out growthWallCollider);
@@ -54,7 +53,7 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
 
     private void FixedUpdate()
     {
-        if (wallWidth <= 0f || growthWall == null || weather == null || !weather.HasRain)
+        if (wallWidth <= 0f || growthWall == null || levelManager == null || !ReceivesRain())
         {
             elapsed = 0f;
             return;
@@ -194,22 +193,15 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
         UpdateTrigger(backTrigger, backX, span);
     }
 
-    private bool ReceivesRain(float y)
+    private bool ReceivesRain()
     {
-        float halfWall = wallWidth * 0.5f;
-        return (frontTrigger.enabled && WeatherMechanismPhysics.HasClearSky(
-                transform.TransformPoint(new Vector3(halfWall + frontTrigger.size.x, y, 0f)), solidLayers, null, skyHits))
-            || (backTrigger.enabled && WeatherMechanismPhysics.HasClearSky(
-                transform.TransformPoint(new Vector3(-halfWall - backTrigger.size.x, y, 0f)), solidLayers, null, skyHits));
+        float centerY = (span.Bottom + span.Top) * 0.5f;
+        Vector2 center = transform.TransformPoint(new Vector3(0f, centerY));
+        return (levelManager.Weather.GetAirWeatherAbove(center) & CellWeather.Rain) != 0;
     }
 
     private int CountGrowableCells(float endY, int step)
     {
-        if (!ReceivesRain(endY))
-        {
-            return 0;
-        }
-
         int frontCount = CountClearCells(endY, step, frontTrigger);
         return backTrigger.enabled
             ? Mathf.Max(frontCount, CountClearCells(endY, step, backTrigger))

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -8,12 +7,16 @@ public sealed class PlayerFreezeController : MonoBehaviour
     [SerializeField] private PlayerMovement playerMovement;
     [SerializeField] private PlayerChunkTracker chunkTracker;
     [SerializeField] private Collider2D bodyCollider;
-    [SerializeField] private LayerMask solidLayers;
     [SerializeField, Min(0f)] private float freezeSeconds = 0.95f;
 
-    private readonly List<RaycastHit2D> sunlightHits = new List<RaycastHit2D>(1);
+    private LevelManager levelManager;
     private float shadowElapsedSeconds;
     private bool frozePlayer;
+
+    private void Awake()
+    {
+        levelManager = FindObjectOfType<LevelManager>();
+    }
 
     private void OnEnable()
     {
@@ -35,6 +38,11 @@ public sealed class PlayerFreezeController : MonoBehaviour
         }
 
         ClearWeatherFreeze();
+    }
+
+    private bool IsInShadow()
+    {
+        return levelManager == null || !levelManager.Weather.IsLit(bodyCollider.bounds.center);
     }
 
     private void ClearWeatherFreeze()
@@ -63,12 +71,7 @@ public sealed class PlayerFreezeController : MonoBehaviour
             return;
         }
 
-        Bounds bodyBounds = bodyCollider.bounds;
-        Vector2 head = new Vector2(bodyBounds.center.x, bodyBounds.max.y);
-        bool isInShadow = !weather.HasSunlight
-            || !WeatherMechanismPhysics.HasClearSky(head, solidLayers, null, sunlightHits);
-
-        if (!isInShadow)
+        if (!IsInShadow())
         {
             ClearFreezeProgress();
 

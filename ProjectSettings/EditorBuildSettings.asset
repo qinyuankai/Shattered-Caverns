@@ -30,6 +30,21 @@ EditorBuildSettings:
     path: Assets/Scenes/Winter6.unity
     guid: bbe962b81dac43bb8442514dd2034391
   - enabled: 1
+    path: Assets/Scenes/Winter7.unity
+    guid: c894fc14e982a3f40b211ba2acb0ea0a
+  - enabled: 1
+    path: Assets/Scenes/Winter8.unity
+    guid: d4cff281ed704624093f521ad8062420
+  - enabled: 1
+    path: Assets/Scenes/Winter9.unity
+    guid: 2531932623e81674bbcd6ff2b966894c
+  - enabled: 1
+    path: Assets/Scenes/Winter10.unity
+    guid: 5e208749ab10d2b4cbd505e5d238cc44
+  - enabled: 1
+    path: Assets/Scenes/Winter11.unity
+    guid: eca980c5a669a8d41b2bdd0f7e929336
+  - enabled: 1
     path: Assets/Scenes/Spring1.unity
     guid: 46741556191a4aab978c1ad3e0f6cceb
   - enabled: 1
