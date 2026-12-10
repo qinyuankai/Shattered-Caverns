@@ -11,12 +11,8 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0f)] private float smoothTime = 0.2f;
     [SerializeField] private float cameraZ = -10f;
     [SerializeField, Min(0.01f)] private float interactionSize = 12f;
-    [SerializeField, Min(0.01f)] private float minFollowSize = 7f;
-    [SerializeField, Min(0.01f)] private float maxFollowSize = 16f;
-    [SerializeField, Min(0.01f)] private float zoomStep = 1f;
-    [SerializeField, Min(0f)] private float zoomRepeatDelay = 0.25f;
-    [SerializeField, Min(0.01f)] private float zoomRepeatInterval = 0.1f;
-    [SerializeField, Min(0f)] private float overviewPadding = 1f;
+    [FormerlySerializedAs("wideOverviewSidePadding")]
+    [SerializeField, Min(0f)] private float overviewSidePadding = 1f;
     [FormerlySerializedAs("openingOverviewTransitionSeconds")]
     [SerializeField, Min(0f)] private float overviewTransitionSeconds = 1f;
 
@@ -26,6 +22,7 @@ public class CameraController : MonoBehaviour
     private Vector3 movementVelocity;
     private float followSize;
     private bool isViewingOverview;
+    private int placedChunkCount;
     private Rect overviewBounds;
     private float overviewAspect;
     private float overviewSize;
@@ -40,14 +37,11 @@ public class CameraController : MonoBehaviour
     private float heldSize;
     private float holdTimeRemaining;
     private int viewStartedFrame;
-    private int heldZoomDirection;
-    private float nextZoomTime;
 
     private void Start()
     {
         if (!controlledCamera.orthographic) return;
 
-        levelManager = FindObjectOfType<LevelManager>();
         var level = LevelManager.FindSceneVisuals(gameObject.scene.path);
         Sprite sprite = level?.cameraBackground;
         if (sprite != null)
@@ -66,17 +60,31 @@ public class CameraController : MonoBehaviour
             backdrop.sortingOrder = short.MinValue;
         }
 
-        if (TryGetOverviewBounds(out Rect bounds))
+        if (placedChunkCount > 0)
         {
             ApplyView(GetTargetPosition(), followSize);
-            EnterOverview(bounds);
+            EnterOverview();
         }
 
         FitBackdrop();
     }
 
+    private void OnEnable()
+    {
+        if (levelManager != null)
+        {
+            levelManager.ChunkLayoutChanged += RefreshOverviewBounds;
+            RefreshOverviewBounds();
+        }
+    }
+
     private void OnDisable()
     {
+        if (levelManager != null)
+        {
+            levelManager.ChunkLayoutChanged -= RefreshOverviewBounds;
+        }
+
         isViewingOverview = false;
         isTransitioningOverview = false;
     }
@@ -90,20 +98,11 @@ public class CameraController : MonoBehaviour
         backdrop.transform.localScale = new Vector3(scale, scale, 1f);
     }
 
-
-    private void OnValidate()
-    {
-        maxFollowSize = Mathf.Max(minFollowSize, maxFollowSize);
-    }
-
     private void Awake()
     {
         controlledCamera = GetComponent<Camera>();
-        if (controlledCamera.orthographic)
-        {
-            followSize = Mathf.Clamp(controlledCamera.orthographicSize, minFollowSize, maxFollowSize);
-            controlledCamera.orthographicSize = followSize;
-        }
+        followSize = controlledCamera.orthographicSize;
+        levelManager = FindObjectOfType<LevelManager>();
 
         if (playerChunkTracker == null)
         {
@@ -125,56 +124,25 @@ public class CameraController : MonoBehaviour
     {
         GameFlowController flow = GameFlowController.Instance;
         if (!controlledCamera.orthographic || isFocusedForInteraction || Time.timeScale == 0f
-            || (flow != null && flow.BlocksGameplayInput))
-        {
-            heldZoomDirection = 0;
-            return;
-        }
-
-        if (Input.GetKeyDown(KeyCode.M))
-        {
-            if (isViewingOverview)
-            {
-                isViewingOverview = false;
-                BeginOverviewTransition();
-            }
-            else if (holdTimeRemaining <= 0f && TryGetOverviewBounds(out Rect bounds))
-            {
-                EnterOverview(bounds);
-            }
-
-            heldZoomDirection = 0;
-            return;
-        }
-
-        if (isViewingOverview || isTransitioningOverview || holdTimeRemaining > 0f)
-        {
-            heldZoomDirection = 0;
-            return;
-        }
-
-        bool zoomIn = Input.GetKey(KeyCode.Plus) || Input.GetKey(KeyCode.KeypadPlus)
-            || (Input.GetKey(KeyCode.Equals)
-                && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
-        bool zoomOut = Input.GetKey(KeyCode.Minus) || Input.GetKey(KeyCode.KeypadMinus);
-        if (zoomIn == zoomOut)
-        {
-            heldZoomDirection = 0;
-            return;
-        }
-
-        int direction = zoomIn ? -1 : 1;
-        bool directionChanged = direction != heldZoomDirection;
-        float now = Time.time;
-        if (!directionChanged && now < nextZoomTime)
+            || (flow != null && flow.BlocksGameplayInput) || !Input.GetKeyDown(KeyCode.M))
         {
             return;
         }
 
-        heldZoomDirection = direction;
-        nextZoomTime = now + (directionChanged ? zoomRepeatDelay : zoomRepeatInterval);
-        float sizeChange = direction * zoomStep;
-        followSize = Mathf.Clamp(followSize + sizeChange, minFollowSize, maxFollowSize);
+        if (placedChunkCount == 1)
+        {
+            return;
+        }
+
+        if (isViewingOverview)
+        {
+            isViewingOverview = false;
+            BeginOverviewTransition();
+        }
+        else if (holdTimeRemaining <= 0f && placedChunkCount > 0)
+        {
+            EnterOverview();
+        }
     }
 
     private void LateUpdate()
@@ -229,10 +197,32 @@ public class CameraController : MonoBehaviour
         );
     }
 
-    private void EnterOverview(Rect bounds)
+    private void RefreshOverviewBounds()
     {
-        overviewBounds = bounds;
-        overviewAspect = 0f;
+        if (!controlledCamera.orthographic) return;
+
+        placedChunkCount = GetOverviewBounds(out Rect bounds);
+        if (placedChunkCount == 0) return;
+
+        bool boundsChanged = bounds.min != overviewBounds.min || bounds.max != overviewBounds.max;
+        if (boundsChanged)
+        {
+            overviewBounds = bounds;
+            overviewAspect = 0f;
+        }
+
+        if (isViewingOverview && boundsChanged)
+        {
+            BeginOverviewTransition();
+        }
+        else if (!isViewingOverview && placedChunkCount == 1)
+        {
+            EnterOverview();
+        }
+    }
+
+    private void EnterOverview()
+    {
         isViewingOverview = true;
         BeginOverviewTransition();
     }
@@ -256,9 +246,14 @@ public class CameraController : MonoBehaviour
             float aspect = controlledCamera.aspect;
             if (aspect > 0f && (aspect != overviewAspect || overviewSize <= 0f))
             {
-                float halfWidth = overviewBounds.width * 0.5f + overviewPadding;
-                float halfHeight = overviewBounds.height * 0.5f + overviewPadding;
-                overviewSize = Mathf.Max(halfHeight, halfWidth / aspect);
+                float height = overviewBounds.height;
+                float width = overviewBounds.width;
+                if (width >= height * aspect)
+                {
+                    width += 2f * overviewSidePadding;
+                }
+
+                overviewSize = 0.5f * Mathf.Max(height, width / aspect);
                 overviewAspect = aspect;
             }
 
@@ -273,7 +268,12 @@ public class CameraController : MonoBehaviour
 
         if (isTransitioningOverview)
         {
-            if (Time.frameCount != viewStartedFrame) overviewTransitionElapsed += Time.deltaTime;
+            if (Time.frameCount != viewStartedFrame)
+            {
+                GameFlowController flow = GameFlowController.Instance;
+                bool isInteractionPaused = Time.timeScale == 0f && flow != null && !flow.BlocksGameplayInput;
+                overviewTransitionElapsed += isInteractionPaused ? Time.unscaledDeltaTime : Time.deltaTime;
+            }
             if (overviewTransitionElapsed < overviewTransitionSeconds)
             {
                 float blend = Mathf.SmoothStep(0f, 1f, overviewTransitionElapsed / overviewTransitionSeconds);
@@ -359,14 +359,14 @@ public class CameraController : MonoBehaviour
         controlledCamera.orthographicSize = size;
     }
 
-    private bool TryGetOverviewBounds(out Rect worldBounds)
+    private int GetOverviewBounds(out Rect worldBounds)
     {
         worldBounds = default;
-        if (levelManager == null || controlledCamera.aspect <= 0f) return false;
         bool hasBounds = false;
+        int placedCount = 0;
         foreach (LevelChunkConfiguration configuration in levelManager.ChunkConfigurations)
         {
-            if (configuration == null || !configuration.IsPlaced || configuration.chunk == null
+            if (configuration == null || configuration.chunk == null
                 || !configuration.chunk.gameObject.activeInHierarchy
                 || !configuration.chunk.TryGetWorldBounds(out Rect bounds)) continue;
 
@@ -378,9 +378,14 @@ public class CameraController : MonoBehaviour
                     Mathf.Max(worldBounds.yMax, bounds.yMax))
                 : bounds;
             hasBounds = true;
+
+            if (configuration.IsPlaced)
+            {
+                placedCount++;
+            }
         }
 
-        return hasBounds;
+        return placedCount;
     }
 
     private static bool IsFinite(float value)

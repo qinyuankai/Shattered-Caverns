@@ -100,8 +100,8 @@ TextureImporter:
       name: Rock_Interior_01
       rect:
         serializedVersion: 2
-        x: 0
-        y: 192
+        x: 2
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -125,8 +125,8 @@ TextureImporter:
       name: Rock_Interior_02
       rect:
         serializedVersion: 2
-        x: 0
-        y: 64
+        x: 2
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -150,8 +150,8 @@ TextureImporter:
       name: Rock_N_01
       rect:
         serializedVersion: 2
-        x: 64
-        y: 192
+        x: 70
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -175,8 +175,8 @@ TextureImporter:
       name: Rock_N_02
       rect:
         serializedVersion: 2
-        x: 64
-        y: 64
+        x: 70
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -200,8 +200,8 @@ TextureImporter:
       name: Rock_E_01
       rect:
         serializedVersion: 2
-        x: 128
-        y: 192
+        x: 138
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -225,8 +225,8 @@ TextureImporter:
       name: Rock_E_02
       rect:
         serializedVersion: 2
-        x: 128
-        y: 64
+        x: 138
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -250,8 +250,8 @@ TextureImporter:
       name: Rock_NE_01
       rect:
         serializedVersion: 2
-        x: 192
-        y: 192
+        x: 206
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -275,8 +275,8 @@ TextureImporter:
       name: Rock_NE_02
       rect:
         serializedVersion: 2
-        x: 192
-        y: 64
+        x: 206
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -300,8 +300,8 @@ TextureImporter:
       name: Rock_S_01
       rect:
         serializedVersion: 2
-        x: 256
-        y: 192
+        x: 274
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -325,8 +325,8 @@ TextureImporter:
       name: Rock_S_02
       rect:
         serializedVersion: 2
-        x: 256
-        y: 64
+        x: 274
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -350,8 +350,8 @@ TextureImporter:
       name: Rock_NS_01
       rect:
         serializedVersion: 2
-        x: 320
-        y: 192
+        x: 342
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -375,8 +375,8 @@ TextureImporter:
       name: Rock_NS_02
       rect:
         serializedVersion: 2
-        x: 320
-        y: 64
+        x: 342
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -400,8 +400,8 @@ TextureImporter:
       name: Rock_ES_01
       rect:
         serializedVersion: 2
-        x: 384
-        y: 192
+        x: 410
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -425,8 +425,8 @@ TextureImporter:
       name: Rock_ES_02
       rect:
         serializedVersion: 2
-        x: 384
-        y: 64
+        x: 410
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -450,8 +450,8 @@ TextureImporter:
       name: Rock_NES_01
       rect:
         serializedVersion: 2
-        x: 448
-        y: 192
+        x: 478
+        y: 206
         width: 64
         height: 64
       alignment: 0
@@ -475,8 +475,8 @@ TextureImporter:
       name: Rock_NES_02
       rect:
         serializedVersion: 2
-        x: 448
-        y: 64
+        x: 478
+        y: 70
         width: 64
         height: 64
       alignment: 0
@@ -500,8 +500,8 @@ TextureImporter:
       name: Rock_W_01
       rect:
         serializedVersion: 2
-        x: 0
-        y: 128
+        x: 2
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -525,8 +525,8 @@ TextureImporter:
       name: Rock_W_02
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
+        x: 2
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -550,8 +550,8 @@ TextureImporter:
       name: Rock_NW_01
       rect:
         serializedVersion: 2
-        x: 64
-        y: 128
+        x: 70
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -575,8 +575,8 @@ TextureImporter:
       name: Rock_NW_02
       rect:
         serializedVersion: 2
-        x: 64
-        y: 0
+        x: 70
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -600,8 +600,8 @@ TextureImporter:
       name: Rock_EW_01
       rect:
         serializedVersion: 2
-        x: 128
-        y: 128
+        x: 138
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -625,8 +625,8 @@ TextureImporter:
       name: Rock_EW_02
       rect:
         serializedVersion: 2
-        x: 128
-        y: 0
+        x: 138
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -650,8 +650,8 @@ TextureImporter:
       name: Rock_NEW_01
       rect:
         serializedVersion: 2
-        x: 192
-        y: 128
+        x: 206
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -675,8 +675,8 @@ TextureImporter:
       name: Rock_NEW_02
       rect:
         serializedVersion: 2
-        x: 192
-        y: 0
+        x: 206
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -700,8 +700,8 @@ TextureImporter:
       name: Rock_SW_01
       rect:
         serializedVersion: 2
-        x: 256
-        y: 128
+        x: 274
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -725,8 +725,8 @@ TextureImporter:
       name: Rock_SW_02
       rect:
         serializedVersion: 2
-        x: 256
-        y: 0
+        x: 274
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -750,8 +750,8 @@ TextureImporter:
       name: Rock_NSW_01
       rect:
         serializedVersion: 2
-        x: 320
-        y: 128
+        x: 342
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -775,8 +775,8 @@ TextureImporter:
       name: Rock_NSW_02
       rect:
         serializedVersion: 2
-        x: 320
-        y: 0
+        x: 342
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -800,8 +800,8 @@ TextureImporter:
       name: Rock_ESW_01
       rect:
         serializedVersion: 2
-        x: 384
-        y: 128
+        x: 410
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -825,8 +825,8 @@ TextureImporter:
       name: Rock_ESW_02
       rect:
         serializedVersion: 2
-        x: 384
-        y: 0
+        x: 410
+        y: 2
         width: 64
         height: 64
       alignment: 0
@@ -850,8 +850,8 @@ TextureImporter:
       name: Rock_NESW_01
       rect:
         serializedVersion: 2
-        x: 448
-        y: 128
+        x: 478
+        y: 138
         width: 64
         height: 64
       alignment: 0
@@ -875,8 +875,8 @@ TextureImporter:
       name: Rock_NESW_02
       rect:
         serializedVersion: 2
-        x: 448
-        y: 0
+        x: 478
+        y: 2
         width: 64
         height: 64
       alignment: 0

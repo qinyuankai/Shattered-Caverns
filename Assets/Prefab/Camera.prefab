@@ -70,7 +70,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 10
+  orthographic size: 8
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -104,12 +104,7 @@ MonoBehaviour:
   smoothTime: 0.2
   cameraZ: -10
   interactionSize: 12
-  minFollowSize: 7
-  maxFollowSize: 16
-  zoomStep: 1
-  zoomRepeatDelay: 0.25
-  zoomRepeatInterval: 0.1
-  overviewPadding: 1
+  overviewSidePadding: 1
   overviewTransitionSeconds: 1
 --- !u!81 &6999323942717623770
 AudioListener:
