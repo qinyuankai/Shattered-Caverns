@@ -3535,6 +3535,7 @@ GameObject:
   - component: {fileID: 8321136547796675413}
   - component: {fileID: 5276543891511915973}
   - component: {fileID: 2333707902282699746}
+  - component: {fileID: 1658043539414505921}
   m_Layer: 0
   m_Name: GameHUD
   m_TagString: Untagged
@@ -3600,6 +3601,27 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1658043539414505921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4068287065422925763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0008325afdb4414daeb1959cd4903dcb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  pauseButton: {fileID: 4639791385631549731}
+  countFont: {fileID: 11400000, guid: 3fb2119280dca014889fab090d873029, type: 2}
+  frameSprite: {fileID: 21300000, guid: 9153843a4de04d16915478b10bf2e298, type: 3}
+  countFrameSprite: {fileID: 21300000, guid: bd9f5a685b044b72969f9281784647eb, type: 3}
+  directionSprite: {fileID: 21300000, guid: f94cbdd70d794087ad7430d05e23885d, type: 3}
+  transferSprite: {fileID: 21300000, guid: 2bda2a2133c64fe692ce9bd07b4396e3, type: 3}
+  wallSprite: {fileID: 21300000, guid: fcec565dd3bb49dc851f52709fd3e711, type: 3}
+  frameSize: 120
+  frameLeftMargin: 50.36
 --- !u!1 &3281448679443781053
 GameObject:
   m_ObjectHideFlags: 0
@@ -6978,6 +7000,7 @@ MonoBehaviour:
   chunkCollectionPanel: {fileID: 3517362326493198974}
   resultPanel: {fileID: 5359360511251149996}
   hudPanel: {fileID: 4068287065422925763}
+  chunkInteractionHud: {fileID: 1658043539414505921}
   continueButton: {fileID: 3105917267790948534}
   continueLabel: {fileID: 4998433584699648936}
   nextLevelButton: {fileID: 5936306665702704467}

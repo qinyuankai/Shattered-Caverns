@@ -11,6 +11,43 @@ public enum PlayerChunkInteractionState
     Rotating
 }
 
+public enum ChunkInteractionAvailability
+{
+    Unavailable,
+    CanRemove,
+    CanPlace,
+    NoAvailableChunk,
+    BlockedByWall,
+    CanRotateCurrentChunk,
+    TargetIsFixed
+}
+
+public readonly struct ChunkInteractionCandidate
+{
+    public ChunkInteractionAvailability Availability { get; }
+    public ChunkController SourceChunk { get; }
+    public ChunkController TargetChunk { get; }
+    public Vector2 Direction { get; }
+    public Vector2 TargetCenter { get; }
+    public int AvailableChunkCount { get; }
+
+    internal ChunkInteractionCandidate(
+        ChunkInteractionAvailability availability,
+        ChunkController sourceChunk,
+        Vector2 direction,
+        Vector2 targetCenter,
+        int availableChunkCount,
+        ChunkController targetChunk = null)
+    {
+        Availability = availability;
+        SourceChunk = sourceChunk;
+        Direction = direction;
+        TargetCenter = targetCenter;
+        AvailableChunkCount = availableChunkCount;
+        TargetChunk = targetChunk;
+    }
+}
+
 public class PlayerChunkInteraction : MonoBehaviour
 {
     private const string SolidLayerName = "Solid";
@@ -147,65 +184,79 @@ public class PlayerChunkInteraction : MonoBehaviour
         }
     }
 
-    private void TryEnterInteractionState()
+    public ChunkInteractionCandidate GetInteractionCandidate()
     {
-        if (playerMovement == null
-            || playerChunkTracker == null
-            || levelManager == null)
+        GameFlowController flow = GameFlowController.Instance;
+        if (!isActiveAndEnabled || currentState != PlayerChunkInteractionState.Normal
+            || flow == null || flow.BlocksGameplayInput
+            || playerMovement == null || playerChunkTracker == null || levelManager == null)
         {
-            return;
+            return default;
         }
 
         ChunkController sourceChunk = playerChunkTracker.CurrentChunk;
         if (sourceChunk == null || !sourceChunk.isActiveAndEnabled || !levelManager.IsChunkPlaced(sourceChunk))
         {
-            return;
-        }
-
-        if (IsPlayerFrozen)
-        {
-            BeginRotation(sourceChunk);
-            return;
-        }
-
-        Vector2 direction = GetFacingDirection();
-
-        if (!HasClearPathToBoundary(sourceChunk, direction))
-        {
-            return;
+            return default;
         }
 
         Vector2 sourceCenter = sourceChunk.WorldCenter;
+        Vector2 direction = GetFacingDirection();
+        int availableChunkCount = levelManager.AvailableChunks.Count;
+        if (IsPlayerFrozen)
+        {
+            return new ChunkInteractionCandidate(ChunkInteractionAvailability.CanRotateCurrentChunk,
+                sourceChunk, direction, sourceCenter, availableChunkCount, sourceChunk);
+        }
+
         Vector2 targetCenter = sourceCenter + direction * sourceChunk.GetWorldSizeAlongDirection(direction);
+        if (!HasClearPathToBoundary(sourceChunk, direction))
+        {
+            return new ChunkInteractionCandidate(ChunkInteractionAvailability.BlockedByWall,
+                sourceChunk, direction, targetCenter, availableChunkCount);
+        }
 
         LevelChunkConfiguration target = levelManager.FindPlacedChunkAt(targetCenter, PositionTolerance);
         if (target != null)
         {
-            if (!target.isMovable)
-            {
-                return;
-            }
-
-            selectedChunk = target.chunk;
-            selectedChunk.SetBackgroundTint(Color.red, interactionTintStrength);
-            FocusCameraForInteraction(sourceCenter, targetCenter);
-            SetInteractionState(PlayerChunkInteractionState.Removing);
-            return;
+            ChunkInteractionAvailability availability = target.isMovable
+                ? ChunkInteractionAvailability.CanRemove
+                : ChunkInteractionAvailability.TargetIsFixed;
+            return new ChunkInteractionCandidate(availability, sourceChunk, direction, targetCenter, availableChunkCount, target.chunk);
         }
 
-        if (levelManager.AvailableChunks.Count == 0)
+        ChunkInteractionAvailability placementAvailability = availableChunkCount > 0
+            ? ChunkInteractionAvailability.CanPlace
+            : ChunkInteractionAvailability.NoAvailableChunk;
+        return new ChunkInteractionCandidate(placementAvailability, sourceChunk, direction, targetCenter, availableChunkCount);
+    }
+
+    private void TryEnterInteractionState()
+    {
+        ChunkInteractionCandidate candidate = GetInteractionCandidate();
+        switch (candidate.Availability)
         {
-            return;
+            case ChunkInteractionAvailability.CanRotateCurrentChunk:
+                BeginRotation(candidate.SourceChunk);
+                return;
+            case ChunkInteractionAvailability.CanRemove:
+                selectedChunk = candidate.TargetChunk;
+                selectedChunk.SetBackgroundTint(Color.red, interactionTintStrength);
+                FocusCameraForInteraction(candidate.SourceChunk.WorldCenter, candidate.TargetCenter);
+                SetInteractionState(PlayerChunkInteractionState.Removing);
+                return;
+            case ChunkInteractionAvailability.CanPlace:
+                Vector2 sourceCenter = candidate.SourceChunk.WorldCenter;
+                selectedAvailableChunkIndex = 0;
+                placementRotation = 0f;
+                placementMirrored = playerMovement.IsHorizontalInputInverted;
+                placementSourceChunk = candidate.SourceChunk;
+                placementTargetCenter = candidate.TargetCenter;
+                SelectAvailableChunk(selectedAvailableChunkIndex);
+                FocusCameraForInteraction(sourceCenter, candidate.TargetCenter);
+                SetInteractionState(PlayerChunkInteractionState.Placing);
+                return;
         }
-
-        selectedAvailableChunkIndex = 0;
-        placementRotation = 0f;
-        placementMirrored = playerMovement.IsHorizontalInputInverted;
-        placementSourceChunk = sourceChunk;
-        placementTargetCenter = targetCenter;
-        SelectAvailableChunk(selectedAvailableChunkIndex);
-        FocusCameraForInteraction(sourceCenter, targetCenter);
-        SetInteractionState(PlayerChunkInteractionState.Placing);
     }
 
     private void BeginRotation(ChunkController currentChunk)

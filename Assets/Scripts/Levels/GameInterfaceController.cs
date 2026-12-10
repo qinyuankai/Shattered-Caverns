@@ -17,6 +17,7 @@ public class GameInterfaceController : MonoBehaviour
     [SerializeField] private ChunkCollectionPanel chunkCollectionPanel;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private GameObject hudPanel;
+    [SerializeField] private ChunkInteractionHud chunkInteractionHud;
     [SerializeField] private Button continueButton;
     [SerializeField] private TMP_Text continueLabel;
     [SerializeField] private Button nextLevelButton;
@@ -102,9 +103,10 @@ public class GameInterfaceController : MonoBehaviour
         if (activePanel == levelSelectPanel) levelSelectMap?.Update();
     }
 
-    public void ShowScene(bool isLevel)
+    public void ShowScene(bool isLevel, PlayerChunkInteraction chunkInteraction)
     {
         levelManager = FindObjectOfType<LevelManager>();
+        if (chunkInteractionHud != null) chunkInteractionHud.Bind(isLevel ? chunkInteraction : null);
         hudPanel.SetActive(isLevel);
         SetPanel(isLevel ? null : mainMenuPanel);
         RefreshState();

@@ -16,6 +16,7 @@ public static class GameInterfaceBuilder
     private const string PauseCardPath = "Assets/Art/UI/PauseMenuCard.png";
     private const string StoneButtonPath = "Assets/Art/UI/MainMenuStoneButton.png";
     private const string ChunkNavigationArrowPath = "Assets/Art/UI/ChunkNavigationArrow.png";
+    private const string ChunkInteractionArtPath = "Assets/Art/UI/ChunkInteraction/";
     private static TMP_FontAsset font;
     private static readonly Color Ink = new Color(0.035f, 0.065f, 0.09f);
     private static readonly Color GameplayOverlay = new Color(0.07f, 0.045f, 0.03f, 0.67f);
@@ -714,6 +715,15 @@ public static class GameInterfaceBuilder
         Assign(ui, "hudPanel", hud);
         Button(hud.transform, "PauseButton", "暂停    Esc", Vector2.zero, new Vector2(190, 64), ui.OpenPause);
         ApplyHudStyle(hud.transform);
+        ChunkInteractionHud interactionHud = hud.AddComponent<ChunkInteractionHud>();
+        Assign(interactionHud, "pauseButton", hud.transform.Find("PauseButton"));
+        Assign(interactionHud, "countFont", font);
+        Assign(interactionHud, "frameSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "SpringFrame.png"));
+        Assign(interactionHud, "countFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "InventoryFrame.png"));
+        Assign(interactionHud, "directionSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "DirectionArrow.png"));
+        Assign(interactionHud, "transferSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "TransferArrow.png"));
+        Assign(interactionHud, "wallSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "Wall.png"));
+        Assign(ui, "chunkInteractionHud", interactionHud);
 
         GameObject main = Panel(canvasObject.transform, "MainMenuPanel", Ink);
         Assign(ui, "mainMenuPanel", main);

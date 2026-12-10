@@ -261,7 +261,7 @@ Chunk
 - 玩家根对象挂载 `PlayerChunkInteraction`，负责区块拿下、放置和冻结时的原地旋转。
 - `PlayerChunkInteraction` 通过 Inspector 显式引用玩家身上的 `PlayerMovement` 和 `PlayerChunkTracker`，场景级 `LevelManager` 在运行时自动查找。
 - `PlayerChunkInteraction` 在操作状态变化时通知 `GameFlowController`，由全局流程统一设置物理时间和玩家移动输入。
-- 玩家未冻结时按下 `F`，先检查玩家是否处于区块内，再根据 `PlayerMovement.FacingDirection` 计算相邻区块目标。
+- `PlayerChunkInteraction.GetInteractionCandidate()` 在普通游玩状态查询当前可执行的区块操作。返回只读的 `ChunkInteractionCandidate`，包含可用性、来源区块、玩家朝向、目标中心、可用区块数量和已有的目标区块引用。可用性分为可拿下、可放置、无可用区块、路径受阻、冻结时可旋转当前区块、固定区块占位和不可操作。冻结时目标为当前区块，结果仍提供玩家朝向。按 `F` 进入操作时复用该查询。
 - 遮挡检测从玩家中心划线到当前区块对应边界，只将属于当前区块的非 Trigger `Solid` 碰撞体计为阻挡。
 - 相邻目标中心的距离根据当前区块 `Boundary` 的实际尺寸和世界方向计算，固定使用的区块尺寸不是判定依据。
 - `LevelManager.FindPlacedChunkAt` 按目标中心查询已放置区块。可移动区块进入拿下模式，固定区块阻止操作，空位可以尝试放置。
@@ -359,7 +359,9 @@ Chunk
 - `ChunkCollectionPanel` 按 `LevelManager.ChunkConfigurations` 的顺序列出 `isMovable` 为真的区块，用 `IsChunkUnlocked` 与 `HasFragment` 确定显示状态。预览方形边长默认为视口高度的 85%，窄窗口时按宽度收缩。
 - `ChunkPreviewGraphic` 使用区块边界、瓦片与 Sprite 的数据生成只读 UI 网格，保留区块当前的旋转和镜像。未激活的矩形瓦片地图通过父级 `Grid` 的格尺寸、格间距与瓦片锚点计算位置。预览从关卡配置读取岩壁 Sprite，以原色绘制在瓦片与道具之后，未激活的区块也直接读取同一配置。未解锁区块根据碎片总数计算固定的周界分割点，按碎片编号顺时针划分，并以不透明的近黑色覆盖缺失区域。所有区块显示白色边框，边框和分割线共用线宽，两侧各有约一个屏幕像素宽的透明度过渡。已解锁区块直接显示完整预览。
 - 通关与失败继续共用 `ResultPanel`：控制器根据流程状态切换标题、说明和暖金/暖红强调色；有下一关时默认聚焦下一关，否则默认聚焦重试。
-- 关卡 HUD 只显示右上角石质「暂停 Esc」按钮，点击调用 `OpenPause`。B 键区块浏览使用 `chunkCollectionFont` 作为独立的序列化字体引用。
+- 关卡 HUD 右上角的石质「暂停 Esc」按钮点击调用 `OpenPause`。左上角的 `ChunkInteractionHud` 在普通游玩状态下每帧末读取 `GetInteractionCandidate()`，按候选方向旋转大箭头和阻挡岩石。可放置时弧箭头指向大圆内，可拿下时朝向库存圈。目标是固定区块时显示大箭头和常亮库存数。可放置但库存为空时只显示方向和常亮的 0。放置或拿下模式保留进入前的图标、方向和库存数，期间跳过候选查询，确认或取消后恢复更新。冻结、未处于区块内或全局流程阻断游玩时隐藏提示。
+- `ChunkInteractionHud` 默认以 120 个 Canvas 单位为边长，按素材留白定位可见左边缘，并将圆框顶部与 Esc 按钮顶部对齐。在摄像机更新后，从提示左上角默认占位的两个对角发出屏幕射线，与玩家所在的 XY 平面相交。投影区域与玩家当前启用的 SpriteRenderer 边界重叠时，提示向下移动自身 RectTransform 的高度。玩家离开左上角默认占位后，提示回到原位。放置和拿下期间仍更新提示位置。
+- `GameApplication` 预制体统一引用提示图标、暂停按钮锚点和库存数字使用的站酷小薇体 SDF。B 键区块浏览使用 `chunkCollectionFont` 作为独立的序列化字体引用。
 - 主菜单、选关、设置、暂停和结果面板带 0.12 秒 unscaled-time 淡入；淡入不禁用交互，场景加载期间的输入屏蔽仍由 Loading 状态和 Transition CanvasGroup 负责。
 - 全局按钮统一 Hover、Selected、Pressed 和 Disabled 色彩反馈；Canvas 按 1600×900 高度适配，已覆盖 4:3、16:9、16:10 和约 21:9 比例。
 - 中文字体源文件与许可证位于 `Assets/Settings/Fonts`。界面和 TextMeshPro 默认字体使用动态 SDF 的站酷小薇体，缺字时回退到 Noto Sans SC。缝合像素字体 12px 简体比例版已存入字体目录。UI 重建工具读取 TextMeshPro 默认字体。TMP 基础资源位于 `Assets/Settings/TextMeshPro`。

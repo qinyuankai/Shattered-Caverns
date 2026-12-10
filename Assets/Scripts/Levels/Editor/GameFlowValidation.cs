@@ -84,6 +84,13 @@ public static class GameFlowValidation
         if (prefab == null) throw new Exception("Missing Assets/Resources/GameApplication.prefab");
         GameInterfaceController ui = prefab.GetComponentInChildren<GameInterfaceController>(true);
         if (ui == null) throw new Exception("GameApplication prefab is missing GameInterfaceController");
+        ChunkInteractionHud hud = Get<ChunkInteractionHud>(ui, "chunkInteractionHud");
+        if (hud == null || Get<RectTransform>(hud, "pauseButton") == null || Get<TMP_FontAsset>(hud, "countFont") == null)
+            throw new Exception("Assign the chunk interaction HUD, its pause button anchor and count font");
+        foreach (string field in new[] { "frameSprite", "countFrameSprite", "directionSprite", "transferSprite", "wallSprite" })
+        {
+            if (Get<Sprite>(hud, field) == null) throw new Exception($"Assign chunk interaction HUD Sprite {field}");
+        }
 
         if (Get<TMP_FontAsset>(ui, "chunkCollectionFont") == null || Get<TMP_FontAsset>(ui, "levelNumberFont") == null)
             throw new Exception("Assign the chunk collection and level number fonts");
@@ -200,7 +207,8 @@ public static class GameFlowValidation
                     Require(UnityEngine.Object.FindObjectsOfType<GameFlowController>().Length == 1, "Only one persistent application exists");
                     Require(UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length == 1, "Only one active event system exists");
                     Transform hud = Get<GameObject>(ui, "hudPanel").transform;
-                    Require(hud.childCount == 1 && hud.Find("PauseButton") != null, "Gameplay HUD shows only the pause button");
+                    Require(hud.Find("PauseButton") != null && hud.GetComponent<ChunkInteractionHud>() != null,
+                        "Gameplay HUD contains the pause button and chunk interaction display");
                     GetMethod(flow, "OpenChunkCollection").Invoke(flow, null);
                     Require(flow.State == GameFlowState.BrowsingChunks
                         && Get<ChunkCollectionPanel>(ui, "chunkCollectionPanel").gameObject.activeInHierarchy

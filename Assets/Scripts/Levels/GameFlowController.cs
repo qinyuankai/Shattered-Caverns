@@ -103,6 +103,7 @@ public class GameFlowController : MonoBehaviour
         {
             playerSpawnPosition = playerMovement.transform.position;
             SetState(GameFlowState.Playing);
+            gameInterface.ShowScene(true, chunkInteraction);
             return;
         }
 #endif
@@ -122,7 +123,7 @@ public class GameFlowController : MonoBehaviour
             configuration.MusicFadeDuration);
         GameFlowState sceneState = CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing;
         SetState(State == GameFlowState.Loading ? GameFlowState.Loading : sceneState);
-        gameInterface.ShowScene(CurrentLevel != null);
+        gameInterface.ShowScene(CurrentLevel != null, chunkInteraction);
     }
 
     public void StartGame()
