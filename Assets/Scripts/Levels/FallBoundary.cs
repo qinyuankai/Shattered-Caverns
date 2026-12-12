@@ -19,14 +19,14 @@ public sealed class FallBoundary : MonoBehaviour
         levelManager = FindObjectOfType<LevelManager>();
         if (levelManager == null) return;
 
-        levelManager.ChunkLayoutChanged += RefreshHeight;
+        levelManager.PlacedChunkLayoutChanged += RefreshHeight;
         RefreshHeight();
     }
 
     private void OnDisable()
     {
         if (levelManager != null)
-            levelManager.ChunkLayoutChanged -= RefreshHeight;
+            levelManager.PlacedChunkLayoutChanged -= RefreshHeight;
 
         levelManager = null;
     }

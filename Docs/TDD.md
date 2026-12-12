@@ -55,7 +55,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 
 - 区块根对象用于组织子对象、执行整体变换，并通过 `Chunk` Layer 提供区块范围检测。
 - 玩家实际实体碰撞体使用 `Player` Layer，外围交互检测触发器使用 `PlayerInteraction` Layer。
-- `Player` 与 `Chunk` 允许发生物理交互，`PlayerInteraction` 与 `Chunk` 不发生物理交互。
+- `Player` 与 `Chunk` 允许发生物理交互，`PlayerInteraction` 与 `Chunk` 不发生物理交互。秋季拉杆检测使用 `PlayerInteraction` 与 `ManualTrigger`。
 - Layer 用于粗粒度的物理和查询筛选，不用于表达区块归属。
 - Tag 用于少量通用身份标识。
 - 对象的具体类型、属性和行为由脚本组件或数据定义。
@@ -317,6 +317,12 @@ Chunk
 - 区块浏览读取已生成的藤蔓贴图。区块尚未激活且贴图尚未生成时，藤蔓只提供初始贴图和摆放矩阵，面板在自己的 UI 中绘制。预览和实际渲染共用每格的摆放计算，浏览期间不会创建关卡对象。
 - 支撑墙所在 Tilemap 的障碍按每面新增范围覆盖的碰撞瓦片判断。物理重叠查询检查其他实体，跳过已经按格检测的支撑墙碰撞体。支撑墙启用合并碰撞时，跳过对应的合并碰撞体。
 
+### 11.秋季机关
+
+- `AutumnDoor` 使用矩形 `Solid` BoxCollider2D。在 Inspector 中用 `Size In Cells` 配置宽高，默认 1×1，门根节点放在门体左下角那一格的中心。打开场景运行时按占格同步碰撞箱与占位图形，选中预制体实例时可用 Gizmos 查看范围。使用 `Open Offset In Cells` 设置从关闭位置到开启位置的本地格偏移，偏移为零时门保持关闭。拉杆切换后，在 `FixedUpdate` 按 `Move Seconds` 线性移动根节点（默认 0.2 秒），门板和碰撞箱一起移动并保留实体状态。起步、途中和停靠均不检查目标范围的物理重叠。Gizmos 用黄色和青色分别显示起始位置和开启位置。`AutumnLever` 使用一格大小的 `ManualTrigger` BoxCollider2D 并在 Inspector 指定唯一目标门。
+- `PlayerAutumnInteraction` 在普通游玩时按配置键（默认 G）查询角色外围 Trigger，按距离选最近的拉杆并切换。开门状态由拉杆保存，区块启用或禁用不重置状态。
+- 两个 `AutumnPortal` 场景实例互相引用，各自在本地坐标定义 1×1 的中心点检测范围。玩家组件在物理帧检查从外到内的变化。到达另一端时，用目标门的 Transform 将 `Arrival Offset` 从局部坐标转换为世界落点，默认为零。传送保留世界速度，更新玩家所在区块，默认冷却 0.3 秒，并在中心离开到达端前锁住该端。尚未正式放置的区块上的传送门不可用。
+
 ## 六、待补充技术章节
 
 ### 1.输入系统
@@ -350,7 +356,8 @@ Chunk
 - UI 采用 uGUI 和 TextMeshPro。Canvas 使用 1600×900 参考分辨率与 Scale With Screen Size。
 - 主菜单背景使用内含标题的 `Assets/Art/Backgrounds/MainMenuCaveBackground.png`，按 Sprite (2D and UI) 导入，使用 Point 过滤、Clamp 包裹，关闭 Mipmap 和纹理压缩。
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
-- 主菜单面板打开后，从下一帧起按任意键盘按键，由 `GameInterfaceController.StartGame` 打开选关面板。关卡在选关地图中通过关卡门加载。继续、选关、设置和退出的独立主菜单按钮设为停用。
+- 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。继续、选关和设置的独立主菜单按钮保持停用。
+- 全局 UI 预制体将 `QuitButton` 和 `QuitConfirmation` 绑定至界面控制器。退出按钮使用 `MainMenuQuitIcon.png`，位于左下角。点击按钮或按 Esc 打开确认层并屏蔽主菜单选关输入。取消或 Esc 关闭确认层，确认或 Enter 通过 `GameFlowController.QuitGame` 保存并退出。
 - `LevelSelectMap` 在 `LevelSelectPanel` 内生成连续的 uGUI 洞窟路线。地图每层最多三扇门，角色逐层下落，视野跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
 - 地图的背景、岩壁、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关以 UI Image 显示同一个玩家 Sprite。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。打开选关和按 R 都将角色放在 00 号门前。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。
 - 设置界面使用三个独立音量卡片展示标签、用途说明、滑轨与百分比；打开页面时以 `SetValueWithoutNotify` 同步存档值并默认聚焦总音量，从暂停状态进入和返回时保持全局暂停。
@@ -397,7 +404,7 @@ Chunk
 - `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口、伤害区域或掉空区域，使用 Inspector 选择通关、失败、玩家复位或重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的碰撞体，默认只触发一次。
 - 在关卡场景中直接摆放玩家，玩家根对象的位置就是出生位置。`GameFlowController` 在加载关卡时将该位置记录在内存中，供 `RespawnPlayer()` 使用。
 - 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。第 0 关继承默认贴图，冬、春关卡的出口实例各自覆盖 Sprite 为对应季节款。
-- 第 0 关和冬、春关卡使用 `Assets/Prefab/FallBoundary.prefab`。预制体配置可重复触发的 `RespawnPlayer` 动作，只响应玩家实体碰撞体。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.ChunkLayoutChanged` 时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
+- 第 0 关和冬、春关卡使用 `Assets/Prefab/FallBoundary.prefab`。预制体配置可重复触发的 `RespawnPlayer` 动作，只响应玩家实体碰撞体。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.PlacedChunkLayoutChanged` 时更新高度。确认放置、拿下或原地旋转会发出该事件，预览与取消不会发出。更新时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
 - 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。 `Visual` 子对象使用 64 PPU 的岩石钟乳石 Sprite，在渲染器上沿 Y 翻转以对齐朝上的碰撞尖端。
 - 场景切换时取消当前区块预览、禁用移动输入，使用不受 Time.timeScale 影响的淡入淡出，加载期间屏蔽重复加载请求。
 

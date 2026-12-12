@@ -588,6 +588,7 @@ GameObject:
   - component: {fileID: 8472190318771644040}
   - component: {fileID: 5036090318771644040}
   - component: {fileID: 8259463719824405691}
+  - component: {fileID: 6469301874153868231}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -734,3 +735,22 @@ MonoBehaviour:
   chunkTracker: {fileID: 6672198822798474703}
   bodyCollider: {fileID: 6168568198300609315}
   freezeSeconds: 0.95
+--- !u!114 &6469301874153868231
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7767663760128732614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b85c08a707e742b1a8e9b67daab0559d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  movement: {fileID: 4138345779016227513}
+  chunkInteraction: {fileID: 8472190318771644040}
+  chunkTracker: {fileID: 6672198822798474703}
+  body: {fileID: 5036090318771644040}
+  interactionTrigger: {fileID: 514734143785237497}
+  leverKey: 103
+  portalCooldown: 0.3

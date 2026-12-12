@@ -13,6 +13,7 @@ public static class GameInterfaceBuilder
     private const float StartPromptFontSize = 26f;
     private static readonly Color StartPromptColor = new Color(0.97f, 0.86f, 0.68f);
     private const string MainMenuBackgroundPath = "Assets/Art/Backgrounds/MainMenuCaveBackground.png";
+    private const string MainMenuQuitIconPath = "Assets/Art/UI/MainMenuQuitIcon.png";
     private const string PauseCardPath = "Assets/Art/UI/PauseMenuCard.png";
     private const string StoneButtonPath = "Assets/Art/UI/MainMenuStoneButton.png";
     private const string ChunkNavigationArrowPath = "Assets/Art/UI/ChunkNavigationArrow.png";
@@ -86,7 +87,7 @@ public static class GameInterfaceBuilder
         {
             Transform mainMenu = root.transform.Find("GameCanvas/MainMenuPanel");
             GameInterfaceController ui = root.GetComponentInChildren<GameInterfaceController>(true);
-            ApplyMainMenuStyle(mainMenu);
+            ApplyMainMenuStyle(mainMenu, ui);
             Assign(ui, "continueLabel",
                 mainMenu.Find("ContinueButton/Label").GetComponent<TMP_Text>());
             PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
@@ -227,7 +228,7 @@ public static class GameInterfaceBuilder
         importer.SaveAndReimport();
     }
 
-    private static void ApplyMainMenuStyle(Transform mainMenu)
+    private static void ApplyMainMenuStyle(Transform mainMenu, GameInterfaceController ui)
     {
         Sprite backgroundSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MainMenuBackgroundPath);
         Transform oldIllustration = mainMenu.Find("CavernIllustration");
@@ -260,7 +261,7 @@ public static class GameInterfaceBuilder
         Transform title = mainMenu.Find("Title");
         if (title != null) Object.DestroyImmediate(title.gameObject);
 
-        foreach (string name in new[] { "ContinueButton", "LevelsButton", "SettingsButton", "QuitButton" })
+        foreach (string name in new[] { "ContinueButton", "LevelsButton", "SettingsButton" })
         {
             Transform alternateButton = mainMenu.Find(name);
             if (alternateButton != null) alternateButton.gameObject.SetActive(false);
@@ -281,6 +282,66 @@ public static class GameInterfaceBuilder
         prompt.enableWordWrapping = false;
         prompt.raycastTarget = false;
         PositionStartPrompt(prompt.rectTransform);
+        ApplyMainMenuQuit(mainMenu, ui, prompt.font);
+    }
+
+    private static void ApplyMainMenuQuit(Transform menu, GameInterfaceController ui, TMP_FontAsset menuFont)
+    {
+        Button quit = menu.Find("QuitButton").GetComponent<Button>();
+        quit.gameObject.SetActive(true);
+        Image icon = quit.GetComponent<Image>();
+        icon.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(MainMenuQuitIconPath);
+        icon.color = Color.white;
+        icon.preserveAspect = true;
+        quit.targetGraphic = icon;
+        quit.navigation = new Navigation { mode = Navigation.Mode.None };
+        ColorBlock colors = quit.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1f, 0.94f, 0.89f);
+        colors.pressedColor = new Color(0.76f, 0.65f, 0.61f);
+        quit.colors = colors;
+        RectTransform rect = icon.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+        rect.anchoredPosition = new Vector2(28, 24);
+        rect.sizeDelta = new Vector2(88, 88);
+        Transform label = quit.transform.Find("Label");
+        if (label != null) label.gameObject.SetActive(false);
+        UnityEventTools.RemovePersistentListener(quit.onClick, ui.QuitGame);
+        UnityEventTools.RemovePersistentListener(quit.onClick, ui.OpenQuitConfirmation);
+        UnityEventTools.AddPersistentListener(quit.onClick, ui.OpenQuitConfirmation);
+        Assign(ui, "quitButton", quit);
+
+        Transform existing = menu.Find("QuitConfirmation");
+        if (existing != null)
+        {
+            Assign(ui, "quitConfirmation", existing.gameObject);
+            existing.gameObject.SetActive(false);
+            return;
+        }
+
+        GameObject overlay = Panel(menu, "QuitConfirmation", new Color(0.055f, 0.028f, 0.024f, 0.78f));
+        Image card = Panel(overlay.transform, "Card", Color.white).GetComponent<Image>();
+        Place(card.rectTransform, Vector2.zero, new Vector2(520, 340));
+        card.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PauseCardPath);
+        card.raycastTarget = false;
+        TextMeshProUGUI title = Text(card.transform, "Title", "确定退出游戏？", new Vector2(0, 62), new Vector2(420, 58), 36, StartPromptColor);
+        title.font = menuFont;
+        title.fontStyle = FontStyles.Bold;
+
+        Sprite stone = AssetDatabase.LoadAssetAtPath<Sprite>(StoneButtonPath);
+        Button cancel = Button(card.transform, "CancelButton", "取消", new Vector2(-105, -52), new Vector2(184, 69), ui.CancelQuitConfirmation);
+        Button confirm = Button(card.transform, "ConfirmButton", "确认退出", new Vector2(105, -52), new Vector2(184, 69), ui.QuitGame);
+        StyleStoneButton(cancel.transform, "取消", stone, PauseButtonStyle.Secondary, 24);
+        StyleStoneButton(confirm.transform, "确认退出", stone, PauseButtonStyle.Warning, 24);
+        foreach (Button button in new[] { cancel, confirm })
+        {
+            button.targetGraphic = button.GetComponent<Image>();
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.GetComponentInChildren<TMP_Text>().font = menuFont;
+        }
+
+        Assign(ui, "quitConfirmation", overlay);
+        overlay.SetActive(false);
     }
 
     private static void PositionStartPrompt(RectTransform rect)
@@ -733,7 +794,7 @@ public static class GameInterfaceBuilder
         Button(main.transform, "LevelsButton", "选择关卡", new Vector2(130, -647), new Vector2(185, 54), ui.OpenLevelSelect, true);
         Button(main.transform, "SettingsButton", "设置", new Vector2(335, -647), new Vector2(185, 54), ui.OpenSettings, true);
         Button(main.transform, "QuitButton", "退出游戏", new Vector2(130, -716), new Vector2(390, 54), ui.QuitGame, true);
-        ApplyMainMenuStyle(main.transform);
+        ApplyMainMenuStyle(main.transform, ui);
 
         GameObject levels = Panel(canvasObject.transform, "LevelSelectPanel", Ink);
         Button(levels.transform, "BackButton", "主菜单", new Vector2(0, -330), new Vector2(280, 55), ui.Back);

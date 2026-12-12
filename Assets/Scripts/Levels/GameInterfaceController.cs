@@ -8,9 +8,15 @@ public class GameInterfaceController : MonoBehaviour
 {
     private static readonly KeyCode[] KeyboardKeys = System.Array.FindAll(
         (KeyCode[])System.Enum.GetValues(typeof(KeyCode)),
-        key => key > KeyCode.None && key < KeyCode.Mouse0);
+        key => key > KeyCode.None && key < KeyCode.Mouse0 && key != KeyCode.Escape);
+
+    private static readonly KeyCode[] MouseButtons = System.Array.FindAll(
+        (KeyCode[])System.Enum.GetValues(typeof(KeyCode)),
+        key => key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6);
 
     [SerializeField] private GameObject mainMenuPanel;
+    [SerializeField] private Button quitButton;
+    [SerializeField] private GameObject quitConfirmation;
     [SerializeField] private GameObject levelSelectPanel;
     [SerializeField] private GameObject settingsPanel;
     [SerializeField] private GameObject pausePanel;
@@ -76,11 +82,9 @@ public class GameInterfaceController : MonoBehaviour
         else if (!eventSystem.enabled && FindObjectOfType<EventSystem>() == null)
             eventSystem.enabled = true;
         if (Time.unscaledTime > messageUntil) message.text = "";
-        if (flow.State == GameFlowState.MainMenu && activePanel == mainMenuPanel
-            && Time.frameCount != mainMenuOpenedFrame
-            && System.Array.Exists(KeyboardKeys, Input.GetKeyDown))
+        if (flow.State == GameFlowState.MainMenu && activePanel == mainMenuPanel)
         {
-            StartGame();
+            UpdateMainMenu();
             return;
         }
         if (flow.State == GameFlowState.BrowsingChunks)
@@ -101,6 +105,33 @@ public class GameInterfaceController : MonoBehaviour
             else if (flow.State == GameFlowState.Paused) Resume();
         }
         if (activePanel == levelSelectPanel) levelSelectMap?.Update();
+    }
+
+    private void UpdateMainMenu()
+    {
+        if (Time.frameCount == mainMenuOpenedFrame) return;
+
+        if (quitConfirmation.activeSelf)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) CancelQuitConfirmation();
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) QuitGame();
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            OpenQuitConfirmation();
+            return;
+        }
+
+        if (System.Array.Exists(MouseButtons, Input.GetKeyDown))
+        {
+            if (!RectTransformUtility.RectangleContainsScreenPoint((RectTransform)quitButton.transform, Input.mousePosition))
+                StartGame();
+            return;
+        }
+
+        if (System.Array.Exists(KeyboardKeys, Input.GetKeyDown)) StartGame();
     }
 
     public void ShowScene(bool isLevel, PlayerChunkInteraction chunkInteraction)
@@ -166,14 +197,36 @@ public class GameInterfaceController : MonoBehaviour
 
     public void StartGame()
     {
-        if (flow != null && flow.State == GameFlowState.MainMenu && activePanel == mainMenuPanel)
+        if (flow != null && flow.State == GameFlowState.MainMenu && activePanel == mainMenuPanel && !quitConfirmation.activeSelf)
             OpenLevelSelect();
     }
     public void ContinueGame() { ClickSound(); flow.ContinueGame(); }
     public void RestartLevel() { ClickSound(); flow.RestartLevel(); }
     public void ReturnToMainMenu() { ClickSound(); flow.ReturnToMainMenu(); }
     public void NextLevel() { ClickSound(); flow.LoadNextLevel(); }
-    public void QuitGame() { ClickSound(); flow.QuitGame(); }
+    public void OpenQuitConfirmation()
+    {
+        if (flow == null || activePanel != mainMenuPanel || quitConfirmation.activeSelf) return;
+        ClickSound();
+        quitConfirmation.SetActive(true);
+        if (eventSystem != null) eventSystem.SetSelectedGameObject(null);
+    }
+
+    public void CancelQuitConfirmation()
+    {
+        if (activePanel != mainMenuPanel || !quitConfirmation.activeSelf) return;
+        ClickSound();
+        quitConfirmation.SetActive(false);
+        mainMenuOpenedFrame = Time.frameCount;
+        if (eventSystem != null) eventSystem.SetSelectedGameObject(null);
+    }
+
+    public void QuitGame()
+    {
+        if (flow == null || activePanel != mainMenuPanel || !quitConfirmation.activeSelf) return;
+        ClickSound();
+        flow.QuitGame();
+    }
 
     public void OpenLevelSelect()
     {
@@ -258,6 +311,7 @@ public class GameInterfaceController : MonoBehaviour
             panelRevealRoutine = null;
         }
         ResetPanelPresentation(activePanel);
+        quitConfirmation.SetActive(false);
         mainMenuPanel.SetActive(panel == mainMenuPanel);
         levelSelectPanel.SetActive(panel == levelSelectPanel);
         settingsPanel.SetActive(panel == settingsPanel);
@@ -277,7 +331,7 @@ public class GameInterfaceController : MonoBehaviour
         }
         if (eventSystem != null)
         {
-            Selectable first = panel == null || panel == levelSelectPanel || panel == chunkCollectionPanel?.gameObject
+            Selectable first = panel == null || panel == mainMenuPanel || panel == levelSelectPanel || panel == chunkCollectionPanel?.gameObject
                 ? null : panel.GetComponentInChildren<Selectable>();
             eventSystem.SetSelectedGameObject(first == null ? null : first.gameObject);
         }

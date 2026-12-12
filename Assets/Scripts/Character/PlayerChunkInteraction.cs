@@ -355,6 +355,7 @@ public class PlayerChunkInteraction : MonoBehaviour
         }
         else if (currentState == PlayerChunkInteractionState.Rotating)
         {
+            levelManager.NotifyPlacedChunkLayoutChanged();
             ExitInteraction();
         }
     }

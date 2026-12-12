@@ -44,6 +44,7 @@ public class LevelManager : MonoBehaviour
     public IReadOnlyList<LevelChunkConfiguration> ChunkConfigurations => chunkConfigurations;
     public IReadOnlyList<ChunkController> AvailableChunks => availableChunks;
     internal event Action ChunkLayoutChanged;
+    internal event Action PlacedChunkLayoutChanged;
     internal WeatherGrid Weather { get; } = new WeatherGrid();
 
     private readonly Dictionary<ChunkController, HashSet<int>> collectedFragments =
@@ -72,6 +73,7 @@ public class LevelManager : MonoBehaviour
     private void Start()
     {
         NotifyChunkLayoutChanged();
+        NotifyPlacedChunkLayoutChanged();
     }
 
     private void OnValidate()
@@ -178,6 +180,7 @@ public class LevelManager : MonoBehaviour
 
         RefreshDebugView();
         NotifyChunkLayoutChanged();
+        NotifyPlacedChunkLayoutChanged();
         return true;
     }
 
@@ -194,6 +197,11 @@ public class LevelManager : MonoBehaviour
         }
         Weather.Rebuild(chunkConfigurations);
         ChunkLayoutChanged?.Invoke();
+    }
+
+    internal void NotifyPlacedChunkLayoutChanged()
+    {
+        PlacedChunkLayoutChanged?.Invoke();
     }
 
     internal bool HasVisibleChunkAt(Vector2 position)

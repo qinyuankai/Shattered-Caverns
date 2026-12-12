@@ -162,9 +162,16 @@ public static class GameFlowValidation
                     Require(flow.State == GameFlowState.MainMenu, "Main menu bootstraps persistent application");
                     GameObject mainMenu = Get<GameObject>(ui, "mainMenuPanel");
                     TMPro.TMP_Text startPrompt = mainMenu.transform.Find("StartPrompt")?.GetComponent<TMPro.TMP_Text>();
+                    Button quit = Get<Button>(ui, "quitButton");
+                    GameObject confirmation = Get<GameObject>(ui, "quitConfirmation");
                     Require(startPrompt != null && startPrompt.gameObject.activeInHierarchy && !startPrompt.raycastTarget
-                        && mainMenu.GetComponentsInChildren<Button>().Length == 0,
-                        "Main menu shows a keyboard prompt without clickable buttons");
+                        && quit.gameObject.activeInHierarchy && mainMenu.GetComponentsInChildren<Button>().Length == 1
+                        && !confirmation.activeSelf, "Main menu exposes only the quit button and keeps confirmation closed");
+                    quit.onClick.Invoke();
+                    ui.StartGame();
+                    Require(confirmation.activeInHierarchy && mainMenu.activeInHierarchy, "Quit requires confirmation and blocks starting");
+                    confirmation.transform.Find("Card/CancelButton").GetComponent<Button>().onClick.Invoke();
+                    Require(!confirmation.activeSelf && mainMenu.activeInHierarchy, "Cancel returns to the main menu");
                     Require(!Get<Button>(ui, "continueButton").interactable, "Continue is disabled without progress");
                     TestSaveNormalization(flow);
                     ui.StartGame();
