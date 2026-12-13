@@ -3,19 +3,24 @@ using UnityEngine;
 
 public sealed class AutumnPortal : MonoBehaviour
 {
+    private const float CellSize = 1f;
+    private const float CellHalfSize = CellSize * 0.5f;
+
     private static readonly List<AutumnPortal> activePortals = new List<AutumnPortal>();
 
     [SerializeField] private AutumnPortal pairedPortal;
-    [SerializeField] private Vector2 arrivalOffset;
 
     internal static IReadOnlyList<AutumnPortal> ActivePortals => activePortals;
-    internal Vector2 ArrivalPosition => transform.TransformPoint(arrivalOffset);
 
+    private readonly Collider2D[] arrivalOverlaps = new Collider2D[1];
+    private ContactFilter2D arrivalFilter;
     private ChunkController chunk;
 
     private void Awake()
     {
         chunk = GetComponentInParent<ChunkController>();
+        arrivalFilter = new ContactFilter2D { useTriggers = false };
+        arrivalFilter.SetLayerMask(LayerMask.GetMask("Solid"));
     }
 
     private void OnEnable()
@@ -31,7 +36,19 @@ public sealed class AutumnPortal : MonoBehaviour
     internal bool Contains(Vector2 worldCenter)
     {
         Vector2 local = transform.InverseTransformPoint(worldCenter);
-        return local.x >= -0.5f && local.x < 0.5f && local.y >= -0.5f && local.y < 0.5f;
+        return local.x >= -CellHalfSize && local.x < CellHalfSize
+            && local.y >= -CellHalfSize && local.y < CellHalfSize;
+    }
+
+    internal Vector2 FindArrivalPosition()
+    {
+        Vector2 position = transform.position;
+        while (Physics2D.OverlapPoint(position, arrivalFilter, arrivalOverlaps) > 0)
+        {
+            position.y += CellSize;
+        }
+
+        return position;
     }
 
     internal AutumnPortal GetDestination(LevelManager levelManager)

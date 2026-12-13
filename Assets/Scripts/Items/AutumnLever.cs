@@ -15,7 +15,10 @@ public sealed class AutumnLever : MonoBehaviour
         hasDoor = door != null && door.TryBind(this);
         if (door != null && !hasDoor)
             Debug.LogError("An autumn door can only be assigned to one lever.", this);
+    }
 
+    private void Start()
+    {
         if (isPulled && (!hasDoor || !door.TrySetOpen(true))) isPulled = false;
         UpdateHandle();
     }

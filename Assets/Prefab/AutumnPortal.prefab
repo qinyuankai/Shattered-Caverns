@@ -47,7 +47,6 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   pairedPortal: {fileID: 0}
-  arrivalOffset: {x: 0, y: 0}
 --- !u!1 &3010
 GameObject:
   m_ObjectHideFlags: 0

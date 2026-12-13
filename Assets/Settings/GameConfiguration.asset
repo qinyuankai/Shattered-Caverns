@@ -191,6 +191,78 @@ MonoBehaviour:
     wallDetail: 0.46
     wallEdgeWidth: 0.16
     music: {fileID: 0}
+  - id: Autumn1
+    displayName: Autumn1
+    scenePath: Assets/Scenes/Autumn1.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn2
+    displayName: Autumn2
+    scenePath: Assets/Scenes/Autumn2.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn3
+    displayName: Autumn3
+    scenePath: Assets/Scenes/Autumn3.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn4
+    displayName: Autumn4
+    scenePath: Assets/Scenes/Autumn4.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn5
+    displayName: Autumn5
+    scenePath: Assets/Scenes/Autumn5.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn6
+    displayName: Autumn6
+    scenePath: Assets/Scenes/Autumn6.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn7
+    displayName: Autumn7
+    scenePath: Assets/Scenes/Autumn7.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
+  - id: Autumn8
+    displayName: Autumn8
+    scenePath: Assets/Scenes/Autumn8.unity
+    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    chunkBackground: {fileID: 21300000, guid: 42bbbc3ec84e44d7bddd9b0d309367de, type: 3}
+    wallTone: {r: 0.23, g: 0.18, b: 0.14, a: 1}
+    wallDetail: 0.72
+    wallEdgeWidth: 0.16
+    music: {fileID: 0}
   menuMusic: {fileID: 0}
   buttonSound: {fileID: 0}
   completeSound: {fileID: 0}

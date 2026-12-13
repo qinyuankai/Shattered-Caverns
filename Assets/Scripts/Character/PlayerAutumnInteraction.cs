@@ -93,7 +93,7 @@ public sealed class PlayerAutumnInteraction : MonoBehaviour
 
     private void TeleportTo(AutumnPortal portal)
     {
-        Vector2 center = portal.ArrivalPosition;
+        Vector2 center = portal.FindArrivalPosition();
         Vector2 velocity = body.velocity;
         transform.position = new Vector3(center.x, center.y, transform.position.z);
         body.position = center;
