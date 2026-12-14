@@ -124,7 +124,8 @@ public static class GameInterfaceBuilder
         GameObject root = PrefabUtility.LoadPrefabContents(ApplicationPrefabPath);
         try
         {
-            ApplyPauseStyle(root.transform.Find("GameCanvas/PausePanel"));
+            GameInterfaceController ui = root.GetComponentInChildren<GameInterfaceController>(true);
+            ApplyPauseStyle(root.transform.Find("GameCanvas/PausePanel"), ui);
             PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
@@ -487,7 +488,7 @@ public static class GameInterfaceBuilder
         label.color = White;
     }
 
-    private static void ApplyPauseStyle(Transform pause)
+    private static void ApplyPauseStyle(Transform pause, GameInterfaceController ui)
     {
         if (pause == null) return;
         Image overlay = pause.GetComponent<Image>();
@@ -526,7 +527,19 @@ public static class GameInterfaceBuilder
         StylePauseButton(pause.Find("ResumeButton"), "继续探索", 120, stoneButton, PauseButtonStyle.Primary);
         StylePauseButton(pause.Find("SettingsButton"), "声音设置", 24, stoneButton, PauseButtonStyle.Secondary);
         StylePauseButton(pause.Find("RestartButton"), "重新开始本关", -72, stoneButton, PauseButtonStyle.Warning);
-        StylePauseButton(pause.Find("MenuButton"), "主菜单", -168, stoneButton, PauseButtonStyle.Secondary);
+        Transform menu = pause.Find("MenuButton");
+        StylePauseButton(menu, "选关界面", -168, stoneButton, PauseButtonStyle.Secondary);
+        BindLevelSelectButton(menu, ui);
+    }
+
+    private static void BindLevelSelectButton(Transform target, GameInterfaceController ui)
+    {
+        if (target == null || ui == null) return;
+
+        Button button = target.GetComponent<Button>();
+        UnityEventTools.RemovePersistentListener(button.onClick, ui.ReturnToMainMenu);
+        UnityEventTools.RemovePersistentListener(button.onClick, ui.ReturnToLevelSelect);
+        UnityEventTools.AddPersistentListener(button.onClick, ui.ReturnToLevelSelect);
     }
 
     private enum PauseButtonStyle
@@ -590,7 +603,8 @@ public static class GameInterfaceBuilder
     private static void ApplyResultStyle(Transform result, GameInterfaceController ui)
     {
         if (result == null || ui == null) return;
-        result.GetComponent<Image>().color = new Color(0.01f, 0.025f, 0.04f, 0.78f);
+        Image overlay = result.GetComponent<Image>();
+        overlay.color = new Color(GameplayOverlay.r, GameplayOverlay.g, GameplayOverlay.b, 0.78f);
 
         Transform existingCard = result.Find("ContentCard");
         GameObject card = existingCard == null
@@ -600,32 +614,52 @@ public static class GameInterfaceBuilder
         card.transform.SetAsFirstSibling();
         Place(card.GetComponent<RectTransform>(), Vector2.zero, new Vector2(700, 600));
         Image cardImage = card.GetComponent<Image>();
-        cardImage.color = new Color(Surface.r, Surface.g, Surface.b, 0.98f);
+        cardImage.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PauseCardPath);
+        cardImage.color = Color.white;
         cardImage.raycastTarget = false;
 
-        Transform existingAccent = result.Find("StatusAccent");
-        GameObject accent = existingAccent == null
-            ? new GameObject("StatusAccent", typeof(RectTransform), typeof(Image))
-            : existingAccent.gameObject;
-        accent.transform.SetParent(result, false);
-        accent.transform.SetSiblingIndex(1);
-        Place(accent.GetComponent<RectTransform>(), new Vector2(0, 266), new Vector2(700, 6));
-        Image accentImage = accent.GetComponent<Image>();
-        accentImage.color = Gold;
-        accentImage.raycastTarget = false;
-        Assign(ui, "resultAccent", accentImage);
+        Transform oldAccent = result.Find("StatusAccent");
+        if (oldAccent != null) Object.DestroyImmediate(oldAccent.gameObject);
 
-        StyleResultText(result.Find("Title"), new Vector2(0, 185), new Vector2(580, 82), 48, FontStyles.Bold);
-        StyleResultText(result.Find("Description"), new Vector2(0, 105), new Vector2(570, 58), 19, FontStyles.Normal);
-        StyleResultButton(result.Find("NextButton"), "继续前往下一关    →", new Vector2(0, 20), new Vector2(430, 62), true, false);
-        StyleResultButton(result.Find("RetryButton"), "重新开始本关", new Vector2(0, -58), new Vector2(430, 54), false, false);
-        StyleResultButton(result.Find("MenuButton"), "主菜单", new Vector2(0, -126), new Vector2(430, 54), false, true);
+        Color backingColor = new Color32(59, 46, 39, 255);
+        Image backing = result.Find("CompletionBacking")?.GetComponent<Image>();
+        if (backing == null)
+            backing = Panel(result, "CompletionBacking", backingColor).GetComponent<Image>();
+        backing.rectTransform.SetAsFirstSibling();
+        Place(backing.rectTransform, Vector2.zero, new Vector2(587, 503));
+        backing.color = backingColor;
+        backing.raycastTarget = false;
+        backing.gameObject.SetActive(true);
+        Assign(ui, "resultCardArtwork", cardImage);
+        Assign(ui, "resultOverlay", overlay);
+
+        StyleResultText(result.Find("Title"), "洞窟已贯通", new Vector2(0, 185), new Vector2(580, 82), 48,
+            FontStyles.Bold, Gold);
+        StyleResultText(result.Find("Description"), "关卡进度已保存。继续前行，或再次探索。",
+            new Vector2(0, 105), new Vector2(570, 58), 19, FontStyles.Normal, new Color(0.99f, 0.91f, 0.77f));
+        Sprite buttonSprite = AssetDatabase.LoadAssetAtPath<Sprite>(StoneButtonPath);
+        StyleResultButton(result.Find("NextButton"), "继续前往下一关    →", 20f, buttonSprite, true);
+        StyleResultButton(result.Find("RetryButton"), "重新开始本关", -76f, buttonSprite, false);
+        StyleResultButton(result.Find("MenuButton"), "选关界面", -172f, buttonSprite, false);
 
         Transform retry = result.Find("RetryButton");
         if (retry != null) Assign(ui, "retryButton", retry.GetComponent<Button>());
+
+        BindLevelSelectButton(result.Find("MenuButton"), ui);
+
+        var serialized = new SerializedObject(ui);
+        SerializedProperty artwork = serialized.FindProperty("resultButtonArtwork");
+        string[] names = { "NextButton", "RetryButton", "MenuButton" };
+        artwork.arraySize = names.Length;
+        for (int i = 0; i < names.Length; i++)
+        {
+            artwork.GetArrayElementAtIndex(i).objectReferenceValue = result.Find(names[i])?.GetComponent<Image>();
+        }
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    private static void StyleResultText(Transform target, Vector2 position, Vector2 size, float fontSize, FontStyles fontStyle)
+    private static void StyleResultText(Transform target, string value, Vector2 position, Vector2 size, float fontSize,
+        FontStyles fontStyle, Color color)
     {
         if (target == null) return;
         Place(target.GetComponent<RectTransform>(), position, size);
@@ -633,15 +667,17 @@ public static class GameInterfaceBuilder
         text.fontSize = fontSize;
         text.fontStyle = fontStyle;
         text.alignment = TextAlignmentOptions.Center;
-        if (fontStyle == FontStyles.Normal) text.color = Muted;
+        text.text = value;
+        text.color = color;
     }
 
-    private static void StyleResultButton(Transform target, string value, Vector2 position, Vector2 size, bool primary, bool subdued)
+    private static void StyleResultButton(Transform target, string value, float y, Sprite sprite, bool primary)
     {
         if (target == null) return;
-        Place(target.GetComponent<RectTransform>(), position, size);
+        Place(target.GetComponent<RectTransform>(), new Vector2(0f, y), new Vector2(430, 84));
         Image image = target.GetComponent<Image>();
-        image.color = primary ? Gold : new Color(Ink.r, Ink.g, Ink.b, subdued ? 0.58f : 0.86f);
+        image.sprite = sprite;
+        image.color = Color.white;
         Button button = target.GetComponent<Button>();
         ColorBlock colors = button.colors;
         colors.normalColor = Color.white;
@@ -656,7 +692,7 @@ public static class GameInterfaceBuilder
         label.text = value;
         label.fontSize = primary ? 22 : 20;
         label.fontStyle = primary ? FontStyles.Bold : FontStyles.Normal;
-        label.color = primary ? Ink : White;
+        label.color = primary ? new Color(0.99f, 0.91f, 0.77f) : White;
     }
 
     private static void ApplyHudStyle(Transform hud)
@@ -706,6 +742,7 @@ public static class GameInterfaceBuilder
         label.verticalAlignment = VerticalAlignmentOptions.Geometry;
         label.color = new Color32(240, 221, 193, 255);
 
+        Assign(ui, "levelSelectUnlockIcon", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectUnlockIcon.png"));
         Assign(ui, "levelMapBackground", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectCorridorBackdrop.png"));
         Assign(ui, "levelTierBoard", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectFourTierBoard.png"));
         GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Player.prefab");
@@ -779,12 +816,11 @@ public static class GameInterfaceBuilder
         ChunkInteractionHud interactionHud = hud.AddComponent<ChunkInteractionHud>();
         Assign(interactionHud, "pauseButton", hud.transform.Find("PauseButton"));
         Assign(interactionHud, "countFont", font);
-        Assign(interactionHud, "frameSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "SpringFrame.png"));
-        Assign(interactionHud, "countFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "InventoryFrame.png"));
-        Assign(interactionHud, "directionSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "DirectionArrow.png"));
-        Assign(interactionHud, "transferSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "TransferArrow.png"));
-        Assign(interactionHud, "wallSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + "Wall.png"));
+        AssignChunkInteractionArt(interactionHud);
         Assign(ui, "chunkInteractionHud", interactionHud);
+        SeasonalCeiling ceiling = hud.AddComponent<SeasonalCeiling>();
+        AssignCeilingArt(ceiling);
+        Assign(ui, "seasonalCeiling", ceiling);
 
         GameObject main = Panel(canvasObject.transform, "MainMenuPanel", Ink);
         Assign(ui, "mainMenuPanel", main);
@@ -814,8 +850,8 @@ public static class GameInterfaceBuilder
         Button(pausePanel.transform, "ResumeButton", "继续探索", new Vector2(0, 70), new Vector2(390, 62), ui.Resume, false, true);
         Button(pausePanel.transform, "SettingsButton", "声音设置", new Vector2(0, -10), new Vector2(390, 54), ui.OpenSettings);
         Button(pausePanel.transform, "RestartButton", "重新开始本关", new Vector2(0, -80), new Vector2(390, 54), ui.RestartLevel);
-        Button(pausePanel.transform, "MenuButton", "主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
-        ApplyPauseStyle(pausePanel.transform);
+        Button(pausePanel.transform, "MenuButton", "选关界面", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToLevelSelect);
+        ApplyPauseStyle(pausePanel.transform, ui);
 
         Color collectionOverlay = GameplayOverlay;
         collectionOverlay.a = 0.85f;
@@ -823,15 +859,16 @@ public static class GameInterfaceBuilder
         ChunkCollectionPanel chunkCollection = collection.AddComponent<ChunkCollectionPanel>();
         Assign(chunkCollection, "navigationArrow", AssetDatabase.LoadAssetAtPath<Sprite>(ChunkNavigationArrowPath));
         Assign(ui, "chunkCollectionPanel", chunkCollection);
+        AssignSeasonalInterfaceArt(ui, hud.transform, pausePanel.transform, collection.GetComponent<Image>());
         collection.SetActive(false);
 
         GameObject result = Panel(canvasObject.transform, "ResultPanel", new Color(Ink.r, Ink.g, Ink.b, 0.97f));
         Assign(ui, "resultPanel", result);
-        Assign(ui, "resultTitle", Text(result.transform, "Title", "洞窟已贯通", new Vector2(0, 210), new Vector2(900, 90), 54, Accent));
-        Assign(ui, "resultDescription", Text(result.transform, "Description", "", new Vector2(0, 110), new Vector2(1000, 60), 22, Muted));
+        Text(result.transform, "Title", "", Vector2.zero, Vector2.zero, 48, Gold);
+        Text(result.transform, "Description", "", Vector2.zero, Vector2.zero, 19, White);
         Assign(ui, "nextLevelButton", Button(result.transform, "NextButton", "下一关", new Vector2(0, 10), new Vector2(390, 62), ui.NextLevel, false, true));
         Assign(ui, "retryButton", Button(result.transform, "RetryButton", "重新开始本关", new Vector2(0, -75), new Vector2(390, 54), ui.RestartLevel));
-        Button(result.transform, "MenuButton", "主菜单", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToMainMenu);
+        Button(result.transform, "MenuButton", "选关界面", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToLevelSelect);
         ApplyResultStyle(result.transform, ui);
 
         Assign(ui, "message", Text(canvasObject.transform, "Message", "", new Vector2(0, -330), new Vector2(1300, 65), 22, Accent));
@@ -922,6 +959,115 @@ public static class GameInterfaceBuilder
         rect.anchorMin = rect.anchorMax = topLeft ? new Vector2(0, 1) : new Vector2(0.5f, 0.5f);
         rect.pivot = topLeft ? new Vector2(0, 1) : new Vector2(0.5f, 0.5f);
         rect.sizeDelta = size; rect.anchoredPosition = position;
+    }
+
+    private static void AssignSeasonalInterfaceArt(GameInterfaceController ui, Transform hud, Transform pause,
+        Image chunkCollectionOverlay)
+    {
+        const string artPath = "Assets/Art/UI/Seasonal/";
+        var serialized = new SerializedObject(ui);
+        serialized.FindProperty("pauseCardArtwork").objectReferenceValue = pause.Find("ContentCard").GetComponent<Image>();
+        serialized.FindProperty("pauseOverlay").objectReferenceValue = pause.GetComponent<Image>();
+        serialized.FindProperty("chunkCollectionOverlay").objectReferenceValue = chunkCollectionOverlay;
+
+        Image[] buttons =
+        {
+            hud.Find("PauseButton").GetComponent<Image>(),
+            pause.Find("ResumeButton").GetComponent<Image>(),
+            pause.Find("SettingsButton").GetComponent<Image>(),
+            pause.Find("RestartButton").GetComponent<Image>(),
+            pause.Find("MenuButton").GetComponent<Image>()
+        };
+        SerializedProperty buttonArtwork = serialized.FindProperty("pauseButtonArtwork");
+        buttonArtwork.arraySize = buttons.Length;
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            buttonArtwork.GetArrayElementAtIndex(i).objectReferenceValue = buttons[i];
+        }
+
+        var themes = new (string season, Color tint)[]
+        {
+            ("Winter", new Color(0.034f, 0.059f, 0.103f)),
+            ("Spring", new Color(0.055f, 0.069f, 0.037f)),
+            ("Summer", new Color(0.023f, 0.063f, 0.04f)),
+            ("Autumn", new Color(0.101f, 0.046f, 0.027f))
+        };
+        SerializedProperty skins = serialized.FindProperty("seasonalSkins");
+        skins.arraySize = themes.Length;
+        for (int i = 0; i < themes.Length; i++)
+        {
+            var (season, tint) = themes[i];
+            SerializedProperty skin = skins.GetArrayElementAtIndex(i);
+            skin.FindPropertyRelative("scenePrefix").stringValue = season;
+            skin.FindPropertyRelative("pauseCard").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>(artPath + season + "PauseCard.png");
+            skin.FindPropertyRelative("stoneButton").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>(artPath + season + "StoneButton.png");
+            skin.FindPropertyRelative("navigationArrow").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>(artPath + season + "ChunkArrow.png");
+            skin.FindPropertyRelative("overlayTint").colorValue = tint;
+        }
+
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void AssignCeilingArt(SeasonalCeiling ceiling)
+    {
+        var serialized = new SerializedObject(ceiling);
+        SerializedProperty styles = serialized.FindProperty("styles");
+        string[] seasons = { "Winter", "Spring", "Summer", "Autumn" };
+        styles.arraySize = seasons.Length;
+        for (int i = 0; i < seasons.Length; i++)
+        {
+            SerializedProperty style = styles.GetArrayElementAtIndex(i);
+            style.FindPropertyRelative("scenePrefix").stringValue = seasons[i];
+            style.FindPropertyRelative("sprite").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Foregrounds/" + seasons[i] + "Ceiling.png");
+        }
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void AssignChunkInteractionArt(ChunkInteractionHud hud)
+    {
+        var serialized = new SerializedObject(hud);
+        SerializedProperty defaultIcons = serialized.FindProperty("defaultIcons");
+        var icons = new (string field, string springName, string seasonalName)[]
+        {
+            ("frame", "SpringFrame", "Frame"),
+            ("countFrame", "InventoryFrame", "CountFrame"),
+            ("directionArrow", "DirectionArrow", "DirectionArrow"),
+            ("transferArrow", "TransferArrow", "TransferArrow"),
+            ("wall", "Wall", "Wall")
+        };
+        foreach (var icon in icons)
+        {
+            defaultIcons.FindPropertyRelative(icon.field).objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Sprite>(ChunkInteractionArtPath + icon.springName + ".png");
+        }
+
+        string[] seasons = { "Winter", "Summer", "Autumn" };
+        SerializedProperty styles = serialized.FindProperty("seasonalStyles");
+        styles.arraySize = seasons.Length;
+        for (int i = 0; i < seasons.Length; i++)
+        {
+            SerializedProperty style = styles.GetArrayElementAtIndex(i);
+            style.FindPropertyRelative("scenePrefix").stringValue = seasons[i];
+            Object[] sprites = AssetDatabase.LoadAllAssetsAtPath(ChunkInteractionArtPath + seasons[i] + "Hud.png");
+            if (seasons[i] == "Winter")
+            {
+                style.FindPropertyRelative("freezeCenter").vector2Value = new Vector2(-1.5f, -5.5f) / 314f;
+                style.FindPropertyRelative("freezeRadius").floatValue = 106f / 314f;
+                style.FindPropertyRelative("freezeFillSprite").objectReferenceValue =
+                    System.Array.Find(sprites, asset => asset is Sprite && asset.name == "FreezeFill");
+            }
+            SerializedProperty styleIcons = style.FindPropertyRelative("icons");
+            foreach (var icon in icons)
+            {
+                styleIcons.FindPropertyRelative(icon.field).objectReferenceValue =
+                    System.Array.Find(sprites, asset => asset is Sprite && asset.name == icon.seasonalName);
+            }
+        }
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void Assign(Object target, string property, Object value)

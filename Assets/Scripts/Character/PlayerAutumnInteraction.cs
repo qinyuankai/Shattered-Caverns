@@ -8,13 +8,13 @@ public sealed class PlayerAutumnInteraction : MonoBehaviour
     [SerializeField] private PlayerChunkInteraction chunkInteraction;
     [SerializeField] private PlayerChunkTracker chunkTracker;
     [SerializeField] private Rigidbody2D body;
-    [SerializeField] private Collider2D interactionTrigger;
+    [SerializeField] private CircleCollider2D interactionTrigger;
     [SerializeField] private KeyCode leverKey = KeyCode.G;
     [SerializeField, Min(0f)] private float portalCooldown = 0.3f;
 
-    private readonly List<Collider2D> leverOverlaps = new List<Collider2D>();
+    private readonly List<RaycastHit2D> leverPathHits = new List<RaycastHit2D>();
     private LevelManager levelManager;
-    private ContactFilter2D leverFilter;
+    private ContactFilter2D leverPathFilter;
     private Vector2 previousCenter;
     private AutumnPortal arrivalPortal;
     private float nextTeleportTime;
@@ -22,8 +22,8 @@ public sealed class PlayerAutumnInteraction : MonoBehaviour
     private void Awake()
     {
         levelManager = FindObjectOfType<LevelManager>();
-        leverFilter = new ContactFilter2D { useTriggers = true };
-        leverFilter.SetLayerMask(LayerMask.GetMask("ManualTrigger"));
+        leverPathFilter = new ContactFilter2D { useTriggers = false };
+        leverPathFilter.SetLayerMask(LayerMask.GetMask("Solid"));
     }
 
     private void OnEnable()
@@ -47,22 +47,40 @@ public sealed class PlayerAutumnInteraction : MonoBehaviour
     private void Update()
     {
         if (!Input.GetKeyDown(leverKey) || !CanInteract()) return;
+        if (!interactionTrigger.enabled || !interactionTrigger.gameObject.activeInHierarchy) return;
 
-        interactionTrigger.OverlapCollider(leverFilter, leverOverlaps);
+        Bounds interactionBounds = interactionTrigger.bounds;
+        Vector2 interactionCenter = interactionBounds.center;
+        float radiusSquared = interactionBounds.extents.x * interactionBounds.extents.x;
+        Vector2 playerCenter = body.position;
         AutumnLever nearestLever = null;
         float nearestDistance = float.PositiveInfinity;
-        foreach (Collider2D overlap in leverOverlaps)
+        foreach (AutumnLever lever in FindObjectsByType<AutumnLever>(FindObjectsSortMode.None))
         {
-            if (!overlap.TryGetComponent(out AutumnLever lever) || !lever.CanToggle(levelManager)) continue;
+            if (lever.gameObject.scene != gameObject.scene || !lever.CanToggle(levelManager)) continue;
 
-            float distance = ((Vector2)lever.transform.position - body.position).sqrMagnitude;
-            if (distance >= nearestDistance) continue;
+            Vector2 leverCenter = lever.transform.position;
+            float distance = (leverCenter - playerCenter).sqrMagnitude;
+            if (distance >= nearestDistance || !lever.IntersectsInteractionCircle(interactionCenter, radiusSquared)
+                || !HasClearLeverPath(playerCenter, leverCenter, lever)) continue;
 
             nearestLever = lever;
             nearestDistance = distance;
         }
 
         if (nearestLever != null) nearestLever.Toggle();
+    }
+
+    private bool HasClearLeverPath(Vector2 playerCenter, Vector2 leverCenter, AutumnLever lever)
+    {
+        Physics2D.Linecast(playerCenter, leverCenter, leverPathFilter, leverPathHits);
+        foreach (RaycastHit2D hit in leverPathHits)
+        {
+            Transform obstacle = hit.collider.transform;
+            if (!obstacle.IsChildOf(body.transform) && !obstacle.IsChildOf(lever.transform))
+                return false;
+        }
+        return true;
     }
 
     private void FixedUpdate()

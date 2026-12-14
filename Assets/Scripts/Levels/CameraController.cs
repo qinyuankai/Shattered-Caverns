@@ -5,12 +5,15 @@ using UnityEngine.Serialization;
 [DefaultExecutionOrder(20)]
 public class CameraController : MonoBehaviour
 {
+    private const float ChunkEdgeTolerance = 0.05f;
+
     [SerializeField] private PlayerChunkTracker playerChunkTracker;
     [SerializeField] private Transform player;
     [SerializeField] private Material defaultBackgroundMaterial;
     [SerializeField, Min(0f)] private float smoothTime = 0.2f;
     [SerializeField] private float cameraZ = -10f;
-    [SerializeField, Min(0.01f)] private float interactionSize = 12f;
+    [SerializeField, Min(0f)] private float topPadding = 0.5f;
+    [SerializeField, Min(0f)] private float wideOverviewTopCrop = 2f;
     [FormerlySerializedAs("wideOverviewSidePadding")]
     [SerializeField, Min(0f)] private float overviewSidePadding = 1f;
     [FormerlySerializedAs("openingOverviewTransitionSeconds")]
@@ -21,9 +24,14 @@ public class CameraController : MonoBehaviour
     private LevelManager levelManager;
     private Vector3 movementVelocity;
     private float followSize;
+    private ChunkController followChunk;
+    private Rect followChunkBounds;
+    private bool hasChunkToLeft;
+    private bool hasChunkToRight;
     private bool isViewingOverview;
     private int placedChunkCount;
     private Rect overviewBounds;
+    private Vector2 overviewPosition;
     private float overviewAspect;
     private float overviewSize;
     private bool isTransitioningOverview;
@@ -31,8 +39,7 @@ public class CameraController : MonoBehaviour
     private float overviewTransitionStartSize;
     private float overviewTransitionElapsed;
     private bool isFocusedForInteraction;
-    private Vector3 positionBeforeInteraction;
-    private float sizeBeforeInteraction;
+    private Rect interactionBounds;
     private Vector2 heldPosition;
     private float heldSize;
     private float holdTimeRemaining;
@@ -60,9 +67,11 @@ public class CameraController : MonoBehaviour
             backdrop.sortingOrder = short.MinValue;
         }
 
+        TrackFollowChunk();
         if (placedChunkCount > 0)
         {
-            ApplyView(GetTargetPosition(), followSize);
+            GetFollowView(out Vector2 position, out float size);
+            ApplyView(position, size);
             EnterOverview();
         }
 
@@ -74,7 +83,9 @@ public class CameraController : MonoBehaviour
         if (levelManager != null)
         {
             levelManager.ChunkLayoutChanged += RefreshOverviewBounds;
+            levelManager.PlacedChunkLayoutChanged += RefreshFollowBounds;
             RefreshOverviewBounds();
+            RefreshFollowBounds();
         }
     }
 
@@ -83,6 +94,7 @@ public class CameraController : MonoBehaviour
         if (levelManager != null)
         {
             levelManager.ChunkLayoutChanged -= RefreshOverviewBounds;
+            levelManager.PlacedChunkLayoutChanged -= RefreshFollowBounds;
         }
 
         isViewingOverview = false;
@@ -147,6 +159,7 @@ public class CameraController : MonoBehaviour
 
     private void LateUpdate()
     {
+        TrackFollowChunk();
         UpdateCameraView();
         FitBackdrop();
     }
@@ -155,6 +168,7 @@ public class CameraController : MonoBehaviour
     {
         if (isFocusedForInteraction)
         {
+            UpdateOverviewView();
             return;
         }
 
@@ -180,13 +194,13 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        if (controlledCamera.orthographic) controlledCamera.orthographicSize = followSize;
+        GetFollowView(out Vector2 targetPosition, out float size);
+        if (controlledCamera.orthographic) controlledCamera.orthographicSize = size;
         if (playerChunkTracker == null)
         {
             return;
         }
 
-        Vector2 targetPosition = GetTargetPosition();
         Vector3 target = new Vector3(targetPosition.x, targetPosition.y, cameraZ);
 
         transform.position = Vector3.SmoothDamp(
@@ -211,7 +225,11 @@ public class CameraController : MonoBehaviour
             overviewAspect = 0f;
         }
 
-        if (isViewingOverview && boundsChanged)
+        if (isFocusedForInteraction)
+        {
+            if (placedChunkCount == 1) isViewingOverview = true;
+        }
+        else if (isViewingOverview && boundsChanged)
         {
             BeginOverviewTransition();
         }
@@ -241,29 +259,25 @@ public class CameraController : MonoBehaviour
     {
         Vector2 position;
         float size;
-        if (isViewingOverview)
+        if (isFocusedForInteraction)
+        {
+            CalculateOverviewView(interactionBounds, controlledCamera.aspect, out position, out size);
+        }
+        else if (isViewingOverview)
         {
             float aspect = controlledCamera.aspect;
             if (aspect > 0f && (aspect != overviewAspect || overviewSize <= 0f))
             {
-                float height = overviewBounds.height;
-                float width = overviewBounds.width;
-                if (width >= height * aspect)
-                {
-                    width += 2f * overviewSidePadding;
-                }
-
-                overviewSize = 0.5f * Mathf.Max(height, width / aspect);
+                CalculateOverviewView(overviewBounds, aspect, out overviewPosition, out overviewSize);
                 overviewAspect = aspect;
             }
 
-            position = overviewBounds.center;
+            position = overviewPosition;
             size = overviewSize;
         }
         else
         {
-            position = GetTargetPosition();
-            size = followSize;
+            GetFollowView(out position, out size);
         }
 
         if (isTransitioningOverview)
@@ -288,6 +302,23 @@ public class CameraController : MonoBehaviour
         ApplyView(position, size);
     }
 
+    private void CalculateOverviewView(Rect bounds, float aspect, out Vector2 position, out float size)
+    {
+        if (bounds.width >= bounds.height * aspect)
+        {
+            bounds.yMax = Mathf.Max(bounds.yMin, bounds.yMax - wideOverviewTopCrop);
+            bounds.xMin -= overviewSidePadding;
+            bounds.xMax += overviewSidePadding;
+        }
+        else
+        {
+            bounds.yMax += topPadding;
+        }
+
+        position = bounds.center;
+        size = 0.5f * Mathf.Max(bounds.height, bounds.width / aspect);
+    }
+
     public void HoldView(Vector2 position, float orthographicSize, float duration)
     {
         if (controlledCamera == null || !controlledCamera.orthographic
@@ -310,26 +341,24 @@ public class CameraController : MonoBehaviour
         }
     }
 
-    internal void FocusForInteraction(Vector2 targetPosition)
+    internal void FocusForInteraction(ChunkController source, ChunkController target)
     {
-        if (isViewingOverview)
+        if (isViewingOverview || !controlledCamera.orthographic || source == null
+            || !source.TryGetWorldBounds(out Rect bounds)) return;
+
+        if (target != null && target != source && target.TryGetWorldBounds(out Rect targetBounds))
         {
-            return;
+            bounds = CombineBounds(bounds, targetBounds);
         }
 
-        if (!isFocusedForInteraction)
-        {
-            positionBeforeInteraction = transform.position;
-            sizeBeforeInteraction = controlledCamera.orthographicSize;
-            movementVelocity = Vector3.zero;
-            isFocusedForInteraction = true;
-        }
+        if (isFocusedForInteraction && bounds.min == interactionBounds.min && bounds.max == interactionBounds.max) return;
 
-        controlledCamera.orthographicSize = interactionSize;
-        transform.position = new Vector3(targetPosition.x, targetPosition.y, positionBeforeInteraction.z);
+        interactionBounds = bounds;
+        isFocusedForInteraction = true;
+        BeginOverviewTransition();
     }
 
-    internal void RestoreFollowView()
+    internal void EndInteractionFocus()
     {
         if (!isFocusedForInteraction)
         {
@@ -344,8 +373,7 @@ public class CameraController : MonoBehaviour
             return;
         }
 
-        transform.position = positionBeforeInteraction;
-        controlledCamera.orthographicSize = sizeBeforeInteraction;
+        BeginOverviewTransition();
     }
 
     private void ApplyHeldView()
@@ -370,13 +398,7 @@ public class CameraController : MonoBehaviour
                 || !configuration.chunk.gameObject.activeInHierarchy
                 || !configuration.chunk.TryGetWorldBounds(out Rect bounds)) continue;
 
-            worldBounds = hasBounds
-                ? Rect.MinMaxRect(
-                    Mathf.Min(worldBounds.xMin, bounds.xMin),
-                    Mathf.Min(worldBounds.yMin, bounds.yMin),
-                    Mathf.Max(worldBounds.xMax, bounds.xMax),
-                    Mathf.Max(worldBounds.yMax, bounds.yMax))
-                : bounds;
+            worldBounds = hasBounds ? CombineBounds(worldBounds, bounds) : bounds;
             hasBounds = true;
 
             if (configuration.IsPlaced)
@@ -388,18 +410,71 @@ public class CameraController : MonoBehaviour
         return placedCount;
     }
 
+    private static Rect CombineBounds(Rect first, Rect second)
+    {
+        return Rect.MinMaxRect(
+            Mathf.Min(first.xMin, second.xMin),
+            Mathf.Min(first.yMin, second.yMin),
+            Mathf.Max(first.xMax, second.xMax),
+            Mathf.Max(first.yMax, second.yMax));
+    }
+
     private static bool IsFinite(float value)
     {
         return !float.IsNaN(value) && !float.IsInfinity(value);
     }
 
-    private Vector2 GetTargetPosition()
+    private void TrackFollowChunk()
     {
-        if (playerChunkTracker != null && playerChunkTracker.CurrentChunk != null)
+        ChunkController current = playerChunkTracker == null ? null : playerChunkTracker.CurrentChunk;
+        if (current == null || current == followChunk) return;
+
+        followChunk = current;
+        RefreshFollowBounds();
+    }
+
+    private void RefreshFollowBounds()
+    {
+        if (followChunk == null || !followChunk.isActiveAndEnabled
+            || !followChunk.TryGetWorldBounds(out Rect bounds)) return;
+
+        followChunkBounds = bounds;
+        hasChunkToLeft = false;
+        hasChunkToRight = false;
+        if (levelManager == null) return;
+
+        foreach (LevelChunkConfiguration configuration in levelManager.ChunkConfigurations)
         {
-            return playerChunkTracker.CurrentChunkCenter;
+            ChunkController chunk = configuration?.chunk;
+            if (chunk == null || chunk == followChunk || !configuration.IsPlaced || !chunk.isActiveAndEnabled
+                || !chunk.TryGetWorldBounds(out Rect otherBounds)) continue;
+
+            hasChunkToLeft |= otherBounds.xMin < bounds.xMin - ChunkEdgeTolerance;
+            hasChunkToRight |= otherBounds.xMax > bounds.xMax + ChunkEdgeTolerance;
+            if (hasChunkToLeft && hasChunkToRight) break;
+        }
+    }
+
+    private void GetFollowView(out Vector2 position, out float size)
+    {
+        size = followSize;
+        if (followChunkBounds.width <= 0f)
+        {
+            position = player == null ? transform.position : player.position;
+            return;
         }
 
-        return player == null ? transform.position : player.position;
+        position = followChunkBounds.center;
+        if (!controlledCamera.orthographic) return;
+
+        float halfPadding = topPadding * 0.5f;
+        position.y += halfPadding;
+        size += halfPadding;
+
+        if (hasChunkToLeft != hasChunkToRight)
+        {
+            float halfWidth = size * controlledCamera.aspect;
+            position.x = hasChunkToLeft ? followChunkBounds.xMax - halfWidth : followChunkBounds.xMin + halfWidth;
+        }
     }
 }

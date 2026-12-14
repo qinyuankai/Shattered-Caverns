@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,23 +9,50 @@ public class ChunkInteractionHud : MonoBehaviour
     private const float FrameLeftPadding = 107f / 1254f;
     private const float FrameTopPadding = 101f / 1254f;
     private const float PauseButtonTopPadding = 126f / 724f;
+    private const float PreFreezeFillLimit = 0.99f;
+
+    [Serializable]
+    private sealed class IconSet
+    {
+        public Sprite frame;
+        public Sprite countFrame;
+        public Sprite directionArrow;
+        public Sprite transferArrow;
+        public Sprite wall;
+
+        public bool IsComplete => frame != null && countFrame != null && directionArrow != null
+            && transferArrow != null && wall != null;
+    }
+
+    [Serializable]
+    private sealed class SeasonalStyle
+    {
+        public string scenePrefix;
+        public IconSet icons;
+        public Sprite freezeFillSprite;
+        public Vector2 freezeCenter;
+        [Range(0f, 0.5f)] public float freezeRadius;
+    }
 
     [SerializeField] private RectTransform pauseButton;
     [SerializeField] private TMP_FontAsset countFont;
-    [SerializeField] private Sprite frameSprite;
-    [SerializeField] private Sprite countFrameSprite;
-    [SerializeField] private Sprite directionSprite;
-    [SerializeField] private Sprite transferSprite;
-    [SerializeField] private Sprite wallSprite;
+    [SerializeField] private IconSet defaultIcons;
+    [SerializeField] private SeasonalStyle[] seasonalStyles = Array.Empty<SeasonalStyle>();
     [SerializeField, Min(1f)] private float frameSize = 120f;
     [SerializeField, Min(0f)] private float frameLeftMargin = 50.36f;
 
     private PlayerChunkInteraction interaction;
+    private PlayerFreezeController freezeController;
+    private SeasonalStyle activeStyle;
     private Camera gameplayCamera;
     private SpriteRenderer[] playerSprites = System.Array.Empty<SpriteRenderer>();
     private RectTransform hud;
     private RectTransform display;
+    private RectTransform actionIcons;
     private RectTransform directionalGroup;
+    private Image freezeFill;
+    private Image frame;
+    private Image countFrame;
     private Image directionArrow;
     private Image transferArrow;
     private Image wall;
@@ -35,8 +63,7 @@ public class ChunkInteractionHud : MonoBehaviour
 
     private void Awake()
     {
-        if (pauseButton == null || countFont == null || frameSprite == null ||
-            countFrameSprite == null || directionSprite == null || transferSprite == null || wallSprite == null)
+        if (pauseButton == null || countFont == null || defaultIcons == null || !defaultIcons.IsComplete)
         {
             Debug.LogError("Chunk interaction HUD is missing a reference.", this);
             enabled = false;
@@ -47,16 +74,26 @@ public class ChunkInteractionHud : MonoBehaviour
         display = CreateRect("ChunkInteractionDisplay", hud);
         display.anchorMin = display.anchorMax = new Vector2(0f, 1f);
         display.sizeDelta = Vector2.one * frameSize;
-        CreateImage("Frame", display, frameSprite, Vector2.zero, frameSize);
+        IconSet icons = activeStyle?.icons ?? defaultIcons;
+        frame = CreateImage("Frame", display, icons.frame, Vector2.zero, frameSize);
+        freezeFill = CreateRect("FreezeProgress", display).gameObject.AddComponent<Image>();
+        freezeFill.type = Image.Type.Filled;
+        freezeFill.fillMethod = Image.FillMethod.Radial360;
+        freezeFill.fillOrigin = (int)Image.Origin360.Top;
+        freezeFill.fillClockwise = true;
+        freezeFill.fillAmount = 0f;
+        freezeFill.raycastTarget = false;
+        SetFreezeFillLayout();
 
-        directionalGroup = CreateRect("Direction", display);
-        directionArrow = CreateImage("Arrow", directionalGroup, directionSprite, Vector2.zero, frameSize * 0.71f);
-        wall = CreateImage("Wall", directionalGroup, wallSprite, Vector2.right * (frameSize * 0.24f), frameSize * 0.28f);
-        transferArrow = CreateImage("Transfer", display, transferSprite,
+        actionIcons = CreateRect("ActionIcons", display);
+        directionalGroup = CreateRect("Direction", actionIcons);
+        directionArrow = CreateImage("Arrow", directionalGroup, icons.directionArrow, Vector2.zero, frameSize * 0.71f);
+        wall = CreateImage("Wall", directionalGroup, icons.wall, Vector2.right * (frameSize * 0.24f), frameSize * 0.28f);
+        transferArrow = CreateImage("Transfer", actionIcons, icons.transferArrow,
             new Vector2(0.30f, -0.21f) * frameSize, frameSize * 0.40f);
 
         Vector2 countCenter = new Vector2(0.31f, -0.33f) * frameSize;
-        Image countFrame = CreateImage("CountFrame", display, countFrameSprite, countCenter, frameSize * 0.30f);
+        countFrame = CreateImage("CountFrame", actionIcons, icons.countFrame, countCenter, frameSize * 0.30f);
         RectTransform countRect = CreateRect("Count", countFrame.rectTransform);
         countRect.sizeDelta = Vector2.one * (frameSize * 0.20f);
         countLabel = countRect.gameObject.AddComponent<TextMeshProUGUI>();
@@ -72,10 +109,46 @@ public class ChunkInteractionHud : MonoBehaviour
     public void Bind(PlayerChunkInteraction source)
     {
         interaction = source;
+        activeStyle = ResolveStyle();
+        freezeController = source != null && activeStyle != null && activeStyle.freezeRadius > 0f
+            ? source.GetComponent<PlayerFreezeController>()
+            : null;
         gameplayCamera = source != null ? Camera.main : null;
         playerSprites = source != null ? source.GetComponentsInChildren<SpriteRenderer>(true) : System.Array.Empty<SpriteRenderer>();
         displayedAvailability = ChunkInteractionAvailability.Unavailable;
-        if (display != null) display.gameObject.SetActive(false);
+        if (display == null) return;
+
+        IconSet icons = activeStyle?.icons ?? defaultIcons;
+        frame.sprite = icons.frame;
+        countFrame.sprite = icons.countFrame;
+        directionArrow.sprite = icons.directionArrow;
+        transferArrow.sprite = icons.transferArrow;
+        wall.sprite = icons.wall;
+        SetFreezeFillLayout();
+        freezeFill.fillAmount = 0f;
+        display.gameObject.SetActive(false);
+    }
+
+    private SeasonalStyle ResolveStyle()
+    {
+        if (interaction == null) return null;
+
+        string sceneName = interaction.gameObject.scene.name;
+        foreach (SeasonalStyle style in seasonalStyles)
+        {
+            if (!string.IsNullOrEmpty(style.scenePrefix) && style.icons != null && style.icons.IsComplete
+                && sceneName.StartsWith(style.scenePrefix, StringComparison.Ordinal))
+                return style;
+        }
+        return null;
+    }
+
+    private void SetFreezeFillLayout()
+    {
+        freezeFill.sprite = activeStyle?.freezeFillSprite;
+        RectTransform rect = freezeFill.rectTransform;
+        rect.anchoredPosition = (activeStyle?.freezeCenter ?? Vector2.zero) * frameSize;
+        rect.sizeDelta = Vector2.one * (2f * frameSize * (activeStyle?.freezeRadius ?? 0f));
     }
 
     private void OnDisable()
@@ -86,13 +159,13 @@ public class ChunkInteractionHud : MonoBehaviour
 
     private void LateUpdate()
     {
+        bool showFreeze = UpdateFreezeFill();
         if (interaction != null && interaction.CurrentState is
             (PlayerChunkInteractionState.Placing or PlayerChunkInteractionState.Removing))
         {
             bool showSnapshot = displayedAvailability != ChunkInteractionAvailability.Unavailable &&
                 GameFlowController.Instance?.State == GameFlowState.Playing;
-            if (showSnapshot) UpdateDisplayPosition();
-            if (display.gameObject.activeSelf != showSnapshot) display.gameObject.SetActive(showSnapshot);
+            SetDisplayVisibility(showSnapshot, showFreeze);
             return;
         }
 
@@ -102,7 +175,7 @@ public class ChunkInteractionHud : MonoBehaviour
             availability == ChunkInteractionAvailability.CanRotateCurrentChunk)
         {
             displayedAvailability = ChunkInteractionAvailability.Unavailable;
-            if (display.gameObject.activeSelf) display.gameObject.SetActive(false);
+            SetDisplayVisibility(false, showFreeze);
             return;
         }
 
@@ -119,8 +192,29 @@ public class ChunkInteractionHud : MonoBehaviour
             countLabel.text = displayedCount.ToString();
         }
 
-        UpdateDisplayPosition();
-        if (!display.gameObject.activeSelf) display.gameObject.SetActive(true);
+        SetDisplayVisibility(true, showFreeze);
+    }
+
+    private bool UpdateFreezeFill()
+    {
+        float progress = 0f;
+        if (interaction != null && activeStyle != null && activeStyle.freezeRadius > 0f
+            && GameFlowController.Instance?.State == GameFlowState.Playing)
+        {
+            progress = interaction.IsPlayerFrozen ? 1f :
+                Mathf.Min(freezeController != null ? freezeController.FreezeProgress : 0f, PreFreezeFillLimit);
+        }
+        freezeFill.fillAmount = progress;
+        return progress > 0f;
+    }
+
+    private void SetDisplayVisibility(bool showActions, bool showFreeze)
+    {
+        if (actionIcons.gameObject.activeSelf != showActions) actionIcons.gameObject.SetActive(showActions);
+
+        bool visible = showActions || showFreeze;
+        if (visible) UpdateDisplayPosition();
+        if (display.gameObject.activeSelf != visible) display.gameObject.SetActive(visible);
     }
 
     private void UpdateDisplayPosition()

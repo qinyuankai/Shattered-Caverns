@@ -2,8 +2,12 @@ using UnityEngine;
 
 public sealed class AutumnLever : MonoBehaviour
 {
+    private const float HalfCellSize = 0.5f;
+
     [SerializeField] private AutumnDoor door;
-    [SerializeField] private Transform handle;
+    [SerializeField] private SpriteRenderer leverRenderer;
+    [SerializeField] private Sprite releasedSprite;
+    [SerializeField] private Sprite pulledSprite;
     [SerializeField] private bool isPulled;
 
     private ChunkController chunk;
@@ -20,7 +24,7 @@ public sealed class AutumnLever : MonoBehaviour
     private void Start()
     {
         if (isPulled && (!hasDoor || !door.TrySetOpen(true))) isPulled = false;
-        UpdateHandle();
+        UpdateVisual();
     }
 
     internal bool CanToggle(LevelManager levelManager)
@@ -29,17 +33,27 @@ public sealed class AutumnLever : MonoBehaviour
             (chunk == null || (levelManager != null && levelManager.IsChunkPlaced(chunk)));
     }
 
+    internal bool IntersectsInteractionCircle(Vector2 center, float radiusSquared)
+    {
+        Vector2 localCenter = transform.InverseTransformPoint(center);
+        Vector2 closestLocal = new Vector2(
+            Mathf.Clamp(localCenter.x, -HalfCellSize, HalfCellSize),
+            Mathf.Clamp(localCenter.y, -HalfCellSize, HalfCellSize));
+        Vector2 closest = transform.TransformPoint(closestLocal);
+        return (closest - center).sqrMagnitude <= radiusSquared;
+    }
+
     internal void Toggle()
     {
         bool nextState = !isPulled;
         if (!door.TrySetOpen(nextState)) return;
 
         isPulled = nextState;
-        UpdateHandle();
+        UpdateVisual();
     }
 
-    private void UpdateHandle()
+    private void UpdateVisual()
     {
-        handle.localRotation = Quaternion.Euler(0f, 0f, isPulled ? -45f : 45f);
+        leverRenderer.sprite = isPulled ? pulledSprite : releasedSprite;
     }
 }

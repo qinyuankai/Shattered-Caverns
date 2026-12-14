@@ -35,12 +35,10 @@ public class LevelFlowTrigger : MonoBehaviour
             case LevelFlowTriggerAction.CompleteLevel:
                 flow.CompleteLevel();
                 break;
-            case LevelFlowTriggerAction.FailLevel:
-                flow.FailLevel();
-                break;
             case LevelFlowTriggerAction.RespawnPlayer:
                 flow.RespawnPlayer();
                 break;
+            case LevelFlowTriggerAction.FailLevel:
             case LevelFlowTriggerAction.RestartLevel:
                 flow.RestartLevel();
                 break;

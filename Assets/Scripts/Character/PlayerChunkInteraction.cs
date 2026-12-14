@@ -242,18 +242,16 @@ public class PlayerChunkInteraction : MonoBehaviour
             case ChunkInteractionAvailability.CanRemove:
                 selectedChunk = candidate.TargetChunk;
                 selectedChunk.SetBackgroundTint(Color.red, interactionTintStrength);
-                FocusCameraForInteraction(candidate.SourceChunk.WorldCenter, candidate.TargetCenter);
+                FocusCameraForInteraction(candidate.SourceChunk, selectedChunk);
                 SetInteractionState(PlayerChunkInteractionState.Removing);
                 return;
             case ChunkInteractionAvailability.CanPlace:
-                Vector2 sourceCenter = candidate.SourceChunk.WorldCenter;
                 selectedAvailableChunkIndex = 0;
                 placementRotation = 0f;
                 placementMirrored = playerMovement.IsHorizontalInputInverted;
                 placementSourceChunk = candidate.SourceChunk;
                 placementTargetCenter = candidate.TargetCenter;
                 SelectAvailableChunk(selectedAvailableChunkIndex);
-                FocusCameraForInteraction(sourceCenter, candidate.TargetCenter);
                 SetInteractionState(PlayerChunkInteractionState.Placing);
                 return;
         }
@@ -274,6 +272,7 @@ public class PlayerChunkInteraction : MonoBehaviour
         }
 
         selectedChunk.SetBackgroundTint(Color.green, interactionTintStrength);
+        FocusCameraForInteraction(currentChunk, null);
         SetInteractionState(PlayerChunkInteractionState.Rotating);
     }
 
@@ -293,6 +292,7 @@ public class PlayerChunkInteraction : MonoBehaviour
         chunkTransform.localScale = scale;
         chunkTransform.position += (Vector3)(previousChunkCenter - selectedChunk.WorldCenter);
         playerMovement.transform.position = chunkTransform.TransformPoint(rotationPlayerLocalPosition);
+        interactionCamera?.FocusForInteraction(selectedChunk, null);
         levelManager.NotifyChunkLayoutChanged();
     }
 
@@ -338,6 +338,7 @@ public class PlayerChunkInteraction : MonoBehaviour
         selectedTransform.position += (Vector3)centerOffset;
         selectedTransform.gameObject.SetActive(true);
         selectedChunk.SetBackgroundTint(Color.green, interactionTintStrength);
+        FocusCameraForInteraction(placementSourceChunk, selectedChunk);
         levelManager.NotifyChunkLayoutChanged();
     }
 
@@ -433,7 +434,7 @@ public class PlayerChunkInteraction : MonoBehaviour
 
         if (interactionCamera != null)
         {
-            interactionCamera.RestoreFollowView();
+            interactionCamera.EndInteractionFocus();
             interactionCamera = null;
         }
 
@@ -448,17 +449,19 @@ public class PlayerChunkInteraction : MonoBehaviour
         InteractionStateChanged?.Invoke();
     }
 
-    private void FocusCameraForInteraction(Vector2 sourceCenter, Vector2 targetCenter)
+    private void FocusCameraForInteraction(ChunkController source, ChunkController target)
     {
-        Camera mainCamera = Camera.main;
-
-        if (mainCamera == null || !mainCamera.TryGetComponent(out interactionCamera))
+        if (interactionCamera == null)
         {
-            Debug.LogError("MainCamera with CameraController is not found.", this);
-            return;
+            Camera mainCamera = Camera.main;
+            if (mainCamera == null || !mainCamera.TryGetComponent(out interactionCamera))
+            {
+                Debug.LogError("MainCamera with CameraController is not found.", this);
+                return;
+            }
         }
 
-        interactionCamera.FocusForInteraction((sourceCenter + targetCenter) * 0.5f);
+        interactionCamera.FocusForInteraction(source, target);
     }
 
     private void SaveSelectedChunkTransform()

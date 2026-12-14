@@ -15,12 +15,24 @@ public sealed class AutumnDoor : MonoBehaviour
 
     [SerializeField] private Vector2Int sizeInCells = Vector2Int.one;
     [SerializeField] private MoveDirection openDirection;
+    [SerializeField, Min(0.01f)] private float moveSpeed = 5f;
     [SerializeField] private BoxCollider2D doorCollider;
-    [SerializeField] private Transform visualRoot;
+    [SerializeField] private SpriteRenderer doorRenderer;
 
     private AutumnLever lever;
+    private Vector3 moveTarget;
+    private bool isMoving;
 
-    private Vector2Int FootprintSize => new Vector2Int(Mathf.Max(1, sizeInCells.x), Mathf.Max(1, sizeInCells.y));
+    internal Vector2Int FootprintSize => new Vector2Int(Mathf.Max(1, sizeInCells.x), Mathf.Max(1, sizeInCells.y));
+
+    private Vector3 WorldMoveTarget
+    {
+        get
+        {
+            Transform parent = transform.parent;
+            return parent == null ? moveTarget : parent.TransformPoint(moveTarget);
+        }
+    }
 
     private void Awake()
     {
@@ -28,8 +40,8 @@ public sealed class AutumnDoor : MonoBehaviour
         Vector2 center = (size - Vector2.one) * 0.5f;
         doorCollider.size = size;
         doorCollider.offset = center;
-        visualRoot.localPosition = center;
-        visualRoot.localScale = new Vector3(size.x, size.y, 1f);
+        doorRenderer.transform.localPosition = center;
+        doorRenderer.size = size;
     }
 
     internal bool TryBind(AutumnLever source)
@@ -42,6 +54,8 @@ public sealed class AutumnDoor : MonoBehaviour
 
     internal bool TrySetOpen(bool isOpen)
     {
+        if (isMoving) return false;
+
         Vector2 direction = GetOpenDirection();
         if (direction == Vector2.zero) return false;
         if (!isOpen) direction = -direction;
@@ -60,9 +74,29 @@ public sealed class AutumnDoor : MonoBehaviour
             candidate = start + step * distance;
         }
 
-        transform.position = candidate;
-        Physics2D.SyncTransforms();
+        Transform parent = transform.parent;
+        moveTarget = parent == null ? candidate : parent.InverseTransformPoint(candidate);
+        isMoving = true;
         return true;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!isMoving) return;
+
+        Vector3 target = WorldMoveTarget;
+        float step = Mathf.Max(0.01f, moveSpeed) * Time.fixedDeltaTime;
+        Vector3 nextPosition = Vector3.MoveTowards(transform.position, target, step);
+        if (nextPosition == target)
+        {
+            transform.localPosition = moveTarget;
+            isMoving = false;
+        }
+        else
+        {
+            transform.position = nextPosition;
+        }
+        Physics2D.SyncTransforms();
     }
 
     private HashSet<Vector2Int> CollectBlockedCells()
@@ -91,6 +125,8 @@ public sealed class AutumnDoor : MonoBehaviour
             if (door != this && door.gameObject.scene == scene)
             {
                 blockedCells.UnionWith(door.GetFootprintCells(door.transform.position));
+                if (door.isMoving)
+                    blockedCells.UnionWith(door.GetFootprintCells(door.WorldMoveTarget));
             }
         }
 

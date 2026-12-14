@@ -19,6 +19,14 @@ public sealed class ChunkCollectionPanel : MonoBehaviour
     private Button next;
     private LevelManager levelManager;
     private int page;
+    private Sprite seasonalNavigationArrow;
+
+    internal void ApplyNavigationArtwork(Sprite arrow)
+    {
+        seasonalNavigationArrow = arrow;
+        if (previous != null) previous.image.overrideSprite = seasonalNavigationArrow;
+        if (next != null) next.image.overrideSprite = seasonalNavigationArrow;
+    }
 
     internal void Open(LevelManager manager, TMP_FontAsset font)
     {
@@ -89,6 +97,7 @@ public sealed class ChunkCollectionPanel : MonoBehaviour
         rect.localScale = new Vector3(direction, 1f, 1f);
         Image image = rect.gameObject.AddComponent<Image>();
         image.sprite = navigationArrow;
+        image.overrideSprite = seasonalNavigationArrow;
         image.preserveAspect = true;
         Button button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;

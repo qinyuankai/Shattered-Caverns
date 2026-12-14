@@ -9,6 +9,8 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
     {
         public Sprite Sprite;
         public Vector2 ScarfAnchor;
+        public Vector2 AlignmentAnchor;
+        public float AirCenterY;
     }
 
     private enum Pose
@@ -17,6 +19,7 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
         Run,
         Takeoff,
         Air,
+        LandContact,
         Land,
         Freeze,
         Thaw
@@ -25,6 +28,7 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
     [SerializeField] private PlayerMovement movement;
     [SerializeField] private Rigidbody2D body;
     [SerializeField] private SpriteRenderer spriteRenderer;
+    [SerializeField] private CapsuleCollider2D bodyCollider;
     [SerializeField] private PlayerScarfRig scarf;
     [SerializeField] private BodyFrame idle;
     [SerializeField] private BodyFrame[] run;
@@ -40,20 +44,39 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
     [SerializeField, Min(0.01f)] private float apexSpeed = 0.8f;
     [SerializeField, Min(0.01f)] private float runPoseScale = 1.2f;
     [SerializeField, Min(0.01f)] private float jumpPoseScale = 1.25f;
-    [SerializeField] private Vector2 frostPoseOffset = new Vector2(0.0395f, 0.10665f);
+    [SerializeField] private Rect frostFrameBounds = new Rect(-0.63f, -0.53f, 0.97f, 0.97f);
 
     private Pose pose;
     private float poseTime;
     private bool facingLeft;
     private PlayerMovementState previousMovement;
+    private BodyFrame lastBodyFrame;
     private Vector3 initialScale;
     private Vector3 initialPosition;
+
+    internal Sprite IdleSprite => idle.Sprite;
+    internal float RunScale => runPoseScale;
+    internal float JumpScale => jumpPoseScale;
+    internal float LandingDuration => land.Length * landFrameSeconds;
+
+    internal Sprite GetRunSprite(float elapsed) => GetRunFrame(elapsed).Sprite;
+
+    internal Sprite GetJumpSprite(float elapsed, float verticalVelocity)
+    {
+        if (verticalVelocity > 0f && elapsed < takeoff.Length * takeoffFrameSeconds)
+            return takeoff[FrameIndex(takeoff.Length, takeoffFrameSeconds, elapsed)].Sprite;
+
+        return GetAirFrame(verticalVelocity).Sprite;
+    }
+
+    internal Sprite GetLandingSprite(float elapsed) => land[FrameIndex(land.Length, landFrameSeconds, elapsed)].Sprite;
 
     private void Awake()
     {
         initialScale = spriteRenderer.transform.localScale;
         initialPosition = spriteRenderer.transform.localPosition;
         previousMovement = movement.CurrentState;
+        ApplyBodyFrame(idle);
         scarf.SetVisible(false);
     }
 
@@ -84,25 +107,61 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
         previousMovement = currentMovement;
 
         bool useFrostSprite = pose == Pose.Freeze || pose == Pose.Thaw;
-        bool scaleJumpSprite = pose == Pose.Takeoff || pose == Pose.Air || pose == Pose.Land || useFrostSprite;
-        float visualScale = pose == Pose.Run ? runPoseScale : (scaleJumpSprite ? jumpPoseScale : 1f);
         spriteRenderer.flipX = facingLeft;
-        spriteRenderer.transform.localScale = new Vector3(
-            initialScale.x * visualScale, initialScale.y * visualScale, initialScale.z);
-        Vector2 frostOffset = new Vector2(facingLeft ? -frostPoseOffset.x : frostPoseOffset.x, frostPoseOffset.y);
-        spriteRenderer.transform.localPosition = initialPosition + (useFrostSprite ? (Vector3)frostOffset : Vector3.zero);
-
         scarf.SetVisible(!useFrostSprite);
         if (useFrostSprite)
         {
-            Sprite[] strip = pose == Pose.Freeze ? freeze : thaw;
-            spriteRenderer.sprite = strip[FrameIndex(strip.Length, frostFrameSeconds)];
+            ApplyFrostFrame();
             return;
         }
 
+        bool scaleJumpSprite = pose is Pose.Takeoff or Pose.Air or Pose.LandContact or Pose.Land;
+        float visualScale = pose == Pose.Run ? runPoseScale : (scaleJumpSprite ? jumpPoseScale : 1f);
+        spriteRenderer.transform.localScale = new Vector3(
+            initialScale.x * visualScale, initialScale.y * visualScale, initialScale.z);
         BodyFrame frame = GetBodyFrame(velocity.y);
-        spriteRenderer.sprite = frame.Sprite;
+        ApplyBodyFrame(frame);
+        lastBodyFrame = frame;
         scarf.Move(frame.ScarfAnchor, velocity, facingLeft, deltaTime);
+    }
+
+    private void ApplyFrostFrame()
+    {
+        Transform visual = spriteRenderer.transform;
+        Transform colliderTransform = bodyCollider.transform;
+        Vector3 colliderCenter = visual.parent.InverseTransformPoint(colliderTransform.TransformPoint(bodyCollider.offset));
+        Vector3 colliderHeight = visual.parent.InverseTransformVector(
+            colliderTransform.TransformVector(Vector3.up * bodyCollider.size.y));
+        float scale = Mathf.Abs(colliderHeight.y) / frostFrameBounds.height;
+        visual.localScale = new Vector3(scale, scale, initialScale.z);
+
+        Vector2 iceCenter = frostFrameBounds.center * scale;
+        colliderCenter.x -= facingLeft ? -iceCenter.x : iceCenter.x;
+        colliderCenter.y -= iceCenter.y;
+        colliderCenter.z = initialPosition.z;
+        visual.localPosition = colliderCenter;
+
+        Sprite[] strip = pose == Pose.Freeze ? freeze : thaw;
+        spriteRenderer.sprite = strip[FrameIndex(strip.Length, frostFrameSeconds, poseTime)];
+    }
+
+    private void ApplyBodyFrame(BodyFrame frame)
+    {
+        Vector2 colliderAnchor = bodyCollider.offset;
+        Vector2 frameAnchor = frame.AlignmentAnchor;
+        if (pose is Pose.Takeoff or Pose.Air)
+            frameAnchor.y = frame.AirCenterY;
+        else
+            colliderAnchor.y -= bodyCollider.size.y * 0.5f;
+
+        Transform visual = spriteRenderer.transform;
+        Vector3 anchor = visual.parent.InverseTransformPoint(bodyCollider.transform.TransformPoint(colliderAnchor));
+        Vector3 frameOffset = Vector3.Scale(frameAnchor, visual.localScale);
+        anchor.x -= facingLeft ? -frameOffset.x : frameOffset.x;
+        anchor.y -= frameOffset.y;
+        anchor.z = initialPosition.z;
+        visual.localPosition = anchor;
+        spriteRenderer.sprite = frame.Sprite;
     }
 
     private Pose ResolvePose(PlayerMovementState state)
@@ -131,10 +190,12 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
             return justStartedRising || finishingTakeoff ? Pose.Takeoff : Pose.Air;
         }
 
-        if (movement.HasGroundSupport && (IsAirborne(previousMovement)
-            || (pose == Pose.Land && poseTime < land.Length * landFrameSeconds)))
+        if (movement.HasGroundSupport)
         {
-            return Pose.Land;
+            if (IsAirborne(previousMovement))
+                return pose is Pose.Takeoff or Pose.Air ? Pose.LandContact : Pose.Land;
+            if (pose == Pose.LandContact || (pose == Pose.Land && poseTime < LandingDuration))
+                return Pose.Land;
         }
 
         return state == PlayerMovementState.Running ? Pose.Run : Pose.Idle;
@@ -145,17 +206,29 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
         switch (pose)
         {
             case Pose.Run:
-                int runFrame = (int)(Mathf.Repeat(poseTime, run.Length * runFrameSeconds) / runFrameSeconds);
-                return run[Mathf.Min(runFrame, run.Length - 1)];
+                return GetRunFrame(poseTime);
             case Pose.Takeoff:
-                return takeoff[FrameIndex(takeoff.Length, takeoffFrameSeconds)];
+                return takeoff[FrameIndex(takeoff.Length, takeoffFrameSeconds, poseTime)];
             case Pose.Air:
-                return air[verticalVelocity > apexSpeed ? 0 : verticalVelocity < -apexSpeed ? 2 : 1];
+                return GetAirFrame(verticalVelocity);
+            case Pose.LandContact:
+                return lastBodyFrame;
             case Pose.Land:
-                return land[FrameIndex(land.Length, landFrameSeconds)];
+                return land[FrameIndex(land.Length, landFrameSeconds, poseTime)];
             default:
                 return idle;
         }
+    }
+
+    private BodyFrame GetRunFrame(float elapsed)
+    {
+        float loopTime = Mathf.Repeat(elapsed, run.Length * runFrameSeconds);
+        return run[FrameIndex(run.Length, runFrameSeconds, loopTime)];
+    }
+
+    private BodyFrame GetAirFrame(float verticalVelocity)
+    {
+        return air[verticalVelocity > apexSpeed ? 0 : verticalVelocity < -apexSpeed ? 2 : 1];
     }
 
     private void UpdateFacing(float horizontalVelocity)
@@ -171,9 +244,9 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
         }
     }
 
-    private int FrameIndex(int length, float seconds)
+    private static int FrameIndex(int length, float seconds, float elapsed)
     {
-        return Mathf.Min((int)(poseTime / seconds), length - 1);
+        return Mathf.Min((int)(elapsed / seconds), length - 1);
     }
 
     private void ResetVisual()

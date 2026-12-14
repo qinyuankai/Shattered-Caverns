@@ -34,6 +34,7 @@ Assets/
 │   ├── Effects/
 │   ├── UI/
 │   ├── Backgrounds/
+│   ├── Foregrounds/
 │   └── References/
 ├── Scripts/
 │   ├── Character/
@@ -65,6 +66,7 @@ Docs/
 - `Art/Effects` 存放粒子、闪光、冲击等视觉特效资源。
 - `Art/UI` 存放界面图标、按钮、面板和其他用户界面美术资源。
 - `Art/References` 存放角色设计图、风格参考图和其他仅供开发参考的图片，不作为游戏运行资源使用。
+- 屏幕边缘的关卡装饰前景放入 `Art/Foregrounds`。
 - 全局摄像机背景图片放入 `Art/Backgrounds`；区块内部背景放入 `Art/Chunks/Backgrounds`。如果使用摄像机纯色背景，则直接配置 Camera，不创建图片资源。
 - `Tile`、`Tile Palette`、物理材质、渲染设置等 Unity 功能配置资源放入 `Settings`，不放入 `Art`。
 - 当前预制体数量较少，暂不进一步分类；数量增加后再分类。

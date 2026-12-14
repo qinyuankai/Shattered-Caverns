@@ -87,10 +87,25 @@ public static class GameFlowValidation
         ChunkInteractionHud hud = Get<ChunkInteractionHud>(ui, "chunkInteractionHud");
         if (hud == null || Get<RectTransform>(hud, "pauseButton") == null || Get<TMP_FontAsset>(hud, "countFont") == null)
             throw new Exception("Assign the chunk interaction HUD, its pause button anchor and count font");
-        foreach (string field in new[] { "frameSprite", "countFrameSprite", "directionSprite", "transferSprite", "wallSprite" })
+        var serializedHud = new SerializedObject(hud);
+        ValidateChunkInteractionIcons(serializedHud.FindProperty("defaultIcons"), "Spring");
+        SerializedProperty styles = serializedHud.FindProperty("seasonalStyles");
+        var requiredSeasons = new HashSet<string> { "Winter", "Summer", "Autumn" };
+        var configuredSeasons = new HashSet<string>();
+        for (int i = 0; i < styles.arraySize; i++)
         {
-            if (Get<Sprite>(hud, field) == null) throw new Exception($"Assign chunk interaction HUD Sprite {field}");
+            SerializedProperty style = styles.GetArrayElementAtIndex(i);
+            string season = style.FindPropertyRelative("scenePrefix").stringValue;
+            if (string.IsNullOrEmpty(season) || !configuredSeasons.Add(season))
+                throw new Exception($"Missing or duplicate chunk HUD scene prefix: {season}");
+            requiredSeasons.Remove(season);
+            ValidateChunkInteractionIcons(style.FindPropertyRelative("icons"), season);
+            if (style.FindPropertyRelative("freezeRadius").floatValue > 0f
+                && style.FindPropertyRelative("freezeFillSprite").objectReferenceValue == null)
+                throw new Exception($"Assign the freeze progress Sprite for {season}");
         }
+        if (requiredSeasons.Count != 0)
+            throw new Exception("Missing chunk HUD seasons: " + string.Join(", ", requiredSeasons));
 
         if (Get<TMP_FontAsset>(ui, "chunkCollectionFont") == null || Get<TMP_FontAsset>(ui, "levelNumberFont") == null)
             throw new Exception("Assign the chunk collection and level number fonts");
@@ -99,8 +114,9 @@ public static class GameFlowValidation
             || new HashSet<Sprite>(entrances).Count != entrances.Length)
             throw new Exception("Assign at least four distinct map entrance Sprites");
         SpriteRenderer explorer = Get<SpriteRenderer>(ui, "levelExplorer");
-        if (explorer == null || explorer.sprite == null || AssetDatabase.GetAssetPath(explorer) != "Assets/Prefab/Player.prefab")
-            throw new Exception("Assign the Player prefab's SpriteRenderer for the level select explorer");
+        if (explorer == null || explorer.GetComponent<PlayerVisualAnimation>() == null
+            || AssetDatabase.GetAssetPath(explorer) != "Assets/Prefab/Player.prefab")
+            throw new Exception("Assign the Player prefab's SpriteRenderer with PlayerVisualAnimation for the level select explorer");
         string[] fields = { "levelMapBackground", "levelTierBoard" };
         foreach (string field in fields)
         {
@@ -108,6 +124,15 @@ public static class GameFlowValidation
             string path = AssetDatabase.GetAssetPath(sprite);
             if (!path.StartsWith("Assets/Art/UI/", StringComparison.Ordinal))
                 throw new Exception("GameApplication " + field + " must reference a Sprite in Assets/Art/UI: " + path);
+        }
+    }
+
+    private static void ValidateChunkInteractionIcons(SerializedProperty icons, string label)
+    {
+        foreach (string field in new[] { "frame", "countFrame", "directionArrow", "transferArrow", "wall" })
+        {
+            if (icons.FindPropertyRelative(field).objectReferenceValue == null)
+                throw new Exception($"Assign chunk interaction HUD Sprite {field} for {label}");
         }
     }
 
@@ -201,9 +226,6 @@ public static class GameFlowValidation
                         && Mathf.Approximately(loaded.Data.musicVolume, 0.3f)
                         && Mathf.Approximately(loaded.Data.soundVolume, 0.2f), "Volume sliders persist and reload");
                     ui.StartGame();
-                    MethodInfo moveToFirstDoor = GetMethod(map, "Move");
-                    for (int frame = 0; frame < 360 && Get<int>(map, "nearby") != 0; frame++)
-                        moveToFirstDoor.Invoke(map, new object[] { 1f, 1f / 60f });
                     GetMethod(map, "TryEnter").Invoke(map, null);
                     Require(Get<int>(map, "entering") == 0, "An unlocked map door accepts entry");
                     step++; break;
@@ -211,6 +233,8 @@ public static class GameFlowValidation
                     if (flow.State == GameFlowState.MainMenu) return;
                     Require(flow.State == GameFlowState.Playing && flow.CurrentLevel == flow.Configuration.Levels[0],
                         "The first unlocked level loads from level selection");
+                    Require(new GameSaveStore(flow.Configuration).Data.lastLevelId == flow.CurrentLevel.id,
+                        "Successfully entering a level saves its ID");
                     Require(UnityEngine.Object.FindObjectsOfType<GameFlowController>().Length == 1, "Only one persistent application exists");
                     Require(UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length == 1, "Only one active event system exists");
                     Transform hud = Get<GameObject>(ui, "hudPanel").transform;
@@ -233,22 +257,21 @@ public static class GameFlowValidation
                     flow.ResumeGame();
                     Require(flow.State == GameFlowState.Playing && Time.timeScale == 1, "Resume restores gameplay");
                     TestInteractionPause(flow);
-                    TriggerFlow(LevelFlowTriggerAction.FailLevel);
-                    Require(flow.State == GameFlowState.Failed && Time.timeScale == 0
-                        && Get<GameObject>(ui, "resultPanel").activeSelf, "Failure shows result and freezes gameplay");
-                    Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
-                        == ui.transform.Find("ResultPanel/RetryButton").gameObject, "Failure focuses Retry");
-                    flow.CompleteLevel();
-                    Require(!flow.SaveStore.IsCompleted(flow.CurrentLevel.id), "Completion cannot overwrite failure");
                     UnityEngine.Object.FindObjectOfType<PlayerMovement>().transform.position = new Vector3(99, 99, 0);
-                    Click(ui, "ResultPanel/RetryButton");
+                    FallBoundary fallBoundary = UnityEngine.Object.FindObjectOfType<FallBoundary>();
+                    Require(fallBoundary != null, "The level contains a fall boundary");
+                    GetMethod(fallBoundary, "OnTriggerEnter2D").Invoke(fallBoundary, new object[] { FindPlayerCollider() });
+                    Require(flow.State == GameFlowState.Loading && Time.timeScale == 0
+                        && !Get<GameObject>(ui, "resultPanel").activeSelf, "Falling reloads the level directly");
+                    flow.CompleteLevel();
+                    Require(!flow.SaveStore.IsCompleted(flow.CurrentLevel.id), "Reloading cannot record completion");
                     step++; break;
                 case 2:
-                    Require(flow.State == GameFlowState.Playing, "Retry reloads level");
+                    Require(flow.State == GameFlowState.Playing, "Falling reloads the level");
                     Require(Vector3.Distance(UnityEngine.Object.FindObjectOfType<PlayerMovement>().transform.position, initialPosition) < 3,
                         "Reload restores player spawn instead of retaining modified transform");
                     TriggerFlow(LevelFlowTriggerAction.CompleteLevel);
-                    flow.CompleteLevel(); flow.FailLevel();
+                    flow.CompleteLevel();
                     Require(flow.State == GameFlowState.Completed && flow.SaveStore.IsCompleted(flow.CurrentLevel.id), "Completion is idempotent and saves progress");
                     bool hasNextLevel = flow.HasNextLevel();
                     Require(Get<Button>(ui, "nextLevelButton").gameObject.activeSelf == hasNextLevel,
@@ -256,9 +279,15 @@ public static class GameFlowValidation
                     GameObject focusedButton = Get<Button>(ui, hasNextLevel ? "nextLevelButton" : "retryButton").gameObject;
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
                         == focusedButton, "Completion focuses the next available action");
+                    Require(ui.transform.Find("ResultPanel/MenuButton/Label").GetComponent<TMPro.TMP_Text>().text == "选关界面",
+                        "Completion uses the level select label");
                     Click(ui, "ResultPanel/MenuButton"); step++; break;
                 case 3:
-                    Require(flow.State == GameFlowState.MainMenu, "Return to menu succeeds");
+                    Require(flow.State == GameFlowState.MainMenu && Get<GameObject>(ui, "levelSelectPanel").activeSelf,
+                        "Completion opens level selection directly");
+                    Require(!Get<GameObject>(ui, "mainMenuPanel").activeSelf,
+                        "Completion skips the main menu panel");
+                    ui.Back();
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
                         == null, "Main menu leaves keyboard focus clear");
                     Require(Get<Button>(ui, "continueButton").interactable, "Saved level enables Continue");
@@ -364,10 +393,13 @@ public static class GameFlowValidation
         Transform cavern, object map)
     {
         Transform route = cavern.Find("Window/Route");
+        Image explorerSprite = route.Find("Explorer/Sprite").GetComponent<Image>();
+        PlayerVisualAnimation animation = Get<SpriteRenderer>(ui, "levelExplorer").GetComponent<PlayerVisualAnimation>();
+        Sprite idleSprite = (Sprite)new SerializedObject(animation).FindProperty("idle.Sprite").objectReferenceValue;
         Require(cavern.parent.Find("Backdrop").GetComponent<Image>().sprite == GetSpriteField(ui, "levelMapBackground")
             && route.Find("RockTier_1").GetComponent<RawImage>().texture == GetSpriteField(ui, "levelTierBoard").texture
-            && route.Find("Explorer").GetComponent<Image>().sprite == Get<SpriteRenderer>(ui, "levelExplorer").sprite,
-            "Map uses the tier artwork and the Player prefab's sprite");
+            && explorerSprite.sprite == idleSprite,
+            "Map uses the tier artwork and the Player prefab's idle sprite");
         Require(cavern.Find("Page") == null && cavern.Find("NextPage") == null && cavern.Find("PreviousPage") == null,
             "Continuous map has no paging controls");
         Image[] doors = Get<Image[]>(map, "doors");
@@ -379,13 +411,32 @@ public static class GameFlowValidation
         MethodInfo enter = GetMethod(map, "TryEnter");
         var player = (RectTransform)route.Find("Explorer");
         Require(Get<int>(map, "floor") == 0 && Get<int>(map, "nearby") == 0
-            && Mathf.Approximately(Get<float>(map, "cameraOffset"), 0f), "Opening level selection starts at door 00");
+            && Mathf.Approximately(Get<float>(map, "cameraOffset"), 0f), "Opening level selection without a saved level starts at door 00");
+        MethodInfo reset = GetMethod(map, "ResetToDoor");
+        object[] firstDoor = { 0 };
+        MethodInfo drop = GetMethod(map, "TryDropThrough");
+        move.Invoke(map, new object[] { 1f, 0.1f });
+        Sprite firstRunFrame = explorerSprite.sprite;
+        move.Invoke(map, new object[] { 1f, 0.1f });
+        Require(firstRunFrame != idleSprite && explorerSprite.sprite != firstRunFrame, "Movement advances the run animation");
+        reset.Invoke(map, firstDoor);
+
+        for (int frame = 0; frame < 60 && player.anchoredPosition.x < doors[1].rectTransform.anchoredPosition.x; frame++)
+            move.Invoke(map, new object[] { 1f, 1f / 60f });
+        Require((bool)drop.Invoke(map, null), "The first ledge allows dropping through");
+        move.Invoke(map, new object[] { 0f, 1f / 60f });
+        Require(Get<int>(map, "floor") < 0 && !(bool)drop.Invoke(map, null), "Dropping becomes airborne");
+        for (int frame = 0; frame < 120 && Get<int>(map, "floor") < 0; frame++)
+            move.Invoke(map, new object[] { 0f, 1f / 60f });
+        Require(Get<int>(map, "floor") == 1, "The next ledge catches the explorer after dropping");
+        reset.Invoke(map, firstDoor);
+
         MethodInfo jump = GetMethod(map, "TryJump");
         float groundY = player.anchoredPosition.y;
         jump.Invoke(map, null);
         move.Invoke(map, new object[] { 0f, 1f / 60f });
-        Require(Get<int>(map, "floor") < 0 && player.anchoredPosition.y > groundY,
-            "The explorer jumps from the first ledge");
+        Require(Get<int>(map, "floor") < 0 && player.anchoredPosition.y > groundY && explorerSprite.sprite != idleSprite,
+            "The explorer jumps from the first ledge with a jump sprite");
         float airborneSpeed = Get<float>(map, "fallSpeed");
         jump.Invoke(map, null);
         Require(Mathf.Approximately(Get<float>(map, "fallSpeed"), airborneSpeed),
@@ -434,17 +485,30 @@ public static class GameFlowValidation
         {
             float y = player.anchoredPosition.y;
             for (int frame = 0; frame < 300; frame++) move.Invoke(map, new object[] { -1f, 1f / 60f });
-            Require(Get<int>(map, "floor") == lastTier && Mathf.Approximately(y, player.anchoredPosition.y),
-                "The final ledge catches and retains the explorer");
+            Require(Get<int>(map, "floor") == lastTier && Mathf.Approximately(y, player.anchoredPosition.y)
+                && !(bool)drop.Invoke(map, null), "The final ledge catches and retains the explorer");
         }
-        GetMethod(map, "ResetToStart").Invoke(map, null);
+        reset.Invoke(map, firstDoor);
         Require(Get<int>(map, "floor") == 0 && Get<int>(map, "nearby") == 0
             && Mathf.Approximately(Get<float>(map, "cameraOffset"), 0f), "Reset returns the explorer and camera to door 00");
         string original = flow.SaveStore.Data.lastLevelId;
-        flow.SaveStore.Data.lastLevelId = flow.Configuration.Levels[doors.Length - 1].id;
+        int lastDoor = doors.Length - 1;
+        string lastLevelId = flow.Configuration.Levels[lastDoor].id;
+        flow.SaveStore.Data.lastLevelId = lastLevelId;
+        ui.OpenLevelSelect();
+        Require(Get<int>(map, "nearby") == lastDoor && Get<int>(map, "floor") == lastTier
+            && player.anchoredPosition == doors[lastDoor].rectTransform.anchoredPosition,
+            "Reopening places the explorer at the saved level's entrance");
+        if (lastTier >= 4)
+            Require(Get<float>(map, "cameraOffset") > 0f, "Reopening scrolls to the saved entrance immediately");
+        reset.Invoke(map, firstDoor);
+        Require(Get<int>(map, "nearby") == 0 && flow.SaveStore.Data.lastLevelId == lastLevelId,
+            "Resetting to door 00 preserves the last visited level");
+
+        flow.SaveStore.Data.lastLevelId = "removed-level";
         ui.OpenLevelSelect();
         Require(Get<int>(map, "nearby") == 0 && Get<int>(map, "floor") == 0,
-            "Reopening starts at door 00 even when a later level was visited");
+            "Reopening with a missing saved level falls back to door 00");
         flow.SaveStore.Data.lastLevelId = original;
         ui.OpenLevelSelect();
     }
@@ -454,16 +518,18 @@ public static class GameFlowValidation
         GameObject triggerObject = new GameObject("ValidationLevelFlowTrigger", typeof(BoxCollider2D), typeof(LevelFlowTrigger));
         LevelFlowTrigger trigger = triggerObject.GetComponent<LevelFlowTrigger>();
         typeof(LevelFlowTrigger).GetField("action", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(trigger, action);
-        Collider2D player = null;
+        GetMethod(trigger, "OnTriggerEnter2D").Invoke(trigger, new object[] { FindPlayerCollider() });
+        UnityEngine.Object.Destroy(triggerObject);
+    }
+
+    private static Collider2D FindPlayerCollider()
+    {
         foreach (Collider2D candidate in UnityEngine.Object.FindObjectOfType<PlayerMovement>().GetComponentsInChildren<Collider2D>())
         {
-            if (candidate.isTrigger) continue;
-            player = candidate;
-            break;
+            if (!candidate.isTrigger) return candidate;
         }
-        if (player == null) throw new Exception("Player physical collider was not found");
-        typeof(LevelFlowTrigger).GetMethod("OnTriggerEnter2D", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(trigger, new object[] { player });
-        UnityEngine.Object.Destroy(triggerObject);
+
+        throw new Exception("Player physical collider was not found");
     }
 
     private static T Get<T>(object target, string name)

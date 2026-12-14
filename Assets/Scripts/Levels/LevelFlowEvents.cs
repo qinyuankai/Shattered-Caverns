@@ -9,7 +9,7 @@ public class LevelFlowEvents : MonoBehaviour
 
     public void FailLevel()
     {
-        GameFlowController.Instance?.FailLevel();
+        RestartLevel();
     }
 
     public void RestartLevel()

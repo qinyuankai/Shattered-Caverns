@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1992341832143734512}
   - component: {fileID: 4896883595000855663}
-  - component: {fileID: 8662765103798810759}
   - component: {fileID: 4737258709261775082}
   m_Layer: 10
   m_Name: FallBoundary
@@ -79,20 +78,6 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 96, y: 4}
   m_EdgeRadius: 0
---- !u!114 &8662765103798810759
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 382200057579902881}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2dd84ff876b6d4b0e8549ab470a56c7c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  action: 2
-  triggerOnce: 0
 --- !u!114 &4737258709261775082
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -106,4 +91,5 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   trigger: {fileID: 4896883595000855663}
+  outcome: 1
   distanceBelowChunks: 4

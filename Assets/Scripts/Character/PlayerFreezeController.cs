@@ -13,6 +13,10 @@ public sealed class PlayerFreezeController : MonoBehaviour
     private float shadowElapsedSeconds;
     private bool frozePlayer;
 
+    internal float FreezeProgress => freezeSeconds > 0f
+        ? Mathf.Clamp01(shadowElapsedSeconds / freezeSeconds)
+        : 0f;
+
     private void Awake()
     {
         levelManager = FindObjectOfType<LevelManager>();

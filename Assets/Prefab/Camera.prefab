@@ -103,8 +103,9 @@ MonoBehaviour:
   defaultBackgroundMaterial: {fileID: 2100000, guid: 9f7aaeb884a54dad804aa32ec079c888, type: 2}
   smoothTime: 0.2
   cameraZ: -10
-  interactionSize: 12
-  overviewSidePadding: 1
+  topPadding: 0.5
+  wideOverviewTopCrop: 2
+  overviewSidePadding: 0
   overviewTransitionSeconds: 1
 --- !u!81 &6999323942717623770
 AudioListener:

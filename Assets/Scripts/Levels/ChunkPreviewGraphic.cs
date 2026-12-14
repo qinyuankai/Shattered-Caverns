@@ -48,17 +48,11 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
         if (!chunk.TryGetWorldBounds(out Rect bounds)) return;
 
         var geometryBySprite = new Dictionary<Sprite, SpriteGeometry>();
-        if (chunk.TryGetPreviewBackground(out Sprite background, out Matrix4x4 backgroundMatrix))
-        {
-            SpriteGeometry geometry = GetSpriteGeometry(background, geometryBySprite);
-            Create(parent, "ChunkBackground", geometry.Texture).AppendSprite(
-                geometry, backgroundMatrix, bounds, Color.white);
-        }
 
         var entries = new List<(Renderer Renderer, Matrix4x4 LocalToWorld)>();
         foreach (Renderer renderer in chunk.GetComponentsInChildren<Renderer>(true))
         {
-            if (renderer == chunk.BackgroundRenderer || !renderer.enabled || renderer.forceRenderingOff
+            if (renderer == chunk.InteractionTintRenderer || !renderer.enabled || renderer.forceRenderingOff
                 || !IsVisibleWithinChunk(renderer.transform, chunk.transform)) continue;
 
             entries.Add((renderer, renderer.transform.localToWorldMatrix));
@@ -84,10 +78,18 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
             if (renderer is SpriteRenderer spriteRenderer && spriteRenderer.sprite != null)
             {
                 SpriteGeometry geometry = GetSpriteGeometry(spriteRenderer.sprite, geometryBySprite);
-                Matrix4x4 flip = Matrix4x4.Scale(new Vector3(
-                    spriteRenderer.flipX ? -1f : 1f, spriteRenderer.flipY ? -1f : 1f, 1f));
-                Create(parent, spriteRenderer.name, geometry.Texture).AppendSprite(
-                    geometry, localToWorld * flip, bounds, spriteRenderer.color);
+                ChunkPreviewGraphic graphic = Create(parent, spriteRenderer.name, geometry.Texture);
+                if (spriteRenderer.drawMode == SpriteDrawMode.Tiled
+                    && spriteRenderer.GetComponentInParent<AutumnDoor>(true) is AutumnDoor door)
+                {
+                    graphic.AppendDoor(door, geometry, bounds, spriteRenderer.color);
+                }
+                else
+                {
+                    Matrix4x4 flip = Matrix4x4.Scale(new Vector3(
+                        spriteRenderer.flipX ? -1f : 1f, spriteRenderer.flipY ? -1f : 1f, 1f));
+                    graphic.AppendSprite(geometry, localToWorld * flip, bounds, spriteRenderer.color);
+                }
             }
             else if (renderer is TilemapRenderer && renderer.TryGetComponent(out Tilemap tilemap))
             {
@@ -221,6 +223,20 @@ public sealed class ChunkPreviewGraphic : MaskableGraphic
         }
 
         return geometry;
+    }
+
+    private void AppendDoor(AutumnDoor door, SpriteGeometry geometry, Rect bounds, Color tint)
+    {
+        Vector2Int size = door.FootprintSize;
+        Matrix4x4 doorToWorld = door.transform.localToWorldMatrix;
+        for (int y = 0; y < size.y; y++)
+        {
+            for (int x = 0; x < size.x; x++)
+            {
+                Matrix4x4 cellToDoor = Matrix4x4.Translate(new Vector3(x, y, 0f));
+                AppendSprite(geometry, doorToWorld * cellToDoor, bounds, tint);
+            }
+        }
     }
 
     private void AppendSprite(SpriteGeometry geometry, Matrix4x4 matrix, Rect bounds, Color tint)

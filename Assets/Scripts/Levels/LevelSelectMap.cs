@@ -36,6 +36,7 @@ internal sealed class LevelSelectMap
 
     private const int DoorsPerRow = 3;
     private const float ExplorerHeight = 58f;
+    private const float ExplorerSpriteOrigin = ExplorerHeight * 0.4f;
     private const float EntryDuration = 0.28f;
     private static readonly Vector2 BottomCenter = new Vector2(0.5f, 0f);
     private readonly GameFlowController flow;
@@ -44,6 +45,8 @@ internal sealed class LevelSelectMap
     private readonly RectTransform board;
     private readonly RectTransform content;
     private readonly RectTransform player;
+    private readonly Image playerSprite;
+    private readonly PlayerVisualAnimation explorerAnimation;
     private readonly Platform[] platforms;
     private readonly float initialTop;
     private readonly float bottom;
@@ -53,6 +56,7 @@ internal sealed class LevelSelectMap
     private float cameraOffset;
     private float cameraVelocity;
     private int floor;
+    private int dropThroughFloor = -1;
     private int nearby = -1;
     private int entering = -1;
     private float entryTime;
@@ -60,12 +64,16 @@ internal sealed class LevelSelectMap
     private float feet;
     private float fallSpeed;
     private float facing = 1f;
+    private float runTime;
+    private float airTime;
+    private float landingTime;
 
     public LevelSelectMap(RectTransform panel, TMP_FontAsset font, GameFlowController flow, Layout layout,
-        Sprite backdrop, Sprite mapArt, Sprite[] entrances, Sprite explorer)
+        Sprite backdrop, Sprite mapArt, Sprite[] entrances, PlayerVisualAnimation explorerAnimation)
     {
         this.flow = flow;
         this.layout = layout;
+        this.explorerAnimation = explorerAnimation;
         viewport = panel;
 
         Image background = Picture(panel, "Backdrop", backdrop, Vector2.zero);
@@ -139,10 +147,15 @@ internal sealed class LevelSelectMap
             completionMarks[i] = mark;
         }
 
-        player = Picture(content, "Explorer", explorer,
-            new Vector2(ExplorerHeight * explorer.rect.width / explorer.rect.height, ExplorerHeight)).rectTransform;
+        Sprite idle = explorerAnimation.IdleSprite;
+        player = Rect(content, "Explorer",
+            new Vector2(ExplorerHeight * idle.rect.width / idle.rect.height, ExplorerHeight));
         player.anchorMin = player.anchorMax = Vector2.zero;
         player.pivot = BottomCenter;
+        playerSprite = Picture(player, "Sprite", null, Vector2.zero);
+        playerSprite.rectTransform.anchorMin = playerSprite.rectTransform.anchorMax = BottomCenter;
+        playerSprite.rectTransform.anchoredPosition = Vector2.up * ExplorerSpriteOrigin;
+        SetExplorerSprite(idle, 1f);
     }
 
     private int RoutePlatform(int row)
@@ -187,10 +200,28 @@ internal sealed class LevelSelectMap
     public void Open()
     {
         nearby = entering = -1;
-        for (int i = 0; i < doors.Length; i++)
-            StyleDoor(i, false);
+        RefreshDoors();
         FitBoard();
-        ResetToStart();
+        ResetToDoor(FindLastVisitedDoor());
+    }
+
+    private int FindLastVisitedDoor()
+    {
+        string lastLevelId = flow.SaveStore.Data.lastLevelId;
+        if (string.IsNullOrEmpty(lastLevelId)) return 0;
+
+        for (int i = 0; i < doors.Length; i++)
+        {
+            if (flow.Configuration.Levels[i].id == lastLevelId)
+                return i;
+        }
+        return 0;
+    }
+
+    public void RefreshDoors()
+    {
+        for (int i = 0; i < doors.Length; i++)
+            StyleDoor(i, i == nearby);
     }
 
     private void FitBoard()
@@ -215,13 +246,16 @@ internal sealed class LevelSelectMap
         content.anchoredPosition = new Vector2(-3f, cameraOffset - start);
     }
 
-    private void ResetToStart()
+    private void ResetToDoor(int doorIndex)
     {
-        x = doors.Length == 0 ? platforms[0].left + 47f : doors[0].rectTransform.anchoredPosition.x;
-        feet = platforms[0].surface;
-        floor = 0;
+        floor = doorIndex / DoorsPerRow;
+        x = doors.Length == 0 ? platforms[0].left + 47f : doors[doorIndex].rectTransform.anchoredPosition.x;
+        feet = platforms[floor].surface;
+        dropThroughFloor = -1;
         fallSpeed = 0f;
         facing = 1f;
+        runTime = airTime = 0f;
+        landingTime = explorerAnimation.LandingDuration;
         Move(0f, 0f);
     }
 
@@ -235,8 +269,9 @@ internal sealed class LevelSelectMap
             return;
         }
 
-        if (Input.GetKeyDown(KeyCode.R)) ResetToStart();
-        if (Input.GetButtonDown("Jump")) TryJump();
+        if (Input.GetKeyDown(KeyCode.R)) ResetToDoor(0);
+        bool dropping = Input.GetKeyDown(KeyCode.S) && TryDropThrough();
+        if (!dropping && Input.GetButtonDown("Jump")) TryJump();
         bool left = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
         bool right = Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
         Move((right ? 1 : 0) - (left ? 1 : 0), Mathf.Min(dt, 0.1f));
@@ -249,8 +284,18 @@ internal sealed class LevelSelectMap
             fallSpeed = -layout.jumpSpeed;
     }
 
+    private bool TryDropThrough()
+    {
+        if (floor < 0 || floor == platforms.Length - 1) return false;
+
+        dropThroughFloor = floor;
+        return true;
+    }
+
     private void Move(float direction, float dt)
     {
+        int previousFloor = floor;
+        float previousX = x;
         if (direction != 0f) facing = Mathf.Sign(direction);
         float margin = player.sizeDelta.x * 0.5f + 6f;
         x = Mathf.Clamp(x + direction * layout.walkSpeed * dt, margin, board.sizeDelta.x - margin);
@@ -259,6 +304,7 @@ internal sealed class LevelSelectMap
         floor = -1;
         for (int row = 0; row < platforms.Length; row++)
         {
+            if (row == dropThroughFloor) continue;
             Platform ledge = platforms[row];
             if (feet < ledge.surface || nextFeet > ledge.surface || x < ledge.left || x > ledge.right) continue;
             nextFeet = ledge.surface;
@@ -267,8 +313,12 @@ internal sealed class LevelSelectMap
             break;
         }
         feet = nextFeet;
+        if (dropThroughFloor >= 0 && feet < platforms[dropThroughFloor].surface)
+            dropThroughFloor = -1;
+
         player.anchoredPosition = new Vector2(x, feet);
         player.localScale = new Vector3(facing, 1f, 1f);
+        UpdateExplorerAnimation(previousFloor, !Mathf.Approximately(x, previousX), dt);
 
         Follow(dt);
         int closest = -1;
@@ -286,6 +336,48 @@ internal sealed class LevelSelectMap
         if (nearby >= 0) StyleDoor(nearby, false);
         nearby = closest;
         if (nearby >= 0) StyleDoor(nearby, true);
+    }
+
+    private void UpdateExplorerAnimation(int previousFloor, bool moving, float dt)
+    {
+        if (floor < 0)
+        {
+            SetExplorerSprite(explorerAnimation.GetJumpSprite(airTime, -fallSpeed / ExplorerHeight),
+                explorerAnimation.JumpScale);
+            airTime += dt;
+            runTime = 0f;
+            return;
+        }
+
+        airTime = 0f;
+        if (previousFloor < 0) landingTime = 0f;
+        if (landingTime < explorerAnimation.LandingDuration)
+        {
+            SetExplorerSprite(explorerAnimation.GetLandingSprite(landingTime), explorerAnimation.JumpScale);
+            landingTime += dt;
+            return;
+        }
+
+        if (moving)
+        {
+            SetExplorerSprite(explorerAnimation.GetRunSprite(runTime), explorerAnimation.RunScale);
+            runTime += dt;
+            return;
+        }
+
+        runTime = 0f;
+        SetExplorerSprite(explorerAnimation.IdleSprite, 1f);
+    }
+
+    private void SetExplorerSprite(Sprite sprite, float scale)
+    {
+        if (playerSprite.sprite == sprite) return;
+
+        playerSprite.sprite = sprite;
+        RectTransform rect = playerSprite.rectTransform;
+        Vector2 size = sprite.rect.size;
+        rect.pivot = new Vector2(sprite.pivot.x / size.x, sprite.pivot.y / size.y);
+        rect.sizeDelta = size * (ExplorerHeight * scale / size.y);
     }
 
     private void StyleDoor(int index, bool focus)

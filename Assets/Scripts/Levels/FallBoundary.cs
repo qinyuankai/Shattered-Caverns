@@ -3,7 +3,16 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider2D))]
 public sealed class FallBoundary : MonoBehaviour
 {
+    private enum FallOutcome
+    {
+        [InspectorName("掉空复位")]
+        RespawnPlayer,
+        [InspectorName("掉空重开")]
+        RestartLevel
+    }
+
     [SerializeField] private BoxCollider2D trigger;
+    [SerializeField] private FallOutcome outcome = FallOutcome.RestartLevel;
     [SerializeField, Min(0f)] private float distanceBelowChunks = 4f;
 
     private LevelManager levelManager;
@@ -29,6 +38,22 @@ public sealed class FallBoundary : MonoBehaviour
             levelManager.PlacedChunkLayoutChanged -= RefreshHeight;
 
         levelManager = null;
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!isActiveAndEnabled || other.isTrigger) return;
+
+        Rigidbody2D body = other.attachedRigidbody;
+        if (body == null || !body.TryGetComponent<PlayerMovement>(out _)) return;
+
+        GameFlowController flow = GameFlowController.Instance;
+        if (flow == null || flow.State != GameFlowState.Playing) return;
+
+        if (outcome == FallOutcome.RestartLevel)
+            flow.RestartLevel();
+        else
+            flow.RespawnPlayer();
     }
 
     private void RefreshHeight()

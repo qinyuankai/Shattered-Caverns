@@ -12,11 +12,10 @@ public class ChunkController : MonoBehaviour
 
     public int ChunkId => chunkId;
     public ChunkWeather Weather => weather;
-    internal SpriteRenderer BackgroundRenderer => backgroundRenderer;
+    internal SpriteRenderer InteractionTintRenderer => backgroundRenderer;
     internal Tilemap SolidTilemap => solidTilemap;
 
     private Color originalBackgroundColor;
-    private MaterialPropertyBlock wallProperties;
 
     internal void AssignChunkId(int id)
     {
@@ -36,26 +35,8 @@ public class ChunkController : MonoBehaviour
         }
         else
         {
-            var configuration = GameFlowController.Instance?.Configuration;
-            var level = LevelManager.FindSceneVisuals(gameObject.scene.path);
-            Sprite wall = level?.chunkBackground;
-            if (wall != null)
-            {
-                backgroundRenderer.sprite = wall;
-                backgroundRenderer.color = Color.white;
-                backgroundRenderer.sortingOrder--;
-                if (configuration?.ChunkWallMaterial != null)
-                {
-                    backgroundRenderer.sharedMaterial = configuration.ChunkWallMaterial;
-                    wallProperties = new MaterialPropertyBlock();
-                    wallProperties.SetTexture("_MainTex", wall.texture);
-                    wallProperties.SetColor("_WallTone", level.wallTone);
-                    wallProperties.SetFloat("_WallDetail", level.wallDetail);
-                    wallProperties.SetFloat("_EdgeWidth", level.wallEdgeWidth);
-                }
-            }
-
             originalBackgroundColor = backgroundRenderer.color;
+            backgroundRenderer.enabled = false;
         }
     }
 
@@ -70,73 +51,6 @@ public class ChunkController : MonoBehaviour
         {
             solidTilemapCollider.ProcessTilemapChanges();
         }
-    }
-
-    internal void RefreshWallEdges(LevelManager manager)
-    {
-        if (wallProperties == null) return;
-
-        AlignBackground();
-        Vector2 center = WorldCenter;
-        Vector2 size = backgroundRenderer.sprite.bounds.size;
-        Vector2 right = backgroundRenderer.transform.TransformVector(Vector2.right * (backgroundRenderer.flipX ? -size.x : size.x));
-        Vector2 up = backgroundRenderer.transform.TransformVector(Vector2.up * (backgroundRenderer.flipY ? -size.y : size.y));
-        var outerEdges = new Vector4(
-            manager.HasVisibleChunkAt(center - right) ? 0f : 1f,
-            manager.HasVisibleChunkAt(center + right) ? 0f : 1f,
-            manager.HasVisibleChunkAt(center - up) ? 0f : 1f,
-            manager.HasVisibleChunkAt(center + up) ? 0f : 1f);
-        wallProperties.SetVector("_OuterEdges", outerEdges);
-        backgroundRenderer.SetPropertyBlock(wallProperties);
-    }
-
-    private void LateUpdate()
-    {
-        AlignBackground();
-    }
-
-    private void AlignBackground()
-    {
-        if (backgroundRenderer == null)
-        {
-            return;
-        }
-
-        Transform background = backgroundRenderer.transform;
-        background.localRotation = GetBackgroundLocalRotation(background.parent);
-    }
-
-    internal bool TryGetPreviewBackground(out Sprite sprite, out Matrix4x4 localToWorld)
-    {
-        sprite = null;
-        localToWorld = default;
-        if (backgroundRenderer == null || !backgroundRenderer.enabled || backgroundRenderer.forceRenderingOff
-            || !backgroundRenderer.gameObject.activeSelf)
-        {
-            return false;
-        }
-
-        sprite = LevelManager.FindSceneVisuals(gameObject.scene.path)?.chunkBackground;
-        if (sprite == null)
-        {
-            return false;
-        }
-
-        Transform background = backgroundRenderer.transform;
-        Transform parent = background.parent;
-        Vector3 scale = background.localScale;
-        scale.x *= backgroundRenderer.flipX ? -1f : 1f;
-        scale.y *= backgroundRenderer.flipY ? -1f : 1f;
-        localToWorld = parent.localToWorldMatrix
-            * Matrix4x4.TRS(background.localPosition, GetBackgroundLocalRotation(parent), scale);
-        return true;
-    }
-
-    private static Quaternion GetBackgroundLocalRotation(Transform parent)
-    {
-        Vector2 localUp = parent.InverseTransformVector(Vector3.up);
-        float localAngle = Vector2.SignedAngle(Vector2.up, localUp);
-        return Quaternion.AngleAxis(localAngle, Vector3.forward);
     }
 
     public Vector2 WorldCenter
@@ -189,6 +103,7 @@ public class ChunkController : MonoBehaviour
         if (backgroundRenderer != null)
         {
             backgroundRenderer.color = Color.Lerp(originalBackgroundColor, originalBackgroundColor * tint, strength);
+            backgroundRenderer.enabled = true;
         }
     }
 
@@ -197,6 +112,7 @@ public class ChunkController : MonoBehaviour
         if (backgroundRenderer != null)
         {
             backgroundRenderer.color = originalBackgroundColor;
+            backgroundRenderer.enabled = false;
         }
     }
 

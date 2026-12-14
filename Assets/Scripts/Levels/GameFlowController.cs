@@ -9,7 +9,6 @@ public enum GameFlowState
     Playing,
     Paused,
     Completed,
-    Failed,
     Loading,
     BrowsingChunks
 }
@@ -103,7 +102,7 @@ public class GameFlowController : MonoBehaviour
         {
             playerSpawnPosition = playerMovement.transform.position;
             SetState(GameFlowState.Playing);
-            gameInterface.ShowScene(true, chunkInteraction);
+            gameInterface.ShowScene(true, chunkInteraction, scene.name);
             return;
         }
 #endif
@@ -123,7 +122,7 @@ public class GameFlowController : MonoBehaviour
             configuration.MusicFadeDuration);
         GameFlowState sceneState = CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing;
         SetState(State == GameFlowState.Loading ? GameFlowState.Loading : sceneState);
-        gameInterface.ShowScene(CurrentLevel != null, chunkInteraction);
+        gameInterface.ShowScene(CurrentLevel != null, chunkInteraction, scene.name);
     }
 
     public void StartGame()
@@ -146,6 +145,11 @@ public class GameFlowController : MonoBehaviour
     public void ReturnToMainMenu()
     {
         BeginLoad(configuration.MainMenuScenePath);
+    }
+
+    internal void ReturnToLevelSelect()
+    {
+        BeginLoad(configuration.MainMenuScenePath, openLevelSelect: true);
     }
 
     public void RestartLevel()
@@ -220,20 +224,9 @@ public class GameFlowController : MonoBehaviour
                 SaveStore.Unlock(configuration.Levels[i + 1].id);
         }
         SaveStore.Save();
-        FinishLevel(GameFlowState.Completed, configuration.CompleteSound);
-    }
-
-    public void FailLevel()
-    {
-        if (State != GameFlowState.Playing || CurrentLevel == null) return;
-        FinishLevel(GameFlowState.Failed, configuration.FailureSound);
-    }
-
-    private void FinishLevel(GameFlowState state, AudioClip sound)
-    {
-        SetState(state);
+        SetState(GameFlowState.Completed);
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
-        audioPlayer.PlaySound(sound);
+        audioPlayer.PlaySound(configuration.CompleteSound);
     }
 
     public void QuitGame()
@@ -246,7 +239,7 @@ public class GameFlowController : MonoBehaviour
 #endif
     }
 
-    private void BeginLoad(string scenePath)
+    private void BeginLoad(string scenePath, bool openLevelSelect = false)
     {
         if (State == GameFlowState.Loading) return;
         if (!Application.CanStreamedLevelBeLoaded(scenePath))
@@ -257,16 +250,17 @@ public class GameFlowController : MonoBehaviour
         SetState(GameFlowState.Loading);
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
         SaveStore.Save();
-        StartCoroutine(LoadScene(scenePath));
+        StartCoroutine(LoadScene(scenePath, openLevelSelect));
     }
 
-    private IEnumerator LoadScene(string scenePath)
+    private IEnumerator LoadScene(string scenePath, bool openLevelSelect)
     {
         yield return gameInterface.FadeTo(1f, configuration.TransitionDuration);
         AsyncOperation operation = SceneManager.LoadSceneAsync(scenePath);
         while (!operation.isDone) yield return null;
         yield return gameInterface.FadeTo(0f, configuration.TransitionDuration);
         SetState(CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing);
+        if (openLevelSelect && State == GameFlowState.MainMenu) gameInterface.ShowLevelSelect();
     }
 
     private void SetState(GameFlowState state)

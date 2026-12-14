@@ -14,23 +14,40 @@ public class GameInterfaceController : MonoBehaviour
         (KeyCode[])System.Enum.GetValues(typeof(KeyCode)),
         key => key >= KeyCode.Mouse0 && key <= KeyCode.Mouse6);
 
+    [System.Serializable]
+    private sealed class SeasonalSkin
+    {
+        public string scenePrefix;
+        public Sprite pauseCard;
+        public Sprite stoneButton;
+        public Sprite navigationArrow;
+        public Color overlayTint;
+    }
+
     [SerializeField] private GameObject mainMenuPanel;
     [SerializeField] private Button quitButton;
     [SerializeField] private GameObject quitConfirmation;
     [SerializeField] private GameObject levelSelectPanel;
+    [SerializeField] private Sprite levelSelectUnlockIcon;
     [SerializeField] private GameObject settingsPanel;
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private ChunkCollectionPanel chunkCollectionPanel;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private GameObject hudPanel;
     [SerializeField] private ChunkInteractionHud chunkInteractionHud;
+    [SerializeField] private SeasonalCeiling seasonalCeiling;
+    [SerializeField] private SeasonalSkin[] seasonalSkins = System.Array.Empty<SeasonalSkin>();
+    [SerializeField] private Image pauseCardArtwork;
+    [SerializeField] private Image[] pauseButtonArtwork = System.Array.Empty<Image>();
+    [SerializeField] private Image pauseOverlay;
+    [SerializeField] private Image chunkCollectionOverlay;
     [SerializeField] private Button continueButton;
     [SerializeField] private TMP_Text continueLabel;
     [SerializeField] private Button nextLevelButton;
     [SerializeField] private Button retryButton;
-    [SerializeField] private Image resultAccent;
-    [SerializeField] private TMP_Text resultTitle;
-    [SerializeField] private TMP_Text resultDescription;
+    [SerializeField] private Image resultCardArtwork;
+    [SerializeField] private Image resultOverlay;
+    [SerializeField] private Image[] resultButtonArtwork = System.Array.Empty<Image>();
     [SerializeField] private TMP_FontAsset chunkCollectionFont;
     [SerializeField] private TMP_FontAsset levelNumberFont;
     [SerializeField] private Sprite levelMapBackground;
@@ -55,10 +72,16 @@ public class GameInterfaceController : MonoBehaviour
     private Coroutine panelRevealRoutine;
     private float messageUntil;
     private int mainMenuOpenedFrame = -1;
+    private Color defaultPauseOverlay;
+    private Color defaultChunkCollectionOverlay;
+    private Color defaultResultOverlay;
 
     public void Initialize(GameFlowController controller)
     {
         flow = controller;
+        if (pauseOverlay != null) defaultPauseOverlay = pauseOverlay.color;
+        if (chunkCollectionOverlay != null) defaultChunkCollectionOverlay = chunkCollectionOverlay.color;
+        if (resultOverlay != null) defaultResultOverlay = resultOverlay.color;
         flow.StateChanged += RefreshState;
         masterSlider.onValueChanged.AddListener(SetMasterVolume);
         musicSlider.onValueChanged.AddListener(SetMusicVolume);
@@ -134,13 +157,47 @@ public class GameInterfaceController : MonoBehaviour
         if (System.Array.Exists(KeyboardKeys, Input.GetKeyDown)) StartGame();
     }
 
-    public void ShowScene(bool isLevel, PlayerChunkInteraction chunkInteraction)
+    public void ShowScene(bool isLevel, PlayerChunkInteraction chunkInteraction, string sceneName)
     {
         levelManager = FindObjectOfType<LevelManager>();
         if (chunkInteractionHud != null) chunkInteractionHud.Bind(isLevel ? chunkInteraction : null);
+        if (seasonalCeiling != null) seasonalCeiling.Bind(isLevel ? sceneName : null);
+        ApplySeasonalSkin(isLevel ? sceneName : null);
         hudPanel.SetActive(isLevel);
         SetPanel(isLevel ? null : mainMenuPanel);
         RefreshState();
+    }
+
+    private void ApplySeasonalSkin(string sceneName)
+    {
+        SeasonalSkin skin = string.IsNullOrEmpty(sceneName) ? null : System.Array.Find(seasonalSkins, style =>
+            style != null && !string.IsNullOrEmpty(style.scenePrefix)
+            && sceneName.StartsWith(style.scenePrefix, System.StringComparison.Ordinal));
+
+        if (pauseCardArtwork != null) pauseCardArtwork.overrideSprite = skin?.pauseCard;
+        foreach (Image button in pauseButtonArtwork)
+        {
+            if (button != null) button.overrideSprite = skin?.stoneButton;
+        }
+
+        if (resultCardArtwork != null) resultCardArtwork.overrideSprite = skin?.pauseCard;
+        foreach (Image button in resultButtonArtwork)
+        {
+            if (button != null) button.overrideSprite = skin?.stoneButton;
+        }
+
+        ApplyOverlayTint(resultOverlay, defaultResultOverlay, skin);
+        ApplyOverlayTint(pauseOverlay, defaultPauseOverlay, skin);
+        ApplyOverlayTint(chunkCollectionOverlay, defaultChunkCollectionOverlay, skin);
+        if (chunkCollectionPanel != null) chunkCollectionPanel.ApplyNavigationArtwork(skin?.navigationArrow);
+    }
+
+    private static void ApplyOverlayTint(Image overlay, Color original, SeasonalSkin skin)
+    {
+        if (overlay == null) return;
+        Color tint = skin == null ? original : skin.overlayTint;
+        tint.a = original.a;
+        overlay.color = tint;
     }
 
     private void RefreshState()
@@ -170,18 +227,7 @@ public class GameInterfaceController : MonoBehaviour
                 SetPanel(chunkCollectionPanel.gameObject);
                 break;
             case GameFlowState.Completed:
-            case GameFlowState.Failed:
-                bool completed = flow.State == GameFlowState.Completed;
-                resultTitle.text = completed ? "洞窟已贯通" : "探索暂时中断";
-                resultDescription.text = completed
-                    ? "关卡进度已保存。继续前行，或再次探索。"
-                    : "重新开始本关，再试一种连接方式。";
-                Color resultColor = completed
-                    ? new Color(0.91f, 0.66f, 0.29f)
-                    : new Color(0.78f, 0.38f, 0.34f);
-                resultTitle.color = resultColor;
-                if (resultAccent != null) resultAccent.color = resultColor;
-                nextLevelButton.gameObject.SetActive(completed && flow.HasNextLevel());
+                nextLevelButton.gameObject.SetActive(flow.HasNextLevel());
                 SetPanel(resultPanel);
                 if (eventSystem != null)
                 {
@@ -203,6 +249,13 @@ public class GameInterfaceController : MonoBehaviour
     public void ContinueGame() { ClickSound(); flow.ContinueGame(); }
     public void RestartLevel() { ClickSound(); flow.RestartLevel(); }
     public void ReturnToMainMenu() { ClickSound(); flow.ReturnToMainMenu(); }
+    public void ReturnToLevelSelect()
+    {
+        if (flow == null || (flow.State != GameFlowState.Paused && flow.State != GameFlowState.Completed)) return;
+        ClickSound();
+        flow.ReturnToLevelSelect();
+    }
+
     public void NextLevel() { ClickSound(); flow.LoadNextLevel(); }
     public void OpenQuitConfirmation()
     {
@@ -231,14 +284,64 @@ public class GameInterfaceController : MonoBehaviour
     public void OpenLevelSelect()
     {
         ClickSound();
+        ShowLevelSelect();
+    }
+
+    internal void ShowLevelSelect()
+    {
         if (levelSelectMap == null)
         {
             levelSelectMap = new LevelSelectMap((RectTransform)levelSelectPanel.transform, levelNumberFont,
-                flow, tierLayout, levelMapBackground, levelTierBoard, levelEntrances, levelExplorer.sprite);
+                flow, tierLayout, levelMapBackground, levelTierBoard, levelEntrances,
+                levelExplorer.GetComponent<PlayerVisualAnimation>());
+            CreateUnlockAllLevelsButton();
         }
         SetPanel(levelSelectPanel);
         Canvas.ForceUpdateCanvases();
         levelSelectMap.Open();
+    }
+
+    private void CreateUnlockAllLevelsButton()
+    {
+        if (levelSelectUnlockIcon == null) return;
+
+        Button button = Instantiate(quitButton, levelSelectPanel.transform, false);
+        button.name = "UnlockAllLevelsButton";
+        button.image.sprite = levelSelectUnlockIcon;
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(UnlockAllLevels);
+
+        var rect = (RectTransform)button.transform;
+        Vector2 topLeft = new Vector2(0f, 1f);
+        rect.anchorMin = rect.anchorMax = rect.pivot = topLeft;
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, -rect.anchoredPosition.y);
+
+        TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+        label.text = "解锁全部关卡";
+        label.fontSize = 20f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.enableWordWrapping = false;
+        label.color = new Color32(242, 215, 180, 255);
+        label.raycastTarget = false;
+
+        RectTransform labelRect = label.rectTransform;
+        labelRect.anchorMin = labelRect.anchorMax = new Vector2(0.5f, 0f);
+        labelRect.pivot = new Vector2(0.5f, 1f);
+        labelRect.anchoredPosition = Vector2.zero;
+        labelRect.sizeDelta = new Vector2(156f, 30f);
+        label.gameObject.SetActive(true);
+    }
+
+    private void UnlockAllLevels()
+    {
+        if (activePanel != levelSelectPanel) return;
+
+        ClickSound();
+        foreach (GameLevelDefinition level in flow.Configuration.Levels)
+            flow.SaveStore.Unlock(level.id);
+        flow.SaveStore.Save();
+        levelSelectMap.RefreshDoors();
+        ShowMessage("已解锁全部关卡");
     }
 
     public void OpenSettings()
