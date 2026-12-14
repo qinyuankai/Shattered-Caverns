@@ -12,6 +12,30 @@ EditorBuildSettings:
     path: Assets/Scenes/Level0.unity
     guid: 2cda990e2423bbf4892e6590ba056729
   - enabled: 1
+    path: Assets/Scenes/Autumn1.unity
+    guid: a53b16e76deb4444ad9f0851ddc44381
+  - enabled: 1
+    path: Assets/Scenes/Autumn2.unity
+    guid: bfea6265f59043b995fd4cc86480a0e1
+  - enabled: 1
+    path: Assets/Scenes/Autumn3.unity
+    guid: 4ab4bc8de5e9452181509c3508bfd2a9
+  - enabled: 1
+    path: Assets/Scenes/Autumn4.unity
+    guid: 800f95e5d7b7404dacad532d4939f3dc
+  - enabled: 1
+    path: Assets/Scenes/Autumn5.unity
+    guid: 1d49def8c528486dbab905df08d31591
+  - enabled: 1
+    path: Assets/Scenes/Autumn6.unity
+    guid: c4d46c434bf449d1be8f59001e92e848
+  - enabled: 1
+    path: Assets/Scenes/Autumn7.unity
+    guid: c96be6cbaa5644268c68b389d1545c20
+  - enabled: 1
+    path: Assets/Scenes/Autumn8.unity
+    guid: 73a8d168e1754fe58e3f4d8f49efb597
+  - enabled: 1
     path: Assets/Scenes/Winter1.unity
     guid: 9ef12fc61694427abe03f1c50990cdd0
   - enabled: 1
@@ -44,49 +68,4 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Winter11.unity
     guid: eca980c5a669a8d41b2bdd0f7e929336
-  - enabled: 1
-    path: Assets/Scenes/Spring1.unity
-    guid: 46741556191a4aab978c1ad3e0f6cceb
-  - enabled: 1
-    path: Assets/Scenes/Spring2.unity
-    guid: fef151f28da24122937962c8953b123f
-  - enabled: 1
-    path: Assets/Scenes/Spring3.unity
-    guid: 7bef17ab75ad40dca701c5cc0ad8bf35
-  - enabled: 1
-    path: Assets/Scenes/Spring4.unity
-    guid: a2452ef339a140cf8d9d0bb324c302de
-  - enabled: 1
-    path: Assets/Scenes/Spring5.unity
-    guid: 5e1a417bbf034b79944fe0d70e983866
-  - enabled: 1
-    path: Assets/Scenes/Spring6.unity
-    guid: 8cc87aab0190491da7b58fd80c50dbdb
-  - enabled: 1
-    path: Assets/Scenes/Spring7.unity
-    guid: b541e63e60394f5cab86ce431fef5f48
-  - enabled: 1
-    path: Assets/Scenes/Autumn1.unity
-    guid: a53b16e76deb4444ad9f0851ddc44381
-  - enabled: 1
-    path: Assets/Scenes/Autumn2.unity
-    guid: bfea6265f59043b995fd4cc86480a0e1
-  - enabled: 1
-    path: Assets/Scenes/Autumn3.unity
-    guid: 4ab4bc8de5e9452181509c3508bfd2a9
-  - enabled: 1
-    path: Assets/Scenes/Autumn4.unity
-    guid: 800f95e5d7b7404dacad532d4939f3dc
-  - enabled: 1
-    path: Assets/Scenes/Autumn5.unity
-    guid: 1d49def8c528486dbab905df08d31591
-  - enabled: 1
-    path: Assets/Scenes/Autumn6.unity
-    guid: c4d46c434bf449d1be8f59001e92e848
-  - enabled: 1
-    path: Assets/Scenes/Autumn7.unity
-    guid: c96be6cbaa5644268c68b389d1545c20
-  - enabled: 1
-    path: Assets/Scenes/Autumn8.unity
-    guid: 73a8d168e1754fe58e3f4d8f49efb597
   m_configObjects: {}

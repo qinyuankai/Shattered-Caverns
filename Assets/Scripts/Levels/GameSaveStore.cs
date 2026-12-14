@@ -16,7 +16,7 @@ public class GameSaveData
 
 public class GameSaveStore
 {
-    public const string SaveKey = "ShatteredCaverns.Progress.v1";
+    public const string SaveKey = "ShatteredCaverns.InitialReview.Progress.v1";
     public GameSaveData Data { get; private set; }
 
     public GameSaveStore(GameConfiguration configuration)
