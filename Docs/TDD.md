@@ -360,8 +360,8 @@ Chunk
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。继续、选关和设置的独立主菜单按钮保持停用。
 - 全局 UI 预制体将 `QuitButton` 和 `QuitConfirmation` 绑定至界面控制器。退出按钮使用 `MainMenuQuitIcon.png`，位于左下角。点击按钮或按 Esc 打开确认层并屏蔽主菜单选关输入。取消或 Esc 关闭确认层，确认或 Enter 通过 `GameFlowController.QuitGame` 保存并退出。
-- `LevelSelectMap` 在 `LevelSelectPanel` 内生成连续的 uGUI 洞窟路线。地图每层最多三扇门，角色逐层下落，视野跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
-- 地图的背景、岩壁、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关通过同物体上的 `PlayerVisualAnimation` 读取角色预制体的待机、跑动、起跳、空中和落地帧，以 UI Image 随选关小人的移动状态显示。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。站在平台上按 S 时，`LevelSelectMap` 的落地检测跳过当前平台，穿过该平台后恢复检测。最底层始终可以落脚。成功载入关卡时，`GameFlowController` 将关卡 ID 保存到 `lastLevelId`。打开选关时，`LevelSelectMap` 按该 ID 定位洞口，并立即更新小人位置、地图滚动和洞口高亮。没有有效 ID 时使用 00 号洞口。按 R 返回 00 号洞口，存档仍记录上次进入的关卡。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。选关左上角的解锁按钮沿用主菜单退出按钮样式，使用独立的开锁图标。点击时把已配置关卡的 ID 加入 `GameSaveStore` 的解锁列表，保存进度并立即刷新洞口显示。
+- `LevelSelectMap` 在独立场景 `Assets/Scenes/LevelSelect.unity` 中通过全局 UI 的 `LevelSelectPanel` 生成连续的 uGUI 洞窟路线。主菜单开始按钮及关卡内的选关按钮均加载该场景，返回按钮与 Esc 加载主菜单场景。地图每层最多三扇门，角色逐层下落，视野跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
+- 地图的全屏洞窟背景、独立平台瓦片、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关通过同物体上的 `PlayerVisualAnimation` 读取角色预制体的待机、跑动、起跳、空中和落地帧，以 UI Image 随选关小人的移动状态显示。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。站在平台上按 S 时，`LevelSelectMap` 的落地检测跳过当前平台，穿过该平台后恢复检测。最底层始终可以落脚。成功载入关卡时，`GameFlowController` 将关卡 ID 保存到 `lastLevelId`。打开选关时，`LevelSelectMap` 按该 ID 定位洞口，并立即更新小人位置、地图滚动和洞口高亮。没有有效 ID 时使用 00 号洞口。按 R 返回 00 号洞口，存档仍记录上次进入的关卡。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。选关左上角的解锁按钮沿用主菜单退出按钮样式，使用独立的开锁图标。点击时把已配置关卡的 ID 加入 `GameSaveStore` 的解锁列表，保存进度并立即刷新洞口显示。
 - 设置界面使用三个独立音量卡片展示标签、用途说明、滑轨与百分比；打开页面时以 `SetValueWithoutNotify` 同步存档值并默认聚焦总音量，从暂停状态进入和返回时保持全局暂停。
 - 暂停界面使用暖色半透明全屏遮罩、居中的 `PauseMenuCard.png` 岩框，以及复用 `MainMenuStoneButton.png` 的石质按钮。岩框内侧由不透明的 `ContentBacking` 补底。两张图使用 Point 过滤。继续探索为默认焦点，重开按钮使用暖红色提示。「选关界面」与通关面板共用返回选关流程。暂停、恢复和场景切换仍由 `GameFlowController` 执行。
 - GameApplication 按关卡场景名前缀为右上角暂停按钮、暂停面板和 B 键区块浏览切换冬、春、夏、秋配色与素材。暂停按钮与暂停面板内的按钮共用季节底板，区块浏览使用同季箭头和遮罩色。季节 Sprite 存放在 Assets/Art/UI/Seasonal。第 0 关使用基础款。
@@ -380,7 +380,7 @@ Chunk
 
 ### 2.关卡配置
 
-- `Assets/Settings/GameConfiguration.asset` 保存菜单场景路径和有序关卡列表。
+- `Assets/Settings/GameConfiguration.asset` 保存主菜单与选关场景路径和有序关卡列表。
 - 每项包含稳定且唯一的 `id`、显示名称、完整场景路径与音乐资源。
 - 每关可指定摄像机远景 Sprite。`cameraBackgroundMaterial` 留空时使用 Camera 预制体引用的 `CameraBackdrop` 材质。
 - ID 用于存档，后续不要随意更名；关卡顺序决定下一关与解锁顺序。
@@ -451,3 +451,13 @@ Chunk
 ## 关卡背景配置
 
 摄像机按正交视口等比覆盖远景。区块的 `Background` 节点挂载半透明方形 Sprite，默认隐藏，只在 F 键操作预览时染色显示。
+
+关卡条目的 `cameraBackgroundPan` 按视口宽高设置远景在各轴上的最大单侧位移比例，默认 `(0, 0)`。启用后，摄像机根据玩家在当前关卡区块总边界内的位置，让远景向相反方向移动。远景的等比缩放会覆盖完整视口与移动余量，单区块固定镜头中也可显示视差。
+
+将 `cameraBackgroundHorizontalRepeatSpeed` 设为正值后，远景横向连续平铺，玩家的水平位移决定滚动相位。该值表示玩家每移动一单位时远景移动的比例，以普通跟随镜头的尺寸为基准。此模式优先于 `cameraBackgroundPan` 的水平分量，竖向仍使用原有的裁切和偏移。循环图使用左右可衔接、无边框的 Full Rect Sprite。春季首关材质在接缝附近对两端颜色做渐变衔接。
+
+关卡可通过 `cameraBackgroundVerticalAnchor` 在远景可裁切的高度内调整取景，正值保留更多洞底。
+
+四季各有三张动态远景。图像存放在 `Assets/Art/Backgrounds`，动效材质存放在 `Assets/Settings`。春季首关使用 `SpringUndergroundStream` 与 `SpringCavernBackdrop`，其余新增图像与材质同名。已有春、秋、冬关卡按季内场景序号轮用三组远景。夏季组可在夏季场景加入关卡配置时绑定。
+
+季节远景沿用 `SpringCavernBackdrop.shader`。水线范围按图像 UV 配置，范围内可叠加波纹、滴水落点和漂叶，低雾沿水线上方缓慢移动。着色器使用游戏时间，玩家原地站立时动效也会播放。秋、冬季材质将 2D 光照影响设为 0.5，与原默认远景材质一致。

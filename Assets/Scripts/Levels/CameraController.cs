@@ -21,6 +21,10 @@ public class CameraController : MonoBehaviour
 
     private Camera controlledCamera;
     private SpriteRenderer backdrop;
+    private Vector2 backdropPan;
+    private float backdropHorizontalRepeatSpeed;
+    private float backdropStartX;
+    private float backdropVerticalAnchor;
     private LevelManager levelManager;
     private Vector3 movementVelocity;
     private float followSize;
@@ -57,6 +61,15 @@ public class CameraController : MonoBehaviour
             backdrop.transform.SetParent(transform, false);
             backdrop.transform.localPosition = Vector3.forward * (controlledCamera.nearClipPlane + 1f);
             backdrop.sprite = sprite;
+            backdropPan = Vector2.Max(level.cameraBackgroundPan, Vector2.zero);
+            backdropHorizontalRepeatSpeed = Mathf.Clamp01(level.cameraBackgroundHorizontalRepeatSpeed);
+            if (backdropHorizontalRepeatSpeed > 0f)
+            {
+                backdrop.drawMode = SpriteDrawMode.Tiled;
+                backdropStartX = player != null ? player.position.x : transform.position.x;
+            }
+
+            backdropVerticalAnchor = level.cameraBackgroundVerticalAnchor;
             Material material = level.cameraBackgroundMaterial != null
                 ? level.cameraBackgroundMaterial : defaultBackgroundMaterial;
             if (material != null)
@@ -105,9 +118,44 @@ public class CameraController : MonoBehaviour
     {
         if (backdrop == null) return;
         Vector2 size = backdrop.sprite.bounds.size;
-        float height = controlledCamera.orthographicSize * 2f;
-        float scale = Mathf.Max(height / size.y, height * controlledCamera.aspect / size.x);
+        float viewHeight = controlledCamera.orthographicSize * 2f;
+        Vector2 viewSize = new Vector2(viewHeight * controlledCamera.aspect, viewHeight);
+        bool repeatsHorizontally = backdropHorizontalRepeatSpeed > 0f;
+        Vector2 pan = backdropPan;
+        if (repeatsHorizontally) pan.x = 0f;
+        Vector2 offset = Vector2.zero;
+        if (pan != Vector2.zero && player != null && placedChunkCount > 0)
+        {
+            Vector2 travel = Vector2.Scale(viewSize, pan);
+            Vector2 position = player.position;
+            float x = Mathf.InverseLerp(overviewBounds.xMin, overviewBounds.xMax, position.x);
+            float y = Mathf.InverseLerp(overviewBounds.yMin, overviewBounds.yMax, position.y);
+            offset = Vector2.Scale(travel, Vector2.one - 2f * new Vector2(x, y));
+            viewSize += 2f * travel;
+        }
+
+        float scale = viewSize.y / size.y;
+        if (repeatsHorizontally)
+        {
+            float width = size.x * scale;
+            int tilesOnEachSide = Mathf.CeilToInt(viewSize.x / (2f * width));
+            backdrop.size = new Vector2((2 * tilesOnEachSide + 1) * size.x, size.y);
+
+            float referenceWidth = size.x * (2f * followSize / size.y);
+            float trackedX = player != null ? player.position.x : transform.position.x;
+            float cycles = (trackedX - backdropStartX) * backdropHorizontalRepeatSpeed / referenceWidth;
+            offset.x = (Mathf.Floor(cycles + 0.5f) - cycles) * width;
+        }
+        else
+        {
+            scale = Mathf.Max(scale, viewSize.x / size.x);
+        }
+
+        float verticalMargin = (size.y * scale - viewHeight) * 0.5f;
+        offset.y += backdropVerticalAnchor * Mathf.Max(0f, verticalMargin - Mathf.Abs(offset.y));
         backdrop.transform.localScale = new Vector3(scale, scale, 1f);
+        Vector3 localPosition = backdrop.transform.localPosition;
+        backdrop.transform.localPosition = new Vector3(offset.x, offset.y, localPosition.z);
     }
 
     private void Awake()

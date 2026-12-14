@@ -717,10 +717,9 @@ public static class GameInterfaceBuilder
         Transform title = panel.Find("Title");
         if (title != null) Object.DestroyImmediate(title.gameObject);
         RectTransform back = (RectTransform)panel.Find("BackButton");
-        back.anchorMin = back.anchorMax = new Vector2(0.5f, 0.066f);
-        back.pivot = new Vector2(0.5f, 0.5f);
-        back.anchoredPosition = Vector2.zero;
-        back.sizeDelta = new Vector2(286f, 58f);
+        back.anchorMin = back.anchorMax = back.pivot = Vector2.zero;
+        back.anchoredPosition = new Vector2(24f, 20f);
+        back.sizeDelta = new Vector2(238f, 54f);
         const string art = "Assets/Art/UI/";
         var backButton = back.GetComponent<Button>();
         backButton.navigation = new Navigation { mode = Navigation.Mode.None };
@@ -744,7 +743,14 @@ public static class GameInterfaceBuilder
 
         Assign(ui, "levelSelectUnlockIcon", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectUnlockIcon.png"));
         Assign(ui, "levelMapBackground", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectCorridorBackdrop.png"));
-        Assign(ui, "levelTierBoard", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectFourTierBoard.png"));
+        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Chunks/Tiles/Autumn/AutumnRockRules.png"))
+        {
+            if (asset is Sprite tile && tile.name == "Rock_N_01")
+            {
+                Assign(ui, "levelPlatformTile", tile);
+                break;
+            }
+        }
         GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Player.prefab");
         Assign(ui, "levelExplorer", playerPrefab.transform.Find("Sprite").GetComponent<SpriteRenderer>());
         var mouths = new System.Collections.Generic.List<Sprite>();

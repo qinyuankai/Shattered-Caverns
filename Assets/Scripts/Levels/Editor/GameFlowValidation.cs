@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using TMPro;
 using UnityEditor;
@@ -64,6 +65,9 @@ public static class GameFlowValidation
             if (scene.enabled) enabledScenes.Add(scene.path);
 
         RequireScene(configuration.MainMenuScenePath, "Main menu", enabledScenes);
+        RequireScene(configuration.LevelSelectScenePath, "Level select", enabledScenes);
+        if (configuration.LevelSelectScenePath == configuration.MainMenuScenePath)
+            throw new Exception("Level select must have its own scene");
         if (configuration.Levels.Count == 0) throw new Exception("Game configuration must contain at least one level");
         var ids = new HashSet<string>();
         var scenePaths = new HashSet<string>();
@@ -117,7 +121,9 @@ public static class GameFlowValidation
         if (explorer == null || explorer.GetComponent<PlayerVisualAnimation>() == null
             || AssetDatabase.GetAssetPath(explorer) != "Assets/Prefab/Player.prefab")
             throw new Exception("Assign the Player prefab's SpriteRenderer with PlayerVisualAnimation for the level select explorer");
-        string[] fields = { "levelMapBackground", "levelTierBoard" };
+        if (GetSpriteField(ui, "levelPlatformTile") == null)
+            throw new Exception("Assign a platform Sprite for the level select map");
+        string[] fields = { "levelMapBackground" };
         foreach (string field in fields)
         {
             Sprite sprite = GetSpriteField(ui, field);
@@ -199,20 +205,24 @@ public static class GameFlowValidation
                     Require(!confirmation.activeSelf && mainMenu.activeInHierarchy, "Cancel returns to the main menu");
                     Require(!Get<Button>(ui, "continueButton").interactable, "Continue is disabled without progress");
                     TestSaveNormalization(flow);
-                    ui.StartGame();
-                    Require(flow.State == GameFlowState.MainMenu && Get<GameObject>(ui, "levelSelectPanel").activeSelf
-                        && !mainMenu.activeSelf, "Start opens level selection before loading any level");
+                    ui.StartGame(); step = 10; break;
+                case 10:
+                    Require(flow.State == GameFlowState.LevelSelect && SceneManager.GetActiveScene().path == flow.Configuration.LevelSelectScenePath
+                        && Get<GameObject>(ui, "levelSelectPanel").activeSelf
+                        && !Get<GameObject>(ui, "mainMenuPanel").activeSelf, "Start loads the independent level select scene");
                     Transform levelPanel = Get<GameObject>(ui, "levelSelectPanel").transform;
                     Transform cavern = levelPanel.Find("TierMap");
-                    Require(cavern != null && cavern.Find("Window/Route/Explorer") != null
-                        && cavern.Find("Window/Route/Door_00") != null, "Level selection builds the continuous route");
+                    Require(cavern != null && cavern.Find("Route/Explorer") != null
+                        && cavern.Find("Route/Door_00") != null, "Level selection builds the continuous route");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == null,
                         "Opening level selection leaves keyboard focus on the explorer");
                     object map = Get<object>(ui, "levelSelectMap");
                     TestLevelSelectVisuals(ui, flow, cavern, map);
-                    Click(ui, "LevelSelectPanel/BackButton");
-                    Require(mainMenu.activeSelf && !levelPanel.gameObject.activeSelf,
-                        "The map's back button returns to the main menu");
+                    Click(ui, "LevelSelectPanel/BackButton"); step = 11; break;
+                case 11:
+                    Require(flow.State == GameFlowState.MainMenu && SceneManager.GetActiveScene().path == flow.Configuration.MainMenuScenePath
+                        && Get<GameObject>(ui, "mainMenuPanel").activeSelf && !Get<GameObject>(ui, "levelSelectPanel").activeSelf,
+                        "The map's back button loads the main menu scene");
                     ui.OpenSettings();
                     Require(Get<GameObject>(ui, "settingsPanel").activeSelf, "Settings opens via its controller");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == Get<Slider>(ui, "masterSlider").gameObject,
@@ -225,12 +235,15 @@ public static class GameFlowValidation
                     Require(Mathf.Approximately(loaded.Data.masterVolume, 0.4f)
                         && Mathf.Approximately(loaded.Data.musicVolume, 0.3f)
                         && Mathf.Approximately(loaded.Data.soundVolume, 0.2f), "Volume sliders persist and reload");
-                    ui.StartGame();
-                    GetMethod(map, "TryEnter").Invoke(map, null);
-                    Require(Get<int>(map, "entering") == 0, "An unlocked map door accepts entry");
-                    step++; break;
+                    ui.StartGame(); step = 12; break;
+                case 12:
+                    Require(flow.State == GameFlowState.LevelSelect, "Start can reopen the level select scene");
+                    object reopenedMap = Get<object>(ui, "levelSelectMap");
+                    GetMethod(reopenedMap, "TryEnter").Invoke(reopenedMap, null);
+                    Require(Get<int>(reopenedMap, "entering") == 0, "An unlocked map door accepts entry");
+                    step = 1; break;
                 case 1:
-                    if (flow.State == GameFlowState.MainMenu) return;
+                    if (flow.State == GameFlowState.LevelSelect) return;
                     Require(flow.State == GameFlowState.Playing && flow.CurrentLevel == flow.Configuration.Levels[0],
                         "The first unlocked level loads from level selection");
                     Require(new GameSaveStore(flow.Configuration).Data.lastLevelId == flow.CurrentLevel.id,
@@ -283,16 +296,18 @@ public static class GameFlowValidation
                         "Completion uses the level select label");
                     Click(ui, "ResultPanel/MenuButton"); step++; break;
                 case 3:
-                    Require(flow.State == GameFlowState.MainMenu && Get<GameObject>(ui, "levelSelectPanel").activeSelf,
-                        "Completion opens level selection directly");
+                    Require(flow.State == GameFlowState.LevelSelect && SceneManager.GetActiveScene().path == flow.Configuration.LevelSelectScenePath
+                        && Get<GameObject>(ui, "levelSelectPanel").activeSelf, "Completion loads the level select scene directly");
                     Require(!Get<GameObject>(ui, "mainMenuPanel").activeSelf,
                         "Completion skips the main menu panel");
-                    ui.Back();
+                    ui.Back(); step = 13; break;
+                case 13:
+                    Require(flow.State == GameFlowState.MainMenu, "Back from level selection restores the main menu");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
                         == null, "Main menu leaves keyboard focus clear");
                     Require(Get<Button>(ui, "continueButton").interactable, "Saved level enables Continue");
                     Require(Mathf.Approximately(flow.AudioPlayer.MasterVolume, 0.4f), "Audio settings survive scene changes");
-                    ui.ContinueGame(); step++; break;
+                    ui.ContinueGame(); step = 4; break;
                 case 4:
                     Require(flow.State == GameFlowState.Playing, "Continue loads last level");
                     TestAudio(flow);
@@ -351,10 +366,12 @@ public static class GameFlowValidation
 
         GameSaveStore normalized = new GameSaveStore(flow.Configuration);
         GameSaveStore reloaded = new GameSaveStore(flow.Configuration);
-        Require(normalized.Data.lastLevelId == null
-            && normalized.Data.unlockedLevelIds.Count == 1 && normalized.IsUnlocked(validId)
+        var unlocked = new List<string> { validId };
+        if (flow.Configuration.Levels.Count > 1) unlocked.Add(flow.Configuration.Levels[1].id);
+        Require(string.IsNullOrEmpty(normalized.Data.lastLevelId)
+            && normalized.Data.unlockedLevelIds.SequenceEqual(unlocked)
             && normalized.Data.completedLevelIds.Count == 1 && normalized.IsCompleted(validId)
-            && reloaded.Data.unlockedLevelIds.Count == 1 && reloaded.Data.completedLevelIds.Count == 1
+            && reloaded.Data.unlockedLevelIds.SequenceEqual(unlocked) && reloaded.Data.completedLevelIds.Count == 1
             && Mathf.Approximately(reloaded.Data.masterVolume, 1f)
             && Mathf.Approximately(reloaded.Data.musicVolume, 0f)
             && Mathf.Approximately(reloaded.Data.soundVolume, 0.5f),
@@ -392,14 +409,16 @@ public static class GameFlowValidation
     private static void TestLevelSelectVisuals(GameInterfaceController ui, GameFlowController flow,
         Transform cavern, object map)
     {
-        Transform route = cavern.Find("Window/Route");
+        Transform route = cavern.Find("Route");
         Image explorerSprite = route.Find("Explorer/Sprite").GetComponent<Image>();
         PlayerVisualAnimation animation = Get<SpriteRenderer>(ui, "levelExplorer").GetComponent<PlayerVisualAnimation>();
         Sprite idleSprite = (Sprite)new SerializedObject(animation).FindProperty("idle.Sprite").objectReferenceValue;
         Require(cavern.parent.Find("Backdrop").GetComponent<Image>().sprite == GetSpriteField(ui, "levelMapBackground")
-            && route.Find("RockTier_1").GetComponent<RawImage>().texture == GetSpriteField(ui, "levelTierBoard").texture
+            && route.Find("RockTier_1/Tile").GetComponent<Image>().sprite == GetSpriteField(ui, "levelPlatformTile")
             && explorerSprite.sprite == idleSprite,
-            "Map uses the tier artwork and the Player prefab's idle sprite");
+            "Map uses standalone platform tiles and the Player prefab's idle sprite");
+        Require(cavern.GetComponent<Image>() == null && cavern.GetComponentInChildren<RectMask2D>() == null
+            && route.GetComponentsInChildren<RawImage>().Length == 0, "Map has no inset frame, clipping panel, or tier backdrop");
         Require(cavern.Find("Page") == null && cavern.Find("NextPage") == null && cavern.Find("PreviousPage") == null,
             "Continuous map has no paging controls");
         Image[] doors = Get<Image[]>(map, "doors");
@@ -495,7 +514,7 @@ public static class GameFlowValidation
         int lastDoor = doors.Length - 1;
         string lastLevelId = flow.Configuration.Levels[lastDoor].id;
         flow.SaveStore.Data.lastLevelId = lastLevelId;
-        ui.OpenLevelSelect();
+        GetMethod(ui, "ShowLevelSelect").Invoke(ui, null);
         Require(Get<int>(map, "nearby") == lastDoor && Get<int>(map, "floor") == lastTier
             && player.anchoredPosition == doors[lastDoor].rectTransform.anchoredPosition,
             "Reopening places the explorer at the saved level's entrance");
@@ -506,11 +525,11 @@ public static class GameFlowValidation
             "Resetting to door 00 preserves the last visited level");
 
         flow.SaveStore.Data.lastLevelId = "removed-level";
-        ui.OpenLevelSelect();
+        GetMethod(ui, "ShowLevelSelect").Invoke(ui, null);
         Require(Get<int>(map, "nearby") == 0 && Get<int>(map, "floor") == 0,
             "Reopening with a missing saved level falls back to door 00");
         flow.SaveStore.Data.lastLevelId = original;
-        ui.OpenLevelSelect();
+        GetMethod(ui, "ShowLevelSelect").Invoke(ui, null);
     }
 
     private static void TriggerFlow(LevelFlowTriggerAction action)

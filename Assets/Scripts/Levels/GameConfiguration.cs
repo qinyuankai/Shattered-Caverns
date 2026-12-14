@@ -10,6 +10,9 @@ public class GameLevelDefinition
     public string scenePath;
     public Sprite cameraBackground;
     public Material cameraBackgroundMaterial;
+    public Vector2 cameraBackgroundPan;
+    [Range(0f, 1f)] public float cameraBackgroundHorizontalRepeatSpeed;
+    [Range(-1f, 1f)] public float cameraBackgroundVerticalAnchor;
     public AudioClip music;
 }
 
@@ -17,6 +20,7 @@ public class GameLevelDefinition
 public class GameConfiguration : ScriptableObject
 {
     [SerializeField] private string mainMenuScenePath = "Assets/Scenes/MainMenu.unity";
+    [SerializeField] private string levelSelectScenePath = "Assets/Scenes/LevelSelect.unity";
     [SerializeField] private List<GameLevelDefinition> levels = new List<GameLevelDefinition>();
     [SerializeField] private AudioClip menuMusic;
     [SerializeField] private AudioClip buttonSound;
@@ -25,6 +29,7 @@ public class GameConfiguration : ScriptableObject
     [SerializeField, Min(0f)] private float musicFadeDuration = 0.5f;
 
     public string MainMenuScenePath => mainMenuScenePath;
+    public string LevelSelectScenePath => levelSelectScenePath;
     public IReadOnlyList<GameLevelDefinition> Levels => levels;
     public AudioClip MenuMusic => menuMusic;
     public AudioClip ButtonSound => buttonSound;

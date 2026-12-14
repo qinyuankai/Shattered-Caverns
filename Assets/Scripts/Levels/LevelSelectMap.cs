@@ -23,6 +23,8 @@ internal sealed class LevelSelectMap
     [System.Serializable]
     internal sealed class Layout
     {
+        public Vector2 mapSize = new Vector2(812f, 734f);
+        [Min(1)] public float platformHeight = 35f;
         [Min(1)] public float entranceWidth = 134f;
         [Min(1)] public float walkSpeed = 205f;
         [Min(1)] public float jumpSpeed = 560f;
@@ -69,7 +71,7 @@ internal sealed class LevelSelectMap
     private float landingTime;
 
     public LevelSelectMap(RectTransform panel, TMP_FontAsset font, GameFlowController flow, Layout layout,
-        Sprite backdrop, Sprite mapArt, Sprite[] entrances, PlayerVisualAnimation explorerAnimation)
+        Sprite backdrop, Sprite platformTile, Sprite[] entrances, PlayerVisualAnimation explorerAnimation)
     {
         this.flow = flow;
         this.layout = layout;
@@ -82,21 +84,14 @@ internal sealed class LevelSelectMap
         cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         cover.aspectRatio = backdrop.rect.width / backdrop.rect.height;
 
-        Image frame = Picture(panel, "TierMap", null, mapArt.rect.size);
-        frame.color = new Color32(161, 112, 78, 255);
-        board = frame.rectTransform;
-        RectTransform window = Rect(board, "Window", Vector2.one * -6f);
-        window.anchorMin = Vector2.zero;
-        window.anchorMax = Vector2.one;
-        window.gameObject.AddComponent<RectMask2D>();
-        content = Rect(window, "Route", Vector2.zero);
+        board = Rect(panel, "TierMap", layout.mapSize);
+        content = Rect(board, "Route", Vector2.zero);
         content.anchorMin = content.anchorMax = content.pivot = Vector2.zero;
 
         int count = flow.Configuration.Levels.Count;
         platforms = new Platform[Mathf.Max(layout.platforms.Length, Mathf.CeilToInt(count / (float)DoorsPerRow))];
-        Rect artRect = mapArt.rect;
-        initialTop = artRect.height - 4f;
-        bottom = BuildTerrain(mapArt);
+        initialTop = layout.mapSize.y - 4f;
+        bottom = BuildTerrain(platformTile);
         doors = new Image[count];
         numbers = new TMP_Text[count];
         completionMarks = new Image[count];
@@ -164,15 +159,13 @@ internal sealed class LevelSelectMap
         return row % 2 == 0 ? 2 : 1;
     }
 
-    private float BuildTerrain(Sprite art)
+    private float BuildTerrain(Sprite tile)
     {
         const float bandHeight = 160f;
         const float belowSurface = 54f;
         const float inset = 4f;
         Platform[] samples = layout.platforms;
-        Rect rect = art.rect;
-        Texture texture = art.texture;
-        float interiorWidth = rect.width - 2f * inset;
+        float tileWidth = layout.platformHeight * tile.rect.width / tile.rect.height;
         float top = initialTop;
         for (int row = 0; row < platforms.Length; row++)
         {
@@ -184,14 +177,19 @@ internal sealed class LevelSelectMap
             float surface = top - (sourceTop - sample.surface);
             platforms[row] = new Platform(sample.left, sample.right, surface);
 
-            RectTransform band = Rect(content, "RockTier_" + (row + 1), new Vector2(interiorWidth, height));
-            band.anchorMin = band.anchorMax = band.pivot = Vector2.zero;
-            band.anchoredPosition = new Vector2(inset, top - height);
-            RawImage rock = band.gameObject.AddComponent<RawImage>();
-            rock.texture = texture;
-            rock.uvRect = new Rect((rect.x + inset) / texture.width, (rect.y + sourceBottom) / texture.height,
-                interiorWidth / texture.width, height / texture.height);
-            rock.raycastTarget = false;
+            float width = sample.right - sample.left;
+            int tileCount = Mathf.Max(1, Mathf.RoundToInt(width / tileWidth));
+            float step = width / tileCount;
+            RectTransform ledge = Rect(content, "RockTier_" + (row + 1), new Vector2(width, layout.platformHeight));
+            ledge.anchorMin = ledge.anchorMax = Vector2.zero;
+            ledge.pivot = Vector2.up;
+            ledge.anchoredPosition = new Vector2(sample.left, surface);
+            for (int i = 0; i < tileCount; i++)
+            {
+                var segment = Picture(ledge, "Tile", tile, new Vector2(step, layout.platformHeight)).rectTransform;
+                segment.anchorMin = segment.anchorMax = segment.pivot = Vector2.up;
+                segment.anchoredPosition = Vector2.right * (i * step);
+            }
             top -= height;
         }
         return top;
@@ -233,7 +231,7 @@ internal sealed class LevelSelectMap
 
     private void Follow(float dt)
     {
-        float visibleHeight = board.sizeDelta.y - 6f;
+        float visibleHeight = board.sizeDelta.y;
         float start = initialTop - visibleHeight;
         float target = Mathf.Clamp(start + visibleHeight * 0.42f - feet, 0f, Mathf.Max(0f, start - bottom));
         if (dt > 0f)
@@ -243,7 +241,7 @@ internal sealed class LevelSelectMap
             cameraOffset = target;
             cameraVelocity = 0f;
         }
-        content.anchoredPosition = new Vector2(-3f, cameraOffset - start);
+        content.anchoredPosition = new Vector2(0f, cameraOffset - start);
     }
 
     private void ResetToDoor(int doorIndex)

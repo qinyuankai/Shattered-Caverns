@@ -51,7 +51,7 @@ public class GameInterfaceController : MonoBehaviour
     [SerializeField] private TMP_FontAsset chunkCollectionFont;
     [SerializeField] private TMP_FontAsset levelNumberFont;
     [SerializeField] private Sprite levelMapBackground;
-    [SerializeField] private Sprite levelTierBoard;
+    [SerializeField] private Sprite levelPlatformTile;
     [SerializeField] private Sprite[] levelEntrances;
     [SerializeField] private SpriteRenderer levelExplorer;
     [SerializeField] private LevelSelectMap.Layout tierLayout = new LevelSelectMap.Layout();
@@ -164,8 +164,7 @@ public class GameInterfaceController : MonoBehaviour
         if (seasonalCeiling != null) seasonalCeiling.Bind(isLevel ? sceneName : null);
         ApplySeasonalSkin(isLevel ? sceneName : null);
         hudPanel.SetActive(isLevel);
-        SetPanel(isLevel ? null : mainMenuPanel);
-        RefreshState();
+        SetPanel(null);
     }
 
     private void ApplySeasonalSkin(string sceneName)
@@ -215,6 +214,9 @@ public class GameInterfaceController : MonoBehaviour
         {
             case GameFlowState.MainMenu:
                 SetPanel(mainMenuPanel);
+                break;
+            case GameFlowState.LevelSelect:
+                ShowLevelSelect();
                 break;
             case GameFlowState.Playing:
                 SetPanel(null);
@@ -283,8 +285,9 @@ public class GameInterfaceController : MonoBehaviour
 
     public void OpenLevelSelect()
     {
+        if (flow == null || flow.State != GameFlowState.MainMenu) return;
         ClickSound();
-        ShowLevelSelect();
+        flow.ReturnToLevelSelect();
     }
 
     internal void ShowLevelSelect()
@@ -292,8 +295,9 @@ public class GameInterfaceController : MonoBehaviour
         if (levelSelectMap == null)
         {
             levelSelectMap = new LevelSelectMap((RectTransform)levelSelectPanel.transform, levelNumberFont,
-                flow, tierLayout, levelMapBackground, levelTierBoard, levelEntrances,
+                flow, tierLayout, levelMapBackground, levelPlatformTile, levelEntrances,
                 levelExplorer.GetComponent<PlayerVisualAnimation>());
+            levelSelectPanel.transform.Find("BackButton").SetAsLastSibling();
             CreateUnlockAllLevelsButton();
         }
         SetPanel(levelSelectPanel);
@@ -372,6 +376,11 @@ public class GameInterfaceController : MonoBehaviour
     public void Back()
     {
         ClickSound();
+        if (flow.State == GameFlowState.LevelSelect)
+        {
+            flow.ReturnToMainMenu();
+            return;
+        }
         flow.SaveStore.Save();
         SetPanel(flow.State == GameFlowState.Paused ? pausePanel : mainMenuPanel);
     }

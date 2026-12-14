@@ -10,7 +10,8 @@ public enum GameFlowState
     Paused,
     Completed,
     Loading,
-    BrowsingChunks
+    BrowsingChunks,
+    LevelSelect
 }
 
 [DefaultExecutionOrder(-200)]
@@ -120,9 +121,9 @@ public class GameFlowController : MonoBehaviour
 
         audioPlayer.PlayMusic(CurrentLevel == null ? configuration.MenuMusic : CurrentLevel.music,
             configuration.MusicFadeDuration);
-        GameFlowState sceneState = CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing;
-        SetState(State == GameFlowState.Loading ? GameFlowState.Loading : sceneState);
+        GameFlowState sceneState = GetSceneState(scene);
         gameInterface.ShowScene(CurrentLevel != null, chunkInteraction, scene.name);
+        SetState(State == GameFlowState.Loading ? GameFlowState.Loading : sceneState);
     }
 
     public void StartGame()
@@ -149,7 +150,7 @@ public class GameFlowController : MonoBehaviour
 
     internal void ReturnToLevelSelect()
     {
-        BeginLoad(configuration.MainMenuScenePath, openLevelSelect: true);
+        BeginLoad(configuration.LevelSelectScenePath);
     }
 
     public void RestartLevel()
@@ -239,7 +240,7 @@ public class GameFlowController : MonoBehaviour
 #endif
     }
 
-    private void BeginLoad(string scenePath, bool openLevelSelect = false)
+    private void BeginLoad(string scenePath)
     {
         if (State == GameFlowState.Loading) return;
         if (!Application.CanStreamedLevelBeLoaded(scenePath))
@@ -250,17 +251,22 @@ public class GameFlowController : MonoBehaviour
         SetState(GameFlowState.Loading);
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
         SaveStore.Save();
-        StartCoroutine(LoadScene(scenePath, openLevelSelect));
+        StartCoroutine(LoadScene(scenePath));
     }
 
-    private IEnumerator LoadScene(string scenePath, bool openLevelSelect)
+    private IEnumerator LoadScene(string scenePath)
     {
         yield return gameInterface.FadeTo(1f, configuration.TransitionDuration);
         AsyncOperation operation = SceneManager.LoadSceneAsync(scenePath);
         while (!operation.isDone) yield return null;
         yield return gameInterface.FadeTo(0f, configuration.TransitionDuration);
-        SetState(CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing);
-        if (openLevelSelect && State == GameFlowState.MainMenu) gameInterface.ShowLevelSelect();
+        SetState(GetSceneState(SceneManager.GetActiveScene()));
+    }
+
+    private GameFlowState GetSceneState(Scene scene)
+    {
+        if (scene.path == configuration.LevelSelectScenePath) return GameFlowState.LevelSelect;
+        return CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing;
     }
 
     private void SetState(GameFlowState state)
@@ -276,7 +282,7 @@ public class GameFlowController : MonoBehaviour
     private void ApplyGameplayState()
     {
         bool gameplayRunning = IsGameplayRunning;
-        Time.timeScale = State == GameFlowState.MainMenu || gameplayRunning ? 1f : 0f;
+        Time.timeScale = State == GameFlowState.MainMenu || State == GameFlowState.LevelSelect || gameplayRunning ? 1f : 0f;
         if (playerMovement != null) playerMovement.SetInputEnabled(gameplayRunning);
     }
 }

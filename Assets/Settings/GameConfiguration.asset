@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GameConfiguration
   m_EditorClassIdentifier: 
   mainMenuScenePath: Assets/Scenes/MainMenu.unity
+  levelSelectScenePath: Assets/Scenes/LevelSelect.unity
   levels:
   - id: Level0
     displayName: Level0
@@ -22,137 +23,236 @@ MonoBehaviour:
   - id: Winter1
     displayName: Winter1
     scenePath: Assets/Scenes/Winter1.unity
-    cameraBackground: {fileID: 21300000, guid: 1bd3411920424dc28364f644ad0e1e08, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 08e89c0e0a6b42939d7e4230565f139e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 75c2d89fcdbc48d6be0ab4944502bf5e, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter2
     displayName: Winter2
     scenePath: Assets/Scenes/Winter2.unity
-    cameraBackground: {fileID: 21300000, guid: 1bd3411920424dc28364f644ad0e1e08, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 1f9c4b73bde7402a9e16f298975d2627, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 285d3602248f4496a91154b55080a6a1, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter3
     displayName: Winter3
     scenePath: Assets/Scenes/Winter3.unity
-    cameraBackground: {fileID: 21300000, guid: 776eef674dc04b0aaf8f37398edceb7d, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 7c2a19ce0a0642ce9270db161330a2e2, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: c1c59407b2e146d0881fa0fbcfd5b2ba, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter4
     displayName: Winter4
     scenePath: Assets/Scenes/Winter4.unity
-    cameraBackground: {fileID: 21300000, guid: 776eef674dc04b0aaf8f37398edceb7d, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 08e89c0e0a6b42939d7e4230565f139e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 75c2d89fcdbc48d6be0ab4944502bf5e, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter5
     displayName: Winter5
     scenePath: Assets/Scenes/Winter5.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 1f9c4b73bde7402a9e16f298975d2627, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 285d3602248f4496a91154b55080a6a1, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter6
     displayName: Winter6
     scenePath: Assets/Scenes/Winter6.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 7c2a19ce0a0642ce9270db161330a2e2, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: c1c59407b2e146d0881fa0fbcfd5b2ba, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter7
     displayName: Winter7
     scenePath: Assets/Scenes/Winter7.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 08e89c0e0a6b42939d7e4230565f139e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 75c2d89fcdbc48d6be0ab4944502bf5e, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter8
     displayName: Winter8
     scenePath: Assets/Scenes/Winter8.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 1f9c4b73bde7402a9e16f298975d2627, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 285d3602248f4496a91154b55080a6a1, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter9
     displayName: Winter9
     scenePath: Assets/Scenes/Winter9.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 7c2a19ce0a0642ce9270db161330a2e2, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: c1c59407b2e146d0881fa0fbcfd5b2ba, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter10
     displayName: Winter10
     scenePath: Assets/Scenes/Winter10.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 08e89c0e0a6b42939d7e4230565f139e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 75c2d89fcdbc48d6be0ab4944502bf5e, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Winter11
     displayName: Winter11
     scenePath: Assets/Scenes/Winter11.unity
-    cameraBackground: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 1f9c4b73bde7402a9e16f298975d2627, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 285d3602248f4496a91154b55080a6a1, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: SpringIntro
     displayName: Spring1
     scenePath: Assets/Scenes/Spring1.unity
-    cameraBackground: {fileID: 21300000, guid: 2e9aee91d761409ea3e608132aa3b2c8, type: 3}
+    cameraBackground: {fileID: 21300000, guid: a2cfa24863774e5695182b24f321a96a, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 6592d8ec32b1536e9e715b783ca9998a, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Spring1
     displayName: Spring2
     scenePath: Assets/Scenes/Spring2.unity
-    cameraBackground: {fileID: 21300000, guid: 2e9aee91d761409ea3e608132aa3b2c8, type: 3}
+    cameraBackground: {fileID: 21300000, guid: 136fe30e7bb8458189fd06b2f40f3beb, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 922f706b659a4740bf6ad4f3d59ad523, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Spring2
     displayName: Spring3
     scenePath: Assets/Scenes/Spring3.unity
-    cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
-    cameraBackgroundMaterial: {fileID: 2100000, guid: dc91675a0b0324cc7a4eff94ede5fdfb, type: 2}
+    cameraBackground: {fileID: 21300000, guid: 04c3e1a9fba545018447f9a17a2788e9, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: b38d15b1fa5f41ebb48a503d2fbdfa02, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Spring3
     displayName: Spring4
     scenePath: Assets/Scenes/Spring4.unity
-    cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
-    cameraBackgroundMaterial: {fileID: 2100000, guid: dc91675a0b0324cc7a4eff94ede5fdfb, type: 2}
+    cameraBackground: {fileID: 21300000, guid: a2cfa24863774e5695182b24f321a96a, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 6592d8ec32b1536e9e715b783ca9998a, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Spring4
     displayName: Spring5
     scenePath: Assets/Scenes/Spring5.unity
-    cameraBackground: {fileID: 21300000, guid: aad6f4c7dfb34158925e81b900d8b306, type: 3}
-    cameraBackgroundMaterial: {fileID: 2100000, guid: dc91675a0b0324cc7a4eff94ede5fdfb, type: 2}
+    cameraBackground: {fileID: 21300000, guid: 136fe30e7bb8458189fd06b2f40f3beb, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 922f706b659a4740bf6ad4f3d59ad523, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Spring5
     displayName: Spring6
     scenePath: Assets/Scenes/Spring6.unity
-    cameraBackground: {fileID: 21300000, guid: 59d5fb4f6860476ca8ab2e2358054d2f, type: 3}
-    cameraBackgroundMaterial: {fileID: 2100000, guid: 425eed7e7ab7449658e94c1059956f2b, type: 2}
+    cameraBackground: {fileID: 21300000, guid: 04c3e1a9fba545018447f9a17a2788e9, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: b38d15b1fa5f41ebb48a503d2fbdfa02, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Spring6
     displayName: Spring7
     scenePath: Assets/Scenes/Spring7.unity
-    cameraBackground: {fileID: 21300000, guid: 59d5fb4f6860476ca8ab2e2358054d2f, type: 3}
-    cameraBackgroundMaterial: {fileID: 2100000, guid: 425eed7e7ab7449658e94c1059956f2b, type: 2}
+    cameraBackground: {fileID: 21300000, guid: a2cfa24863774e5695182b24f321a96a, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 6592d8ec32b1536e9e715b783ca9998a, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn1
     displayName: Autumn1
     scenePath: Assets/Scenes/Autumn1.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: dc7c667c5e124d628a12fd27e4f937c1, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 81d5c35df82e486ebf2ce7d67557ffbf, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn2
     displayName: Autumn2
     scenePath: Assets/Scenes/Autumn2.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: e4a3881853614fe0aeec6854fa5d996e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 9efca8230a134823bd79f554512afd09, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn3
     displayName: Autumn3
     scenePath: Assets/Scenes/Autumn3.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: e4a3e3d6a83b46dda8dcbb21e67aaf33, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 74df1326717148a294fd2a8d024db619, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn4
     displayName: Autumn4
     scenePath: Assets/Scenes/Autumn4.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: dc7c667c5e124d628a12fd27e4f937c1, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 81d5c35df82e486ebf2ce7d67557ffbf, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn5
     displayName: Autumn5
     scenePath: Assets/Scenes/Autumn5.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: e4a3881853614fe0aeec6854fa5d996e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 9efca8230a134823bd79f554512afd09, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn6
     displayName: Autumn6
     scenePath: Assets/Scenes/Autumn6.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: e4a3e3d6a83b46dda8dcbb21e67aaf33, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 74df1326717148a294fd2a8d024db619, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn7
     displayName: Autumn7
     scenePath: Assets/Scenes/Autumn7.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: dc7c667c5e124d628a12fd27e4f937c1, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 81d5c35df82e486ebf2ce7d67557ffbf, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   - id: Autumn8
     displayName: Autumn8
     scenePath: Assets/Scenes/Autumn8.unity
-    cameraBackground: {fileID: 21300000, guid: 0720647ad73541399f273d966c77cebb, type: 3}
+    cameraBackground: {fileID: 21300000, guid: e4a3881853614fe0aeec6854fa5d996e, type: 3}
+    cameraBackgroundMaterial: {fileID: 2100000, guid: 9efca8230a134823bd79f554512afd09, type: 2}
+    cameraBackgroundPan: {x: 0, y: 0.035}
+    cameraBackgroundHorizontalRepeatSpeed: 0.19
+    cameraBackgroundVerticalAnchor: 0.6
     music: {fileID: 0}
   menuMusic: {fileID: 0}
   buttonSound: {fileID: 0}

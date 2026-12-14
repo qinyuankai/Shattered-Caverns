@@ -6523,11 +6523,11 @@ RectTransform:
   - {fileID: 1816561693091967472}
   m_Father: {fileID: 8024828821880754806}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.066}
-  m_AnchorMax: {x: 0.5, y: 0.066}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 286, y: 58}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 24, y: 20}
+  m_SizeDelta: {x: 238, y: 54}
+  m_Pivot: {x: 0, y: 0}
 --- !u!222 &6487389794812059392
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7032,7 +7032,7 @@ MonoBehaviour:
   transition: {fileID: 6211205689511811973}
   eventSystem: {fileID: 7651364009914484801}
   levelMapBackground: {fileID: 21300000, guid: 155a86aabc10a48deaebca0c5f4d3244, type: 3}
-  levelTierBoard: {fileID: 21300000, guid: 8739d29a330f14aa4956416866035a03, type: 3}
+  levelPlatformTile: {fileID: 550001002, guid: ef9166ee513648dda0e774e7744b9699, type: 3}
   levelEntrances:
   - {fileID: 468579373, guid: 3611ef41d5b67402d9eae90e5f94dfbd, type: 3}
   - {fileID: 360508148, guid: 3611ef41d5b67402d9eae90e5f94dfbd, type: 3}
