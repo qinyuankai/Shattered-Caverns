@@ -121,7 +121,7 @@ public static class GameFlowValidation
         if (explorer == null || explorer.GetComponent<PlayerVisualAnimation>() == null
             || AssetDatabase.GetAssetPath(explorer) != "Assets/Prefab/Player.prefab")
             throw new Exception("Assign the Player prefab's SpriteRenderer with PlayerVisualAnimation for the level select explorer");
-        if (GetSpriteField(ui, "levelPlatformTile") == null)
+        if (GetSpriteField(ui, "levelPlatformArt") == null)
             throw new Exception("Assign a platform Sprite for the level select map");
         string[] fields = { "levelMapBackground" };
         foreach (string field in fields)
@@ -197,13 +197,13 @@ public static class GameFlowValidation
                     GameObject confirmation = Get<GameObject>(ui, "quitConfirmation");
                     Require(startPrompt != null && startPrompt.gameObject.activeInHierarchy && !startPrompt.raycastTarget
                         && quit.gameObject.activeInHierarchy && mainMenu.GetComponentsInChildren<Button>().Length == 1
-                        && !confirmation.activeSelf, "Main menu exposes only the quit button and keeps confirmation closed");
+                        && mainMenu.GetComponentsInChildren<Button>(true).Length == 3
+                        && !confirmation.activeSelf, "Main menu contains only the quit controls and keeps confirmation closed");
                     quit.onClick.Invoke();
                     ui.StartGame();
                     Require(confirmation.activeInHierarchy && mainMenu.activeInHierarchy, "Quit requires confirmation and blocks starting");
                     confirmation.transform.Find("Card/CancelButton").GetComponent<Button>().onClick.Invoke();
                     Require(!confirmation.activeSelf && mainMenu.activeInHierarchy, "Cancel returns to the main menu");
-                    Require(!Get<Button>(ui, "continueButton").interactable, "Continue is disabled without progress");
                     TestSaveNormalization(flow);
                     ui.StartGame(); step = 10; break;
                 case 10:
@@ -223,18 +223,6 @@ public static class GameFlowValidation
                     Require(flow.State == GameFlowState.MainMenu && SceneManager.GetActiveScene().path == flow.Configuration.MainMenuScenePath
                         && Get<GameObject>(ui, "mainMenuPanel").activeSelf && !Get<GameObject>(ui, "levelSelectPanel").activeSelf,
                         "The map's back button loads the main menu scene");
-                    ui.OpenSettings();
-                    Require(Get<GameObject>(ui, "settingsPanel").activeSelf, "Settings opens via its controller");
-                    Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == Get<Slider>(ui, "masterSlider").gameObject,
-                        "Settings focus the master volume slider");
-                    Get<Slider>(ui, "masterSlider").value = 0.4f;
-                    Get<Slider>(ui, "musicSlider").value = 0.3f;
-                    Get<Slider>(ui, "soundSlider").value = 0.2f;
-                    ui.Back();
-                    GameSaveStore loaded = new GameSaveStore(flow.Configuration);
-                    Require(Mathf.Approximately(loaded.Data.masterVolume, 0.4f)
-                        && Mathf.Approximately(loaded.Data.musicVolume, 0.3f)
-                        && Mathf.Approximately(loaded.Data.soundVolume, 0.2f), "Volume sliders persist and reload");
                     ui.StartGame(); step = 12; break;
                 case 12:
                     Require(flow.State == GameFlowState.LevelSelect, "Start can reopen the level select scene");
@@ -265,7 +253,18 @@ public static class GameFlowValidation
                     Require(flow.State == GameFlowState.Paused && Time.timeScale == 0, "Pause freezes gameplay");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
                         == ui.transform.Find("PausePanel/ResumeButton").gameObject, "Pause focuses Resume");
-                    ui.OpenSettings(); ui.Back();
+                    Click(ui, "PausePanel/SettingsButton");
+                    Require(Get<GameObject>(ui, "settingsPanel").activeSelf, "Settings opens via its controller");
+                    Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == Get<Slider>(ui, "masterSlider").gameObject,
+                        "Settings focus the master volume slider");
+                    Get<Slider>(ui, "masterSlider").value = 0.4f;
+                    Get<Slider>(ui, "musicSlider").value = 0.3f;
+                    Get<Slider>(ui, "soundSlider").value = 0.2f;
+                    ui.Back();
+                    GameSaveStore loaded = new GameSaveStore(flow.Configuration);
+                    Require(Mathf.Approximately(loaded.Data.masterVolume, 0.4f)
+                        && Mathf.Approximately(loaded.Data.musicVolume, 0.3f)
+                        && Mathf.Approximately(loaded.Data.soundVolume, 0.2f), "Volume sliders persist and reload");
                     Require(flow.State == GameFlowState.Paused && Time.timeScale == 0, "Settings return preserves pause");
                     flow.ResumeGame();
                     Require(flow.State == GameFlowState.Playing && Time.timeScale == 1, "Resume restores gameplay");
@@ -305,11 +304,7 @@ public static class GameFlowValidation
                     Require(flow.State == GameFlowState.MainMenu, "Back from level selection restores the main menu");
                     Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
                         == null, "Main menu leaves keyboard focus clear");
-                    Require(Get<Button>(ui, "continueButton").interactable, "Saved level enables Continue");
                     Require(Mathf.Approximately(flow.AudioPlayer.MasterVolume, 0.4f), "Audio settings survive scene changes");
-                    ui.ContinueGame(); step = 4; break;
-                case 4:
-                    Require(flow.State == GameFlowState.Playing, "Continue loads last level");
                     TestAudio(flow);
                     Require(errors.Count == 0, "No runtime errors during flow validation");
                     Finish(null); break;
@@ -414,15 +409,30 @@ public static class GameFlowValidation
         PlayerVisualAnimation animation = Get<SpriteRenderer>(ui, "levelExplorer").GetComponent<PlayerVisualAnimation>();
         Sprite idleSprite = (Sprite)new SerializedObject(animation).FindProperty("idle.Sprite").objectReferenceValue;
         Require(cavern.parent.Find("Backdrop").GetComponent<Image>().sprite == GetSpriteField(ui, "levelMapBackground")
-            && route.Find("RockTier_1/Tile").GetComponent<Image>().sprite == GetSpriteField(ui, "levelPlatformTile")
+            && route.Find("RockTier_1").GetComponent<Image>().sprite == GetSpriteField(ui, "levelPlatformArt")
             && explorerSprite.sprite == idleSprite,
-            "Map uses standalone platform tiles and the Player prefab's idle sprite");
+            "Map uses illustrated ledges and the Player prefab's idle sprite");
         Require(cavern.GetComponent<Image>() == null && cavern.GetComponentInChildren<RectMask2D>() == null
             && route.GetComponentsInChildren<RawImage>().Length == 0, "Map has no inset frame, clipping panel, or tier backdrop");
         Require(cavern.Find("Page") == null && cavern.Find("NextPage") == null && cavern.Find("PreviousPage") == null,
             "Continuous map has no paging controls");
+        const int doorsPerRow = 4;
         Image[] doors = Get<Image[]>(map, "doors");
         Require(doors.Length == flow.Configuration.Levels.Count, "Every configured level has one entrance");
+        var boardRect = (RectTransform)cavern;
+        var viewportRect = (RectTransform)cavern.parent;
+        Require(Mathf.Abs(boardRect.rect.width * boardRect.localScale.x - viewportRect.rect.width) < 0.01f,
+            "The platform group fills the viewport horizontally");
+        int tierCount = (doors.Length + doorsPerRow - 1) / doorsPerRow;
+        for (int i = 0; i + 2 < tierCount; i++)
+        {
+            var upper = (RectTransform)route.Find("RockTier_" + (i + 1));
+            var lower = (RectTransform)route.Find("RockTier_" + (i + 2));
+            float overlap = Mathf.Min(upper.anchoredPosition.x + upper.rect.width, lower.anchoredPosition.x + lower.rect.width)
+                - Mathf.Max(upper.anchoredPosition.x, lower.anchoredPosition.x);
+            Require(Mathf.Approximately(overlap, 210f), "Adjacent alternating ledges share a six-tile overlap");
+        }
+        bool canScroll = Get<float>(map, "initialTop") - Get<float>(map, "bottom") > boardRect.rect.height;
         for (int i = 0; i < doors.Length; i++)
             for (int j = Mathf.Max(0, i - 3); j < i; j++)
                 if (doors[i].sprite == doors[j].sprite) throw new Exception("Repeated entrance within four doors");
@@ -440,7 +450,10 @@ public static class GameFlowValidation
         Require(firstRunFrame != idleSprite && explorerSprite.sprite != firstRunFrame, "Movement advances the run animation");
         reset.Invoke(map, firstDoor);
 
-        for (int frame = 0; frame < 60 && player.anchoredPosition.x < doors[1].rectTransform.anchoredPosition.x; frame++)
+        var firstLedge = (RectTransform)route.Find("RockTier_1");
+        var nextLedge = (RectTransform)route.Find("RockTier_2");
+        float overlapCenter = (firstLedge.rect.width + nextLedge.anchoredPosition.x) * 0.5f;
+        for (int frame = 0; frame < 360 && player.anchoredPosition.x < overlapCenter; frame++)
             move.Invoke(map, new object[] { 1f, 1f / 60f });
         Require((bool)drop.Invoke(map, null), "The first ledge allows dropping through");
         move.Invoke(map, new object[] { 0f, 1f / 60f });
@@ -466,15 +479,15 @@ public static class GameFlowValidation
             && Mathf.Approximately(player.anchoredPosition.y, groundY), "The explorer lands at door 00");
         for (int i = 0; i < doors.Length; i++)
         {
-            int row = i / 3;
-            float direction = row % 2 == 0 ? 1f : -1f;
+            int row = i / doorsPerRow;
             if (Get<int>(map, "floor") != row)
             {
                 float fromY = player.anchoredPosition.y;
+                float dropDirection = row % 2 == 0 ? -1f : 1f;
                 bool airborne = false;
                 for (int frame = 0; frame < 360 && Get<int>(map, "floor") != row; frame++)
                 {
-                    move.Invoke(map, new object[] { -direction, 1f / 60f });
+                    move.Invoke(map, new object[] { dropDirection, 1f / 60f });
                     if (Get<int>(map, "floor") >= 0) continue;
                     airborne = true;
                     enter.Invoke(map, null);
@@ -483,8 +496,12 @@ public static class GameFlowValidation
                 Require(airborne && Get<int>(map, "floor") == row && player.anchoredPosition.y < fromY,
                     "Walking off the open end drops onto tier " + (row + 1));
             }
+            float doorX = doors[i].rectTransform.anchoredPosition.x;
             for (int frame = 0; frame < 360 && Get<int>(map, "nearby") != i; frame++)
+            {
+                float direction = Mathf.Sign(doorX - player.anchoredPosition.x);
                 move.Invoke(map, new object[] { direction, 1f / 60f });
+            }
             Require(Get<int>(map, "nearby") == i && Get<int>(map, "floor") == row
                 && doors[i].transform.Find("Number").GetComponent<TMP_Text>().text == i.ToString("00"),
                 "Walking reaches the matching numbered door " + i.ToString("00"));
@@ -494,12 +511,7 @@ public static class GameFlowValidation
                 if (Get<int>(map, "entering") >= 0) throw new Exception("Locked door accepted entry");
             }
         }
-        if (doors.Length > 12)
-        {
-            Require(Get<float>(map, "cameraOffset") > 0f, "Walking past door 11 scrolls down to the next tier");
-            Require(doors[12].gameObject.activeInHierarchy, "Door 12 remains part of the same route");
-        }
-        int lastTier = (doors.Length - 1) / 3;
+        int lastTier = (doors.Length - 1) / doorsPerRow;
         if (lastTier >= 3)
         {
             float y = player.anchoredPosition.y;
@@ -518,7 +530,7 @@ public static class GameFlowValidation
         Require(Get<int>(map, "nearby") == lastDoor && Get<int>(map, "floor") == lastTier
             && player.anchoredPosition == doors[lastDoor].rectTransform.anchoredPosition,
             "Reopening places the explorer at the saved level's entrance");
-        if (lastTier >= 4)
+        if (canScroll && lastTier >= 4)
             Require(Get<float>(map, "cameraOffset") > 0f, "Reopening scrolls to the saved entrance immediately");
         reset.Invoke(map, firstDoor);
         Require(Get<int>(map, "nearby") == 0 && flow.SaveStore.Data.lastLevelId == lastLevelId,

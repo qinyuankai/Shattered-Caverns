@@ -2,10 +2,8 @@ using UnityEngine;
 
 public enum LevelFlowTriggerAction
 {
-    CompleteLevel,
-    FailLevel,
-    RespawnPlayer,
-    RestartLevel
+    CompleteLevel = 0,
+    RestartLevel = 3
 }
 
 [RequireComponent(typeof(Collider2D))]
@@ -23,7 +21,7 @@ public class LevelFlowTrigger : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (action != LevelFlowTriggerAction.FailLevel && other.isTrigger) return;
+        if (other.isTrigger) return;
         if (hasTriggered || !IsPlayer(other)) return;
 
         GameFlowController flow = GameFlowController.Instance;
@@ -35,10 +33,6 @@ public class LevelFlowTrigger : MonoBehaviour
             case LevelFlowTriggerAction.CompleteLevel:
                 flow.CompleteLevel();
                 break;
-            case LevelFlowTriggerAction.RespawnPlayer:
-                flow.RespawnPlayer();
-                break;
-            case LevelFlowTriggerAction.FailLevel:
             case LevelFlowTriggerAction.RestartLevel:
                 flow.RestartLevel();
                 break;

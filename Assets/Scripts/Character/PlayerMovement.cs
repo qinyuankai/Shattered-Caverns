@@ -69,11 +69,13 @@ public class PlayerMovement : MonoBehaviour
             horizontalInput = 0f;
             verticalInput = 0f;
             jumpRequested = false;
+            SetRunningSound(false);
         }
     }
 
     internal void RespawnAt(Vector3 position)
     {
+        SetRunningSound(false);
         SetHorizontalInputInverted(false);
         ClearClimb();
         ResetDandelionFlight();
@@ -131,6 +133,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnDisable()
     {
+        SetRunningSound(false);
         ClearClimb();
         ResetDandelionFlight();
     }
@@ -178,12 +181,19 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        bool wasFalling = !HasGroundSupport && CurrentState == PlayerMovementState.Falling;
         HasGroundSupport = CheckGroundSupport();
         SyncFrozenState();
 
         if (isFrozen)
         {
             return;
+        }
+
+        if (wasFalling && HasGroundSupport && inputEnabled)
+        {
+            GameFlowController flow = GameFlowController.Instance;
+            flow?.AudioPlayer.PlaySound(flow.Configuration.LandSound);
         }
 
         if (waitingForLandingAfterThaw && !skipFirstThawLandingCheck && HasGroundSupport)
@@ -200,6 +210,19 @@ public class PlayerMovement : MonoBehaviour
         jumpRequested = false;
         UpdateState(HasGroundSupport);
         UpdateFacingDirection();
+        SetRunningSound(inputEnabled && CurrentState == PlayerMovementState.Running);
+    }
+
+    private void SetRunningSound(bool running)
+    {
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.SetRunLoop(running ? flow.Configuration.RunSound : null);
+    }
+
+    private void PlayJumpSound()
+    {
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(flow.Configuration.JumpSound);
     }
 
     private void ApplyMovement()
@@ -216,6 +239,7 @@ public class PlayerMovement : MonoBehaviour
         if (jumped)
         {
             velocity.y = jumpVelocity;
+            PlayJumpSound();
         }
 
         bool carryingDandelion = IsCarryingDandelion;
@@ -268,6 +292,7 @@ public class PlayerMovement : MonoBehaviour
         SetFlightGravity(isClimbing);
         velocity = new Vector2(horizontalInput * moveSpeed,
             isClimbing ? verticalInput * climbSpeed : jumpVelocity);
+        if (!isClimbing) PlayJumpSound();
         return true;
     }
 
@@ -348,6 +373,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (isFrozen)
         {
+            SetRunningSound(false);
             ClearClimb();
             ResetDandelionFlight();
             constraintsBeforeFreeze = playerRigidbody.constraints;

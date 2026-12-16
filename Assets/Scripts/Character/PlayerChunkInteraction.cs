@@ -121,7 +121,7 @@ public class PlayerChunkInteraction : MonoBehaviour
         {
             if (Input.GetKeyDown(KeyCode.F))
             {
-                TryEnterInteractionState();
+                TryEnterInteractionState(flow);
             }
 
             return;
@@ -177,6 +177,7 @@ public class PlayerChunkInteraction : MonoBehaviour
                 placementRotation = Mathf.Repeat(placementRotation + rotationDelta, 360f);
                 ApplyPlacementPreview();
             }
+            flow.AudioPlayer.PlaySound(flow.Configuration.RotateChunkSound);
         }
         else if (isPlacing && Input.GetKeyDown(KeyCode.R))
         {
@@ -231,20 +232,20 @@ public class PlayerChunkInteraction : MonoBehaviour
         return new ChunkInteractionCandidate(placementAvailability, sourceChunk, direction, targetCenter, availableChunkCount);
     }
 
-    private void TryEnterInteractionState()
+    private void TryEnterInteractionState(GameFlowController flow)
     {
         ChunkInteractionCandidate candidate = GetInteractionCandidate();
         switch (candidate.Availability)
         {
             case ChunkInteractionAvailability.CanRotateCurrentChunk:
                 BeginRotation(candidate.SourceChunk);
-                return;
+                break;
             case ChunkInteractionAvailability.CanRemove:
                 selectedChunk = candidate.TargetChunk;
                 selectedChunk.SetBackgroundTint(Color.red, interactionTintStrength);
                 FocusCameraForInteraction(candidate.SourceChunk, selectedChunk);
                 SetInteractionState(PlayerChunkInteractionState.Removing);
-                return;
+                break;
             case ChunkInteractionAvailability.CanPlace:
                 selectedAvailableChunkIndex = 0;
                 placementRotation = 0f;
@@ -253,8 +254,12 @@ public class PlayerChunkInteraction : MonoBehaviour
                 placementTargetCenter = candidate.TargetCenter;
                 SelectAvailableChunk(selectedAvailableChunkIndex);
                 SetInteractionState(PlayerChunkInteractionState.Placing);
+                break;
+            default:
+                flow.AudioPlayer.PlaySound(flow.Configuration.BlockedChunkInteractionSound);
                 return;
         }
+        flow.AudioPlayer.PlaySound(flow.Configuration.EnterChunkInteractionSound);
     }
 
     private void BeginRotation(ChunkController currentChunk)
@@ -363,9 +368,9 @@ public class PlayerChunkInteraction : MonoBehaviour
 
     private void ConfirmRemoving()
     {
-        if (selectedChunk != null)
+        if (selectedChunk != null && levelManager.TrySetChunkPlaced(selectedChunk.ChunkId, false))
         {
-            levelManager.TrySetChunkPlaced(selectedChunk.ChunkId, false);
+            PlayChunkChangeSound();
         }
 
         ExitInteraction();
@@ -386,7 +391,14 @@ public class PlayerChunkInteraction : MonoBehaviour
             return;
         }
 
+        PlayChunkChangeSound();
         ExitInteraction();
+    }
+
+    private void PlayChunkChangeSound()
+    {
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(flow.Configuration.ConfirmChunkChangeSound);
     }
 
     public void CancelCurrentInteraction()

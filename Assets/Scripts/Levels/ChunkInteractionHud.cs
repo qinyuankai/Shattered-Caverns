@@ -106,10 +106,10 @@ public class ChunkInteractionHud : MonoBehaviour
         display.gameObject.SetActive(false);
     }
 
-    public void Bind(PlayerChunkInteraction source)
+    public void Bind(PlayerChunkInteraction source, string seasonalArtKey)
     {
         interaction = source;
-        activeStyle = ResolveStyle();
+        activeStyle = ResolveStyle(seasonalArtKey);
         freezeController = source != null && activeStyle != null && activeStyle.freezeRadius > 0f
             ? source.GetComponent<PlayerFreezeController>()
             : null;
@@ -129,15 +129,14 @@ public class ChunkInteractionHud : MonoBehaviour
         display.gameObject.SetActive(false);
     }
 
-    private SeasonalStyle ResolveStyle()
+    private SeasonalStyle ResolveStyle(string seasonalArtKey)
     {
-        if (interaction == null) return null;
+        if (interaction == null || string.IsNullOrEmpty(seasonalArtKey)) return null;
 
-        string sceneName = interaction.gameObject.scene.name;
         foreach (SeasonalStyle style in seasonalStyles)
         {
             if (!string.IsNullOrEmpty(style.scenePrefix) && style.icons != null && style.icons.IsComplete
-                && sceneName.StartsWith(style.scenePrefix, StringComparison.Ordinal))
+                && seasonalArtKey.StartsWith(style.scenePrefix, StringComparison.Ordinal))
                 return style;
         }
         return null;

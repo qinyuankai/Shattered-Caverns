@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Tilemaps;
 
 public sealed class AutumnDoor : MonoBehaviour
 {
@@ -15,10 +14,12 @@ public sealed class AutumnDoor : MonoBehaviour
 
     [SerializeField] private Vector2Int sizeInCells = Vector2Int.one;
     [SerializeField] private MoveDirection openDirection;
+    [SerializeField] private bool avoidExitCell;
     [SerializeField, Min(0.01f)] private float moveSpeed = 5f;
     [SerializeField] private BoxCollider2D doorCollider;
     [SerializeField] private SpriteRenderer doorRenderer;
 
+    private ChunkController chunk;
     private AutumnLever lever;
     private Vector3 moveTarget;
     private bool isMoving;
@@ -36,6 +37,7 @@ public sealed class AutumnDoor : MonoBehaviour
 
     private void Awake()
     {
+        chunk = GetComponentInParent<ChunkController>();
         Vector2 size = FootprintSize;
         Vector2 center = (size - Vector2.one) * 0.5f;
         doorCollider.size = size;
@@ -52,9 +54,14 @@ public sealed class AutumnDoor : MonoBehaviour
         return true;
     }
 
-    internal bool TrySetOpen(bool isOpen)
+    internal bool IsPlaced(LevelManager levelManager)
     {
-        if (isMoving) return false;
+        return isActiveAndEnabled && (chunk == null || (levelManager != null && levelManager.IsChunkPlaced(chunk)));
+    }
+
+    internal bool TrySetOpen(bool isOpen, LevelManager levelManager)
+    {
+        if (isMoving || !IsPlaced(levelManager)) return false;
 
         Vector2 direction = GetOpenDirection();
         if (direction == Vector2.zero) return false;
@@ -63,12 +70,12 @@ public sealed class AutumnDoor : MonoBehaviour
         Vector3 step = transform.TransformVector(direction);
         if (step == Vector3.zero) return false;
 
-        HashSet<Vector2Int> blockedCells = CollectBlockedCells();
+        HashSet<Vector2Int> mechanismCells = CollectMechanismCells();
         Vector2Int footprint = FootprintSize;
         int distance = direction.x != 0f ? footprint.x : footprint.y;
         Vector3 start = transform.position;
         Vector3 candidate = start + step * distance;
-        while (OverlapsBlockedCells(candidate, blockedCells))
+        while (OverlapsBlockedCells(candidate, levelManager, mechanismCells))
         {
             distance++;
             candidate = start + step * distance;
@@ -99,26 +106,10 @@ public sealed class AutumnDoor : MonoBehaviour
         Physics2D.SyncTransforms();
     }
 
-    private HashSet<Vector2Int> CollectBlockedCells()
+    private HashSet<Vector2Int> CollectMechanismCells()
     {
         var blockedCells = new HashSet<Vector2Int>();
         var scene = gameObject.scene;
-        foreach (ChunkController chunk in FindObjectsByType<ChunkController>(FindObjectsSortMode.None))
-        {
-            Tilemap tilemap = chunk.SolidTilemap;
-            if (chunk.gameObject.scene != scene || tilemap == null || !tilemap.gameObject.activeInHierarchy)
-            {
-                continue;
-            }
-
-            foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
-            {
-                if (tilemap.HasTile(cell) && tilemap.GetColliderType(cell) != Tile.ColliderType.None)
-                {
-                    blockedCells.Add(WorldCell(tilemap.GetCellCenterWorld(cell)));
-                }
-            }
-        }
 
         foreach (AutumnDoor door in FindObjectsByType<AutumnDoor>(FindObjectsSortMode.None))
         {
@@ -134,7 +125,7 @@ public sealed class AutumnDoor : MonoBehaviour
         {
             if (lever.gameObject.scene == scene)
             {
-                blockedCells.Add(WorldCell(lever.transform.position));
+                blockedCells.Add(LevelManager.ToWorldCell(lever.transform.position));
             }
         }
 
@@ -142,18 +133,29 @@ public sealed class AutumnDoor : MonoBehaviour
         {
             if (portal.gameObject.scene == scene)
             {
-                blockedCells.Add(WorldCell(portal.transform.position));
+                blockedCells.Add(LevelManager.ToWorldCell(portal.transform.position));
+            }
+        }
+
+        if (avoidExitCell)
+        {
+            foreach (GameObject exit in GameObject.FindGameObjectsWithTag("Exit"))
+            {
+                if (exit.scene == scene)
+                {
+                    blockedCells.Add(LevelManager.ToWorldCell(exit.transform.position));
+                }
             }
         }
 
         return blockedCells;
     }
 
-    private bool OverlapsBlockedCells(Vector3 origin, HashSet<Vector2Int> blockedCells)
+    private bool OverlapsBlockedCells(Vector3 origin, LevelManager levelManager, HashSet<Vector2Int> mechanismCells)
     {
         foreach (Vector2Int cell in GetFootprintCells(origin))
         {
-            if (blockedCells.Contains(cell)) return true;
+            if (mechanismCells.Contains(cell) || levelManager?.HasSolidTile(cell) == true) return true;
         }
 
         return false;
@@ -168,14 +170,9 @@ public sealed class AutumnDoor : MonoBehaviour
         {
             for (int x = 0; x < footprint.x; x++)
             {
-                yield return WorldCell(origin + right * x + up * y);
+                yield return LevelManager.ToWorldCell(origin + right * x + up * y);
             }
         }
-    }
-
-    private static Vector2Int WorldCell(Vector3 center)
-    {
-        return new Vector2Int(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.y));
     }
 
     private Vector2 GetOpenDirection()

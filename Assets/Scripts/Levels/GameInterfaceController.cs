@@ -41,8 +41,6 @@ public class GameInterfaceController : MonoBehaviour
     [SerializeField] private Image[] pauseButtonArtwork = System.Array.Empty<Image>();
     [SerializeField] private Image pauseOverlay;
     [SerializeField] private Image chunkCollectionOverlay;
-    [SerializeField] private Button continueButton;
-    [SerializeField] private TMP_Text continueLabel;
     [SerializeField] private Button nextLevelButton;
     [SerializeField] private Button retryButton;
     [SerializeField] private Image resultCardArtwork;
@@ -51,7 +49,7 @@ public class GameInterfaceController : MonoBehaviour
     [SerializeField] private TMP_FontAsset chunkCollectionFont;
     [SerializeField] private TMP_FontAsset levelNumberFont;
     [SerializeField] private Sprite levelMapBackground;
-    [SerializeField] private Sprite levelPlatformTile;
+    [SerializeField] private Sprite levelPlatformArt;
     [SerializeField] private Sprite[] levelEntrances;
     [SerializeField] private SpriteRenderer levelExplorer;
     [SerializeField] private LevelSelectMap.Layout tierLayout = new LevelSelectMap.Layout();
@@ -112,14 +110,22 @@ public class GameInterfaceController : MonoBehaviour
         }
         if (flow.State == GameFlowState.BrowsingChunks)
         {
-            if (Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.Escape)) flow.CloseChunkCollection();
+            if (Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.Escape))
+            {
+                ClickSound();
+                flow.CloseChunkCollection();
+            }
             return;
         }
         if (Input.GetKeyDown(KeyCode.B) && flow.State == GameFlowState.Playing
             && activePanel == null && chunkCollectionPanel != null)
         {
             if (levelManager == null) levelManager = FindObjectOfType<LevelManager>();
-            if (levelManager != null) flow.OpenChunkCollection();
+            if (levelManager != null)
+            {
+                flow.OpenChunkCollection();
+                if (flow.State == GameFlowState.BrowsingChunks) ClickSound();
+            }
         }
         if (Input.GetKeyDown(KeyCode.Escape) && flow.State != GameFlowState.Loading)
         {
@@ -157,21 +163,22 @@ public class GameInterfaceController : MonoBehaviour
         if (System.Array.Exists(KeyboardKeys, Input.GetKeyDown)) StartGame();
     }
 
-    public void ShowScene(bool isLevel, PlayerChunkInteraction chunkInteraction, string sceneName)
+    public void ShowScene(bool isLevel, PlayerChunkInteraction chunkInteraction, string seasonalArtKey)
     {
         levelManager = FindObjectOfType<LevelManager>();
-        if (chunkInteractionHud != null) chunkInteractionHud.Bind(isLevel ? chunkInteraction : null);
-        if (seasonalCeiling != null) seasonalCeiling.Bind(isLevel ? sceneName : null);
-        ApplySeasonalSkin(isLevel ? sceneName : null);
+        string artKey = isLevel ? seasonalArtKey : null;
+        if (chunkInteractionHud != null) chunkInteractionHud.Bind(isLevel ? chunkInteraction : null, artKey);
+        if (seasonalCeiling != null) seasonalCeiling.Bind(artKey);
+        ApplySeasonalSkin(artKey);
         hudPanel.SetActive(isLevel);
         SetPanel(null);
     }
 
-    private void ApplySeasonalSkin(string sceneName)
+    private void ApplySeasonalSkin(string seasonalArtKey)
     {
-        SeasonalSkin skin = string.IsNullOrEmpty(sceneName) ? null : System.Array.Find(seasonalSkins, style =>
+        SeasonalSkin skin = string.IsNullOrEmpty(seasonalArtKey) ? null : System.Array.Find(seasonalSkins, style =>
             style != null && !string.IsNullOrEmpty(style.scenePrefix)
-            && sceneName.StartsWith(style.scenePrefix, System.StringComparison.Ordinal));
+            && seasonalArtKey.StartsWith(style.scenePrefix, System.StringComparison.Ordinal));
 
         if (pauseCardArtwork != null) pauseCardArtwork.overrideSprite = skin?.pauseCard;
         foreach (Image button in pauseButtonArtwork)
@@ -201,15 +208,6 @@ public class GameInterfaceController : MonoBehaviour
 
     private void RefreshState()
     {
-        string lastLevelId = flow.SaveStore.Data.lastLevelId;
-        GameLevelDefinition lastLevel = flow.Configuration.FindLevel(lastLevelId);
-        continueButton.interactable = lastLevel != null && flow.SaveStore.IsUnlocked(lastLevelId);
-        if (continueLabel != null)
-        {
-            continueLabel.color = continueButton.interactable
-                ? new Color(0.9f, 0.94f, 0.91f)
-                : new Color(0.56f, 0.53f, 0.49f);
-        }
         switch (flow.State)
         {
             case GameFlowState.MainMenu:
@@ -248,7 +246,6 @@ public class GameInterfaceController : MonoBehaviour
         if (flow != null && flow.State == GameFlowState.MainMenu && activePanel == mainMenuPanel && !quitConfirmation.activeSelf)
             OpenLevelSelect();
     }
-    public void ContinueGame() { ClickSound(); flow.ContinueGame(); }
     public void RestartLevel() { ClickSound(); flow.RestartLevel(); }
     public void ReturnToMainMenu() { ClickSound(); flow.ReturnToMainMenu(); }
     public void ReturnToLevelSelect()
@@ -295,7 +292,7 @@ public class GameInterfaceController : MonoBehaviour
         if (levelSelectMap == null)
         {
             levelSelectMap = new LevelSelectMap((RectTransform)levelSelectPanel.transform, levelNumberFont,
-                flow, tierLayout, levelMapBackground, levelPlatformTile, levelEntrances,
+                flow, tierLayout, levelMapBackground, levelPlatformArt, levelEntrances,
                 levelExplorer.GetComponent<PlayerVisualAnimation>());
             levelSelectPanel.transform.Find("BackButton").SetAsLastSibling();
             CreateUnlockAllLevelsButton();

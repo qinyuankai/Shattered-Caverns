@@ -6,11 +6,11 @@ using UnityEngine.UI;
 internal sealed class LevelSelectMap
 {
     [System.Serializable]
-    internal struct Platform
+    private readonly struct Platform
     {
-        public float left;
-        public float right;
-        public float surface;
+        public readonly float left;
+        public readonly float right;
+        public readonly float surface;
 
         public Platform(float left, float right, float surface)
         {
@@ -23,20 +23,17 @@ internal sealed class LevelSelectMap
     [System.Serializable]
     internal sealed class Layout
     {
-        public Vector2 mapSize = new Vector2(812f, 734f);
+        [Min(1)] public float platformWidth = 920f;
         [Min(1)] public float platformHeight = 35f;
+        [Min(0)] public float platformOverlap = 210f;
+        [Min(1)] public float rowSpacing = 160f;
         [Min(1)] public float entranceWidth = 134f;
         [Min(1)] public float walkSpeed = 205f;
         [Min(1)] public float jumpSpeed = 560f;
         [Min(1)] public float gravity = 950f;
-        public Platform[] platforms =
-        {
-            new Platform(6, 635, 574), new Platform(168, 806, 422),
-            new Platform(6, 635, 263), new Platform(6, 806, 94)
-        };
     }
 
-    private const int DoorsPerRow = 3;
+    private const int DoorsPerRow = 4;
     private const float ExplorerHeight = 58f;
     private const float ExplorerSpriteOrigin = ExplorerHeight * 0.4f;
     private const float EntryDuration = 0.28f;
@@ -71,7 +68,7 @@ internal sealed class LevelSelectMap
     private float landingTime;
 
     public LevelSelectMap(RectTransform panel, TMP_FontAsset font, GameFlowController flow, Layout layout,
-        Sprite backdrop, Sprite platformTile, Sprite[] entrances, PlayerVisualAnimation explorerAnimation)
+        Sprite backdrop, Sprite platformArt, Sprite[] entrances, PlayerVisualAnimation explorerAnimation)
     {
         this.flow = flow;
         this.layout = layout;
@@ -84,14 +81,17 @@ internal sealed class LevelSelectMap
         cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         cover.aspectRatio = backdrop.rect.width / backdrop.rect.height;
 
-        board = Rect(panel, "TierMap", layout.mapSize);
+        int count = flow.Configuration.Levels.Count;
+        int rowCount = Mathf.Max(1, (count + DoorsPerRow - 1) / DoorsPerRow);
+        float rowOffset = Mathf.Max(0f, layout.platformWidth - layout.platformOverlap);
+        float mapWidth = rowCount > 2 ? layout.platformWidth + rowOffset : layout.platformWidth;
+        board = Rect(panel, "TierMap", new Vector2(mapWidth, 1f));
         content = Rect(board, "Route", Vector2.zero);
         content.anchorMin = content.anchorMax = content.pivot = Vector2.zero;
 
-        int count = flow.Configuration.Levels.Count;
-        platforms = new Platform[Mathf.Max(layout.platforms.Length, Mathf.CeilToInt(count / (float)DoorsPerRow))];
-        initialTop = layout.mapSize.y - 4f;
-        bottom = BuildTerrain(platformTile);
+        platforms = new Platform[rowCount];
+        initialTop = layout.rowSpacing;
+        bottom = BuildTerrain(platformArt, mapWidth);
         doors = new Image[count];
         numbers = new TMP_Text[count];
         completionMarks = new Image[count];
@@ -120,15 +120,16 @@ internal sealed class LevelSelectMap
             Vector2 size = new Vector2(width, width * mouth.rect.height / mouth.rect.width);
             int row = i / DoorsPerRow;
             int column = i % DoorsPerRow;
-            Platform ledge = layout.platforms[RoutePlatform(row)];
-            float along = (column + 0.68f) / (DoorsPerRow + 0.18f);
-            if (row % 2 == 1) along = 1f - along;
+            Platform ledge = platforms[row];
+            float inset = layout.entranceWidth * 0.8f;
+            float fromEdge = Mathf.Lerp(inset, layout.platformWidth - inset, column / (DoorsPerRow - 1f));
+            float doorX = row % 2 == 0 ? ledge.left + fromEdge : ledge.right - fromEdge;
             Image door = Picture(content, "Door_" + i.ToString("00"), mouth, size);
             doors[i] = door;
             RectTransform rect = door.rectTransform;
             rect.anchorMin = rect.anchorMax = Vector2.zero;
             rect.pivot = BottomCenter;
-            rect.anchoredPosition = new Vector2(Mathf.Lerp(ledge.left, ledge.right, along), platforms[row].surface);
+            rect.anchoredPosition = new Vector2(doorX, ledge.surface);
 
             TMP_Text label = Label(rect, "Number", font, new Vector2(44f, 32f), 24f);
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = BottomCenter;
@@ -153,46 +154,24 @@ internal sealed class LevelSelectMap
         SetExplorerSprite(idle, 1f);
     }
 
-    private int RoutePlatform(int row)
+    private float BuildTerrain(Sprite art, float mapWidth)
     {
-        if (row == 0) return 0;
-        return row % 2 == 0 ? 2 : 1;
-    }
-
-    private float BuildTerrain(Sprite tile)
-    {
-        const float bandHeight = 160f;
-        const float belowSurface = 54f;
-        const float inset = 4f;
-        Platform[] samples = layout.platforms;
-        float tileWidth = layout.platformHeight * tile.rect.width / tile.rect.height;
-        float top = initialTop;
         for (int row = 0; row < platforms.Length; row++)
         {
             bool last = row == platforms.Length - 1;
-            Platform sample = samples[last ? samples.Length - 1 : RoutePlatform(row)];
-            float sourceTop = row == 0 && !last ? initialTop : sample.surface + bandHeight - belowSurface;
-            float sourceBottom = last ? inset : sample.surface - belowSurface;
-            float height = sourceTop - sourceBottom;
-            float surface = top - (sourceTop - sample.surface);
-            platforms[row] = new Platform(sample.left, sample.right, surface);
+            float width = last ? mapWidth : layout.platformWidth;
+            float left = row % 2 == 0 ? 0f : mapWidth - width;
+            float surface = -row * layout.rowSpacing;
+            platforms[row] = new Platform(left, left + width, surface);
 
-            float width = sample.right - sample.left;
-            int tileCount = Mathf.Max(1, Mathf.RoundToInt(width / tileWidth));
-            float step = width / tileCount;
-            RectTransform ledge = Rect(content, "RockTier_" + (row + 1), new Vector2(width, layout.platformHeight));
+            float height = layout.platformHeight * (width / layout.platformWidth);
+            RectTransform ledge = Picture(content, "RockTier_" + (row + 1), art, new Vector2(width, height)).rectTransform;
             ledge.anchorMin = ledge.anchorMax = Vector2.zero;
             ledge.pivot = Vector2.up;
-            ledge.anchoredPosition = new Vector2(sample.left, surface);
-            for (int i = 0; i < tileCount; i++)
-            {
-                var segment = Picture(ledge, "Tile", tile, new Vector2(step, layout.platformHeight)).rectTransform;
-                segment.anchorMin = segment.anchorMax = segment.pivot = Vector2.up;
-                segment.anchoredPosition = Vector2.right * (i * step);
-            }
-            top -= height;
+            ledge.anchoredPosition = new Vector2(left, surface);
         }
-        return top;
+
+        return platforms[platforms.Length - 1].surface - layout.rowSpacing * 0.5f;
     }
 
     public void Open()
@@ -224,9 +203,12 @@ internal sealed class LevelSelectMap
 
     private void FitBoard()
     {
-        float scale = Mathf.Min(viewport.rect.width / (board.sizeDelta.x + 44f), viewport.rect.height / 941f);
+        Vector2 viewportSize = viewport.rect.size;
+        if (viewportSize.x <= 0f || viewportSize.y <= 0f) return;
+
+        float scale = viewportSize.x / board.sizeDelta.x;
         board.localScale = new Vector3(scale, scale, 1f);
-        board.anchoredPosition = new Vector2(0f, viewport.rect.height * 0.012f);
+        board.sizeDelta = new Vector2(board.sizeDelta.x, viewportSize.y / scale);
     }
 
     private void Follow(float dt)

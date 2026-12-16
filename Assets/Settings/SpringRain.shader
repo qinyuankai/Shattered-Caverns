@@ -5,6 +5,7 @@ Shader "Shattered Caverns/Spring Rain"
         [NoScaleOffset] _MainTex ("Rain Texture", 2D) = "white" {}
         _TileSize ("Texture Size in World Units", Float) = 4
         _FallSpeed ("Fall Speed in World Units per Second", Float) = 7.5
+        _HorizontalSway ("Horizontal Sway in World Units", Float) = 0
         _EdgeFadeWidth ("Exposed Side Fade Width", Range(0, 0.5)) = 0.1
     }
 
@@ -30,6 +31,7 @@ Shader "Shattered Caverns/Spring Rain"
             CBUFFER_START(UnityPerMaterial)
                 float _TileSize;
                 float _FallSpeed;
+                float _HorizontalSway;
                 float _EdgeFadeWidth;
             CBUFFER_END
 
@@ -54,7 +56,15 @@ Shader "Shattered Caverns/Spring Rain"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                half4 rain = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.rainUV);
+                float2 uv = input.rainUV;
+                if (_HorizontalSway > 0.0)
+                {
+                    float phase = TWO_PI * frac(uv.x + 2.0 * uv.y);
+                    float sway = sin(_Time.y + phase) * _HorizontalSway;
+                    uv.x -= sway / max(_TileSize, 0.001);
+                }
+
+                half4 rain = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
                 float2 distanceToSides = float2(input.cellEdges.x, 1.0 - input.cellEdges.x);
                 float2 fade = smoothstep(0.0, max(_EdgeFadeWidth, 0.0001), distanceToSides);
                 fade = lerp(float2(1.0, 1.0), fade, input.cellEdges.yz);

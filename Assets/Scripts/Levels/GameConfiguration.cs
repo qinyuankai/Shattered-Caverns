@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 [Serializable]
@@ -8,34 +9,123 @@ public class GameLevelDefinition
     public string id;
     public string displayName;
     public string scenePath;
-    public Sprite cameraBackground;
-    public Material cameraBackgroundMaterial;
-    public Vector2 cameraBackgroundPan;
-    [Range(0f, 1f)] public float cameraBackgroundHorizontalRepeatSpeed;
-    [Range(-1f, 1f)] public float cameraBackgroundVerticalAnchor;
+    public string seasonalArtOverride;
     public AudioClip music;
 }
 
 [CreateAssetMenu(menuName = "Shattered Caverns/Game Configuration")]
 public class GameConfiguration : ScriptableObject
 {
+    [Serializable]
+    private sealed class SeasonalWorldBackdrop
+    {
+        public string scenePrefix;
+        public Sprite[] sprites = Array.Empty<Sprite>();
+        [Range(0f, 1f)] public float lightingInfluence;
+
+        public bool MatchesScene(string sceneName)
+        {
+            return !string.IsNullOrEmpty(scenePrefix) && sceneName != null
+                && sceneName.StartsWith(scenePrefix, StringComparison.Ordinal);
+        }
+    }
+
+    [SerializeField, Min(1f)] private float worldBackdropTileSize = 32f;
+    [SerializeField] private SeasonalWorldBackdrop[] seasonalWorldBackdrops = Array.Empty<SeasonalWorldBackdrop>();
     [SerializeField] private string mainMenuScenePath = "Assets/Scenes/MainMenu.unity";
     [SerializeField] private string levelSelectScenePath = "Assets/Scenes/LevelSelect.unity";
     [SerializeField] private List<GameLevelDefinition> levels = new List<GameLevelDefinition>();
     [SerializeField] private AudioClip menuMusic;
     [SerializeField] private AudioClip buttonSound;
     [SerializeField] private AudioClip completeSound;
+    [SerializeField] private AudioClip runSound;
+    [SerializeField] private AudioClip jumpSound;
+    [SerializeField] private AudioClip landSound;
+    [SerializeField] private AudioClip freezeSound;
+    [SerializeField] private AudioClip thawSound;
+    [SerializeField] private AudioClip enterChunkInteractionSound;
+    [SerializeField] private AudioClip blockedChunkInteractionSound;
+    [SerializeField] private AudioClip rotateChunkSound;
+    [SerializeField] private AudioClip confirmChunkChangeSound;
+    [SerializeField] private AudioClip pickupSound;
+    [SerializeField] private AudioClip leverSound;
+    [SerializeField] private AudioClip teleportSound;
     [SerializeField, Min(0f)] private float transitionDuration = 0.25f;
     [SerializeField, Min(0f)] private float musicFadeDuration = 0.5f;
 
+    public float WorldBackdropTileSize => worldBackdropTileSize;
     public string MainMenuScenePath => mainMenuScenePath;
     public string LevelSelectScenePath => levelSelectScenePath;
     public IReadOnlyList<GameLevelDefinition> Levels => levels;
     public AudioClip MenuMusic => menuMusic;
     public AudioClip ButtonSound => buttonSound;
     public AudioClip CompleteSound => completeSound;
+    internal AudioClip RunSound => runSound;
+    internal AudioClip JumpSound => jumpSound;
+    internal AudioClip LandSound => landSound;
+    internal AudioClip FreezeSound => freezeSound;
+    internal AudioClip ThawSound => thawSound;
+    internal AudioClip EnterChunkInteractionSound => enterChunkInteractionSound;
+    internal AudioClip BlockedChunkInteractionSound => blockedChunkInteractionSound;
+    internal AudioClip RotateChunkSound => rotateChunkSound;
+    internal AudioClip ConfirmChunkChangeSound => confirmChunkChangeSound;
+    internal AudioClip PickupSound => pickupSound;
+    internal AudioClip LeverSound => leverSound;
+    internal AudioClip TeleportSound => teleportSound;
     public float TransitionDuration => transitionDuration;
     public float MusicFadeDuration => musicFadeDuration;
+
+    public string GetSeasonalArtKey(string scenePath)
+    {
+        string artOverride = FindScene(scenePath)?.seasonalArtOverride;
+        return string.IsNullOrEmpty(artOverride) ? Path.GetFileNameWithoutExtension(scenePath) : artOverride;
+    }
+
+    public Sprite FindWorldBackdrop(string scenePath, out float lightingInfluence)
+    {
+        string artKey = GetSeasonalArtKey(scenePath);
+        SeasonalWorldBackdrop backdrop = Array.Find(seasonalWorldBackdrops, entry =>
+            entry != null && entry.MatchesScene(artKey));
+        lightingInfluence = backdrop?.lightingInfluence ?? 0f;
+        if (backdrop?.sprites == null || backdrop.sprites.Length == 0)
+        {
+            return null;
+        }
+
+        int levelIndex = -1;
+        int seasonalLevelCount = 0;
+        foreach (GameLevelDefinition level in levels)
+        {
+            if (!backdrop.MatchesScene(Path.GetFileNameWithoutExtension(level?.scenePath)))
+            {
+                continue;
+            }
+
+            if (level.scenePath == scenePath)
+            {
+                levelIndex = seasonalLevelCount;
+            }
+            seasonalLevelCount++;
+        }
+
+        int backdropCount = backdrop.sprites.Length;
+        int levelsPerBackdrop = seasonalLevelCount / backdropCount;
+        int extraLevels = seasonalLevelCount % backdropCount;
+        int backdropIndex = 0;
+        while (backdropIndex < backdropCount - 1)
+        {
+            int levelsInGroup = levelsPerBackdrop + (backdropIndex < extraLevels ? 1 : 0);
+            if (levelIndex < levelsInGroup)
+            {
+                break;
+            }
+
+            levelIndex -= levelsInGroup;
+            backdropIndex++;
+        }
+
+        return backdrop.sprites[backdropIndex];
+    }
 
     public GameLevelDefinition FindLevel(string id)
     {

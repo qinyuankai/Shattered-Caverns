@@ -92,4 +92,10 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Autumn8.unity
     guid: 73a8d168e1754fe58e3f4d8f49efb597
+  - enabled: 1
+    path: Assets/Scenes/Autumn9.unity
+    guid: 800f5bdb224b5af689a93c9b4bb734de
+  - enabled: 1
+    path: Assets/Scenes/WinterAutumn.unity
+    guid: c7a846633d5c5dd0886f047f0aa3e2b4
   m_configObjects: {}

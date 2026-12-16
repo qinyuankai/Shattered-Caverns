@@ -68,7 +68,7 @@ public sealed class PlayerAutumnInteraction : MonoBehaviour
             nearestDistance = distance;
         }
 
-        if (nearestLever != null) nearestLever.Toggle();
+        if (nearestLever != null) nearestLever.Toggle(levelManager);
     }
 
     private bool HasClearLeverPath(Vector2 playerCenter, Vector2 leverCenter, AutumnLever lever)
@@ -121,6 +121,8 @@ public sealed class PlayerAutumnInteraction : MonoBehaviour
         previousCenter = center;
         nextTeleportTime = Time.fixedTime + portalCooldown;
         chunkTracker.RefreshAtCurrentPosition();
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(flow.Configuration.TeleportSound);
     }
 
     private void ResetPortalState()

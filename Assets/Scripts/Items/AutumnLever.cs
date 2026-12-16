@@ -23,13 +23,14 @@ public sealed class AutumnLever : MonoBehaviour
 
     private void Start()
     {
-        if (isPulled && (!hasDoor || !door.TrySetOpen(true))) isPulled = false;
+        if (isPulled && (!hasDoor || !door.TrySetOpen(true, FindObjectOfType<LevelManager>())))
+            isPulled = false;
         UpdateVisual();
     }
 
     internal bool CanToggle(LevelManager levelManager)
     {
-        return hasDoor && door != null && isActiveAndEnabled &&
+        return hasDoor && door != null && isActiveAndEnabled && door.IsPlaced(levelManager) &&
             (chunk == null || (levelManager != null && levelManager.IsChunkPlaced(chunk)));
     }
 
@@ -43,13 +44,15 @@ public sealed class AutumnLever : MonoBehaviour
         return (closest - center).sqrMagnitude <= radiusSquared;
     }
 
-    internal void Toggle()
+    internal void Toggle(LevelManager levelManager)
     {
         bool nextState = !isPulled;
-        if (!door.TrySetOpen(nextState)) return;
+        if (!door.TrySetOpen(nextState, levelManager)) return;
 
         isPulled = nextState;
         UpdateVisual();
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(flow.Configuration.LeverSound);
     }
 
     private void UpdateVisual()

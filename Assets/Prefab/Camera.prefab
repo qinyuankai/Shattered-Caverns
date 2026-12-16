@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3397640935455222776}
   - component: {fileID: 6999323942717623770}
   - component: {fileID: 7731141310670666648}
+  - component: {fileID: 601839775427371962}
   m_Layer: 0
   m_Name: Camera
   m_TagString: MainCamera
@@ -159,3 +160,28 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
+--- !u!114 &601839775427371962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1928856362500175701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5941953505285b638ba013afe78dbc56, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  styles:
+  - scenePrefix: Winter
+    openMaterial: {fileID: 2100000, guid: 82d74f3f5b175f67b8917266c011ec24, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 5b2fc0665cb559058dbf8e254e157f4b, type: 2}
+  - scenePrefix: Spring
+    openMaterial: {fileID: 2100000, guid: 2847fad0827a496d81e2a0111c1c2c9e, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 8e1a78ad91f25964bed83d1e25d9c70e, type: 2}
+  - scenePrefix: Summer
+    openMaterial: {fileID: 2100000, guid: 08fb44ed2a4f5b17920b722cb88cdb57, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 3482371e40465ad5ba0848fb482f575a, type: 2}
+  - scenePrefix: Autumn
+    openMaterial: {fileID: 2100000, guid: d5afbacde71554748f10b6f05a15e1ed, type: 2}
+    groundMaterial: {fileID: 2100000, guid: 8d31430c0e3250a39acdf32c8ed762f4, type: 2}

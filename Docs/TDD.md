@@ -71,7 +71,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 - 玩家移动由 `PlayerMovement` 组件负责，组件挂载于玩家根对象。
 - 玩家根对象使用 `Rigidbody2D` 参与 2D 物理模拟。
 - 玩家实体碰撞箱统一继承 `Player` 预制体的竖向 `CapsuleCollider2D`，尺寸为 `0.4×0.7`、局部偏移 `(0, -0.01)`。胶囊底部位于局部 Y = -0.36。围巾尾和冻冰特效属于视觉效果。
-- 玩家 `Rigidbody2D` 启用插值（`Interpolate`），用于减小物理更新频率与画面渲染频率不同步造成的视觉抖动。
+- 玩家 `Rigidbody2D` 启用插值（`Interpolate`），用于减小物理更新频率与画面渲染频率不同步造成的视觉抖动。碰撞检测使用 `Continuous`，减少高速移动穿过实体碰撞体的情况。
 
 ### 2.输入
 
@@ -203,9 +203,9 @@ Chunk
 - `SolidTilemap` 使用 `Solid` Layer 和 `Solid` Tag。
 - 背景和装饰 Tilemap 根据绘制用途设置 Sorting Layer，非实体装饰不添加碰撞体。
 - 当前基础墙体 Tile 使用 `Assets/Settings/Tiles` 下的 Tile 资源和 Tile Palette 进行关卡绘制。
-- 冬季六关的实体瓦片使用 `WinterIce` Rule Tile，按同一 SolidTilemap 的上下左右邻格选择 16 种霜边组合，每种组合通过两帧表现轻微霜光。贴图缩放为每格 128 像素，使用 Point 过滤，碰撞仍为整格 Sprite 碰撞。区块启用时由 `ChunkController` 刷新瓦片。
+- 冬季关卡的实体瓦片使用 `WinterIce` Rule Tile，按同一 SolidTilemap 的上下左右邻格选择 16 种霜边组合，每种组合通过两帧表现轻微霜光。贴图缩放为每格 128 像素，使用 Point 过滤。全部 32 张 Sprite 均显式配置覆盖整格的正方形碰撞轮廓。区块启用时由 `ChunkController` 刷新瓦片。
 - `Level0` 和春季七关的普通实体瓦片共用 `SpringRock` Rule Tile。它按同一 `SolidTilemap` 的上下左右邻格匹配 16 种组合，每种组合从两张静态岩面变体中按瓦片位置选取一张。岩面用棕灰大色面和窄色阶区分单格，外露顶边的青苔连续衔接。贴合边铺满整格，圆角只应用于同时外露的两条边。图集为每张切片四周外扩 2 像素的边缘颜色，切片为 64×64 像素，使用 Point 过滤和整格 Sprite 碰撞。区块启用时刷新瓦片，日照亮暗仍只应用于冻僵区块。
-- `Autumn1` 至 `Autumn8` 的普通实体瓦片使用 `AutumnRock` Rule Tile。它沿用春季的 16 种邻接组合、64×64 切片和整格碰撞。每条规则用两帧循环表现枯黄草边的轻微明暗变化，各格使用相同播放速度，岩面与轮廓保持稳定。
+- `Autumn1` 至 `Autumn9` 的普通实体瓦片使用 `AutumnRock` Rule Tile。它沿用春季的 16 种邻接组合、64×64 切片和整格碰撞。每条规则用两帧循环表现枯黄草边的轻微明暗变化，各格使用相同播放速度，岩面与轮廓保持稳定。
 - 基础墙体使用 `Assets/Settings/PhysicsMaterials/DefaultWall2D.physicsMaterial2D` 作为统一的 2D 物理材质；具体摩擦和弹性参数由该资源集中维护。
 - 区块边界碰撞体与实体碰撞体分开设置，`Boundary` 不用于阻挡角色移动。
 
@@ -302,8 +302,8 @@ Chunk
 
 ### 10.天气机关
 
-- 关卡初始化、应用放置或旋转预览、还原预览及确认放置或拿下后，`LevelManager` 同步 2D 物理变换，按活动区块重算 `WeatherGrid`，再发出布局变更事件。网格按世界坐标的一单位格缓存直射光、反射光和雨。直射光和雨沿世界向下传播，日照和降雨开关取采样格所属区块。区块上边紧邻的一行空格沿用下方区块的配置，贴合另一区块时以该区块配置为准。实体瓦片格阻断光和雨且记为无光。镜子格收到光时记为受光格并反射，雨到镜子时停止。以镜子格和入射方向组合去重，终止重复反射。
-- `SpringRainVisual` 挂在 `LevelManager/SpringRain` 上。布局变更后，用活动区块内实际淋雨的空气格重建一张网格，渲染在 Effects 排序层。所有雨格按世界坐标共用 `SpringRain` 纹理，4×4 格平铺，以每秒 7.5 格向世界下方滚动，随游戏时间暂停。相邻雨格连续采样，临空侧边在格内渐隐 0.1 格，接触岩石或镜子的边缘直接截止。平铺尺寸、速度和渐隐宽度由雨效材质配置。
+- 关卡初始化、应用放置或旋转预览、还原预览及确认放置或拿下后，`LevelManager` 同步 2D 物理变换，扫描活动区块的 `SolidTilemap`，将有碰撞的瓦片按世界格心登记到地形占格缓存。天气与秋季门共用这份缓存。`LevelManager` 随后重算 `WeatherGrid`，再发出布局变更事件。网格按世界坐标的一单位格缓存直射光、反射光和雨。直射光和雨沿世界向下传播，日照和降雨开关取采样格所属区块。区块上边紧邻的一行空格沿用下方区块的配置，贴合另一区块时以该区块配置为准。只有配置了碰撞的地形瓦片格会阻断光和雨，且记为无光。镜子格收到光时记为受光格并反射，雨到镜子时停止。以镜子格和入射方向组合去重，终止重复反射。
+- `SpringRainVisual` 挂在 `LevelManager/SpringRain` 上。布局变更后，用活动区块内实际淋雨的空气格重建一张网格，渲染在 Effects 排序层。所有雨格按世界坐标共用 `SpringRain` 纹理，4×4 格平铺，以每秒 7.5 格向世界下方滚动，随游戏时间暂停。相邻雨格连续采样，临空侧边在格内渐隐 0.1 格，接触岩石或镜子的边缘直接截止。平铺尺寸、速度和渐隐宽度由雨效材质配置。春 1–7 在每个区块实例上启用 `hasRain`，包含开局未放置的区块。
 - `WinterLighting` 挂在 `LevelManager` 预制体上，监听区块布局变更。在存在可冻僵区块时，天气网格为活动区块内的受光格记录传播方向，镜子格记录反射出射方向。同格同方向的光合并，每条不同方向在格心复用一对场景灯和背景灯。区块外的采样格和区块间空隙只用于天气计算。两种灯的亮区均为 1×1 格，局部下方对准光的传播方向。场景灯 `WinterSunlightCell` 为 Freeform Light 2D，局部左右各渐暗 0.4 格，底部渐暗带宽 1.8 格、高 0.6 格，上方直接截止。底部与两侧渐暗相接，沿传播方向的衰减由关卡管理预制体的 `Foreground Bottom Fade Bias` 加快，默认值为 0.4。场景灯作用于 Default、Environment 和 Characters 排序层。背景灯 `WinterBackgroundSunlightCell` 为 Sprite Light 2D，只作用于 Background 排序层。关卡内的背景灯共用一张运行时生成的光照遮罩，局部左右各渐暗 0.4 格，下方渐暗 0.6 格，上方直接截止。关卡管理预制体的 `Background Side Fade Bias` 默认为 0.4。值越大，左右渐暗带内的亮度下降越快。两种灯的渐暗宽度由 `LevelManager` 预制体配置，灯光强度均为 1.2。使用默认受光材质的远景按 0.5 的比例混合原色与受光色。冬季全局光强乘以 0.25，退出时复原。`CavernsRenderer2D` 的形状灯使用 `MaxShapeLight`，在 URP 光照纹理中将全局光和各形状灯贡献按像素取最大值。多个白色方形灯重叠时亮度上限为单灯最大强度 1.2。天气机关查询空气格。实体瓦片格没有独立灯光，仍可受到相邻格灯光的渐暗边缘影响。
 - `WinterMirror` 挂在所属区块下。预制体使用一格大小的 `Solid` 碰撞箱支撑角色，镜面的反射由世界格查询处理。镜面随区块旋转和镜像，两侧入射均按同一镜面反射。贴图以 64 PPU 导入。
 - `SunlightBud` 和 `AbsorbentMoss` 预制体作为所属区块的子对象摆放，在 `FixedUpdate` 查询关卡天气网格。花苞读取根节点中心的世界上方一格，只响应直射光。苔藓读取干态碰撞箱世界顶边中点正上方的格，吸水达到阈值后停止查雨。
@@ -321,8 +321,8 @@ Chunk
 
 ### 11.秋季机关
 
-- `AutumnDoor` 使用矩形 `Solid` BoxCollider2D。在 Inspector 中用 `Size In Cells` 配置宽高，默认 1×1，门根节点放在门体左下角那一格的中心。场景运行时按占格同步碰撞箱与平铺渲染范围。门面使用单格 64×64 铜板 Sprite 横竖平铺。区块浏览按相同占格绘制门面，包含尚未激活的区块。选中预制体实例时可用 Gizmos 查看范围。`Open Direction` 配置门的本地方向，随区块旋转或镜像。拉下和拉起都从门的当前位置开始，分别沿指定方向和反方向查找。横向以门宽、竖向以门高为最小距离，每次追加一格。查询时按世界单位网格收集占用格。有碰撞的地形瓦片按格心登记，其他门按配置尺寸逐格登记，拉杆和本场景中启用的传送口各占一格。候选位置只检查整扇门是否占用相同格子。找到首个可完整容纳门的位置后，按父对象的局部坐标保存目标，使区块重新放置、旋转或镜像后仍能继续移动。根节点在 FixedUpdate 中按 Move Speed 匀速移动并同步 2D 物理，预制体默认每秒 5 格。移动中的门登记当前占格与目标占格，到位后可再次切换拉杆。Gizmos 用黄色显示当前位置，青色显示配置方向上的第一个候选位置。`AutumnLever` 在 Inspector 指定唯一目标门。拉杆本身无碰撞体，仍在门的停靠判定中占一格。
-- `PlayerAutumnInteraction` 在普通游玩时按配置键（默认 G）查找本场景的可用拉杆。将角色外围交互圈的中心换算到拉杆本地坐标，取拉杆 1×1 范围内的最近点，与世界空间圆形半径比较。随后用 Linecast 从角色刚体中心检查到拉杆中心，只检测 Solid 层的非触发碰撞体，并排除角色与拉杆自身及其子对象。按距离选最近且未被遮挡的拉杆并切换。开门状态由拉杆保存，并决定渲染器使用拨上或拨下的 64×64 Sprite。区块启用或禁用不重置状态。
+- `AutumnDoor` 使用矩形 `Solid` BoxCollider2D。在 Inspector 中用 `Size In Cells` 配置宽高，默认 1×1，门根节点放在门体左下角那一格的中心。场景运行时按占格同步碰撞箱与平铺渲染范围。门面使用单格 64×64 铜板 Sprite 横竖平铺。区块浏览按相同占格绘制门面，包含尚未激活的区块。选中预制体实例时可用 Gizmos 查看范围。`Open Direction` 配置门的本地方向，随区块旋转或镜像。拉下和拉起都从门的当前位置开始，分别沿指定方向和反方向查找。横向以门宽、竖向以门高为最小距离，每次追加一格。查询时复用关卡的地形占格缓存，并即时收集机关占用格。其他门按配置尺寸逐格登记，拉杆和本场景中启用的传送口各占一格。秋 9 的两扇门启用 `Avoid Exit Cell`，将本场景已激活的出口格也计入停靠检查。候选位置只检查整扇门是否占用相同格子。找到首个可完整容纳门的位置后，按父对象的局部坐标保存目标，使区块重新放置、旋转或镜像后仍能继续移动。根节点在 FixedUpdate 中按 Move Speed 匀速移动并同步 2D 物理，预制体默认每秒 5 格。移动中的门登记当前占格与目标占格，到位后可再次切换拉杆。Gizmos 用黄色显示当前位置，青色显示配置方向上的第一个候选位置。`AutumnLever` 在 Inspector 指定唯一目标门。拉杆本身无碰撞体，仍在门的停靠判定中占一格。
+- `PlayerAutumnInteraction` 在普通游玩时按配置键（默认 G）查找本场景的可用拉杆。将角色外围交互圈的中心换算到拉杆本地坐标，取拉杆 1×1 范围内的最近点，与世界空间圆形半径比较。随后用 Linecast 从角色刚体中心检查到拉杆中心，只检测 Solid 层的非触发碰撞体，并排除角色与拉杆自身及其子对象。拉杆和目标门所属区块都须已确认放置，预览时临时激活的区块不会通过检查。按距离选最近且未被遮挡的可用拉杆并切换。门在接受命令时也会检查自身的放置状态。开门状态由拉杆保存，并决定渲染器使用拨上或拨下的 64×64 Sprite。区块启用或禁用不重置状态。
 - 两个 `AutumnPortal` 场景实例互相引用，各自在本地坐标定义 1×1 的中心点检测范围。玩家组件在物理帧检查从外到内的变化。以目标门的世界位置为起点，用 `Physics2D.OverlapPoint` 查询格心是否落在 `Solid` 层的非触发碰撞体内。命中时保持世界 X 坐标不变，每次向世界上方移动一格，首个未命中的格心即为落点。传送保留世界速度，更新玩家所在区块，默认冷却 0.3 秒，并在中心离开到达端前锁住该端。尚未正式放置的区块上的传送门不可用。预制体使用中心对齐的 64×64 铜环紫光 Sprite，绕中心旋转 90° 时各像素重合。
 
 ## 六、待补充技术章节
@@ -352,7 +352,7 @@ Chunk
 ### 1.资源与启动
 
 - `Assets/Scenes/MainMenu.unity` 为构建列表首场景，`Assets/Scenes/Level0.unity` 为第 0 关。
-- `Assets/Resources/GameApplication.prefab` 包含 `GameFlowController`、两个音频播放器、EventSystem 与 uGUI Canvas。
+- `Assets/Resources/GameApplication.prefab` 包含 `GameFlowController`、背景音乐、单次音效和跑步循环三个音源、EventSystem 与 uGUI Canvas。
 - `GameFlowController` 在场景加载前实例化该 Prefab，并使用 `DontDestroyOnLoad` 保留；不需要在每个关卡重复放置管理器。
 - 同一 Prefab 内的 UI、音频与流程引用均序列化绑定。关卡中的玩家与交互组件在场景加载后查找。
 - UI 采用 uGUI 和 TextMeshPro。Canvas 使用 1600×900 参考分辨率与 Scale With Screen Size。
@@ -360,19 +360,19 @@ Chunk
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。继续、选关和设置的独立主菜单按钮保持停用。
 - 全局 UI 预制体将 `QuitButton` 和 `QuitConfirmation` 绑定至界面控制器。退出按钮使用 `MainMenuQuitIcon.png`，位于左下角。点击按钮或按 Esc 打开确认层并屏蔽主菜单选关输入。取消或 Esc 关闭确认层，确认或 Enter 通过 `GameFlowController.QuitGame` 保存并退出。
-- `LevelSelectMap` 在独立场景 `Assets/Scenes/LevelSelect.unity` 中通过全局 UI 的 `LevelSelectPanel` 生成连续的 uGUI 洞窟路线。主菜单开始按钮及关卡内的选关按钮均加载该场景，返回按钮与 Esc 加载主菜单场景。地图每层最多三扇门，角色逐层下落，视野跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
-- 地图的全屏洞窟背景、独立平台瓦片、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关通过同物体上的 `PlayerVisualAnimation` 读取角色预制体的待机、跑动、起跳、空中和落地帧，以 UI Image 随选关小人的移动状态显示。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。站在平台上按 S 时，`LevelSelectMap` 的落地检测跳过当前平台，穿过该平台后恢复检测。最底层始终可以落脚。成功载入关卡时，`GameFlowController` 将关卡 ID 保存到 `lastLevelId`。打开选关时，`LevelSelectMap` 按该 ID 定位洞口，并立即更新小人位置、地图滚动和洞口高亮。没有有效 ID 时使用 00 号洞口。按 R 返回 00 号洞口，存档仍记录上次进入的关卡。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。选关左上角的解锁按钮沿用主菜单退出按钮样式，使用独立的开锁图标。点击时把已配置关卡的 ID 加入 `GameSaveStore` 的解锁列表，保存进度并立即刷新洞口显示。
+- `LevelSelectMap` 在独立场景 `Assets/Scenes/LevelSelect.unity` 中通过全局 UI 的 `LevelSelectPanel` 生成连续的 uGUI 洞窟路线。主菜单开始按钮及关卡内的选关按钮均加载该场景，返回按钮与 Esc 加载主菜单场景。地图每层最多四扇门，按层折返排列。普通平台宽 920 个地图 UI 单位，交错层之间重叠 210 单位，约等于原平台瓦片六格。末层横跨全宽接住下落角色。视野按平台组总宽等比缩放，使左右端贴齐画面，并按实际可视高度跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
+- 地图的全屏洞窟背景、沿用原选关图风格的 `LevelSelectRockPlatform.png`、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关通过同物体上的 `PlayerVisualAnimation` 读取角色预制体的待机、跑动、起跳、空中和落地帧，以 UI Image 随选关小人的移动状态显示。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。站在平台上按 S 时，`LevelSelectMap` 的落地检测跳过当前平台，穿过该平台后恢复检测。最底层始终可以落脚。成功载入关卡时，`GameFlowController` 将关卡 ID 保存到 `lastLevelId`。打开选关时，`LevelSelectMap` 按该 ID 定位洞口，并立即更新小人位置、地图滚动和洞口高亮。没有有效 ID 时使用 00 号洞口。按 R 返回 00 号洞口，存档仍记录上次进入的关卡。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。选关左上角的解锁按钮沿用主菜单退出按钮样式，使用独立的开锁图标。点击时把已配置关卡的 ID 加入 `GameSaveStore` 的解锁列表，保存进度并立即刷新洞口显示。
 - 设置界面使用三个独立音量卡片展示标签、用途说明、滑轨与百分比；打开页面时以 `SetValueWithoutNotify` 同步存档值并默认聚焦总音量，从暂停状态进入和返回时保持全局暂停。
 - 暂停界面使用暖色半透明全屏遮罩、居中的 `PauseMenuCard.png` 岩框，以及复用 `MainMenuStoneButton.png` 的石质按钮。岩框内侧由不透明的 `ContentBacking` 补底。两张图使用 Point 过滤。继续探索为默认焦点，重开按钮使用暖红色提示。「选关界面」与通关面板共用返回选关流程。暂停、恢复和场景切换仍由 `GameFlowController` 执行。
-- GameApplication 按关卡场景名前缀为右上角暂停按钮、暂停面板和 B 键区块浏览切换冬、春、夏、秋配色与素材。暂停按钮与暂停面板内的按钮共用季节底板，区块浏览使用同季箭头和遮罩色。季节 Sprite 存放在 Assets/Art/UI/Seasonal。第 0 关使用基础款。
+- GameApplication 按关卡美术主题切换右上角暂停按钮、暂停面板、通关面板和 B 键区块浏览的配色与素材。暂停与通关面板共用季节卡片和按钮底板，区块浏览使用同季箭头和遮罩色。季节 Sprite 存放在 Assets/Art/UI/Seasonal。第 0 关使用春季界面。
 - `GameInterfaceController` 用 `B` 切换区块浏览。`GameFlowController` 通过 `BrowsingChunks` 状态暂停时间并阻断角色输入，区块操作进行中暂不进入浏览。
 - `ChunkCollectionPanel` 按 `LevelManager.ChunkConfigurations` 的顺序列出 `isMovable` 为真的区块，用 `IsChunkUnlocked` 与 `HasFragment` 确定显示状态。预览方形边长默认为视口高度的 85%，窄窗口时按宽度收缩。
 - `ChunkPreviewGraphic` 使用区块边界、瓦片与 Sprite 的数据生成只读 UI 网格，保留区块当前的旋转和镜像。未激活的矩形瓦片地图通过父级 `Grid` 的格尺寸、格间距与瓦片锚点计算位置。未解锁区块根据碎片总数计算固定的周界分割点，按碎片编号顺时针划分，并以不透明的近黑色覆盖缺失区域。所有区块显示白色边框，边框和分割线共用线宽，两侧各有约一个屏幕像素宽的透明度过渡。已解锁区块直接显示完整预览。
 - `ResultPanel` 在通关时显示，使用当前关卡的暂停岩框、按钮底板与遮罩配色。「选关界面」加载菜单场景后直接打开选关地图，沿用存档记录的上次关卡定位。有下一关时默认聚焦下一关，否则默认聚焦重试。
 - 关卡 HUD 右上角的石质「暂停 Esc」按钮点击调用 `OpenPause`。左上角的 `ChunkInteractionHud` 在普通游玩状态下每帧末读取 `GetInteractionCandidate()`，按候选方向旋转大箭头和阻挡岩石。可放置时弧箭头指向大圆内，可拿下时朝向库存圈。目标是固定区块时显示大箭头和常亮库存数。可放置但库存为空时只显示方向和常亮的 0。放置或拿下模式保留进入前的图标、方向和库存数，期间跳过候选查询，确认或取消后恢复更新。未处于区块内或全局流程阻断游玩时隐藏普通提示。冬季 HUD 直接读取 `PlayerFreezeController.FreezeProgress`，通过 uGUI Image 的 Radial360 填充冬季 HUD 图集中的圆形冰岩 Sprite，从 12 点方向顺时针显示冰岩扇形。达到阈值但尚未真正冻结时保留最后 1% 的缺口。冻结后保留满圆，隐藏方向、取放和库存图标。解冻或计时归零时清除扇形。圆心和半径按冬季图标内缘配置。
 - `ChunkInteractionHud` 默认以 120 个 Canvas 单位为边长，按素材留白定位可见左边缘，并将圆框顶部与 Esc 按钮顶部对齐。在摄像机更新后，从提示左上角默认占位的两个对角发出屏幕射线，与玩家所在的 XY 平面相交。投影区域与玩家当前启用的 SpriteRenderer 边界重叠时，提示向下移动自身 RectTransform 的高度。玩家离开左上角默认占位后，提示回到原位。放置和拿下期间仍更新提示位置。
-- `GameApplication` 预制体统一引用四套季节图标、暂停按钮锚点和库存数字使用的站酷小薇体 SDF。绑定关卡角色时，指示器根据关卡场景名的前缀选择冬、夏、秋图标，春季和第 0 关使用默认春季图标。每套图标包含大圆框、库存圆框、方向箭头、弧形取放箭头和挡墙平板。B 键区块浏览使用 `chunkCollectionFont` 作为独立的序列化字体引用。
-- `SeasonalCeiling` 在关卡加载时根据场景名前缀选择 `Art/Foregrounds` 中的天花板 Sprite。通过 GameHUD 的首个子 Image 固定在屏幕顶部，全宽铺开，最高占屏高 16%。天花板在世界画面上方、HUD 和菜单下方，不接收射线。第 0 关及主菜单没有季节天花板。
+- `GameApplication` 预制体统一引用四套季节图标、暂停按钮锚点和库存数字使用的站酷小薇体 SDF。绑定关卡角色时，指示器根据关卡美术主题选择冬、夏、秋图标，春季和第 0 关使用默认春季图标。每套图标包含大圆框、库存圆框、方向箭头、弧形取放箭头和挡墙平板。B 键区块浏览使用 `chunkCollectionFont` 作为独立的序列化字体引用。
+- `SeasonalCeiling` 在关卡加载时根据美术主题选择 `Art/Foregrounds` 中的天花板 Sprite。通过 GameHUD 的首个子 Image 固定在屏幕顶部，全宽铺开，最高占屏高 16%。天花板在世界画面上方、HUD 和菜单下方，不接收射线。第 0 关使用春季天花板。
 - 主菜单、选关、设置、暂停和结果面板带 0.12 秒 unscaled-time 淡入；淡入不禁用交互，场景加载期间的输入屏蔽仍由 Loading 状态和 Transition CanvasGroup 负责。
 - 全局按钮统一 Hover、Selected、Pressed 和 Disabled 色彩反馈；Canvas 按 1600×900 高度适配，已覆盖 4:3、16:9、16:10 和约 21:9 比例。
 - 中文字体源文件与许可证位于 `Assets/Settings/Fonts`。界面和 TextMeshPro 默认字体使用动态 SDF 的站酷小薇体，缺字时回退到 Noto Sans SC。缝合像素字体 12px 简体比例版已存入字体目录。UI 重建工具读取 TextMeshPro 默认字体。TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
@@ -382,13 +382,15 @@ Chunk
 
 - `Assets/Settings/GameConfiguration.asset` 保存主菜单与选关场景路径和有序关卡列表。
 - 每项包含稳定且唯一的 `id`、显示名称、完整场景路径与音乐资源。
-- 每关可指定摄像机远景 Sprite。`cameraBackgroundMaterial` 留空时使用 Camera 预制体引用的 `CameraBackdrop` 材质。
+- `GameConfiguration.asset` 按场景名前缀配置每季的三套固定远景。`seasonalArtOverride` 可覆盖本关的远景、天花板和界面主题，第 0 关配置为 `Spring`。相机使用 Camera 预制体引用的 `CameraBackdrop` 材质。
 - ID 用于存档，后续不要随意更名；关卡顺序决定下一关与解锁顺序。
 - 新增关卡时同时加入此配置与 Build Settings，并保留原场景 GUID。
-- 当前关卡顺序为 `Level0`、`Winter1` 至 `Winter11`、`Spring1` 至 `Spring7`、`Autumn1` 至 `Autumn8`。第 0 关的出口随所在区块旋转和移动，通关后解锁 `Winter1`。
+- 当前关卡顺序为 `Level0`、`Winter1` 至 `Winter11`、`Spring1` 至 `Spring7`、`Autumn1` 至 `Autumn9`、`WinterAutumn`。第 0 关的出口随所在区块旋转和移动，通关后解锁 `Winter1`。
 - 冬季设计表用 `1` 生成冰块，`-1` 和 `0` 分别定位玩家和过关点，反斜杠生成反光镜。冬 7 的第一区块取 `A:P`，第二区块取 `R:AH` 并略过 `AG`。冬 9、10 的两块分别取 `A1:P16` 和 `A19:P34`。
 - 冬 4 开局固定上方区块。冬 7 预放置第二区块，第一区块由 `Available Chunks` 提供。冬 8、11 各有一个区块。冬 9、10 预放置两个区块，第二区块位于第一区块正左侧。各区块的 `ChunkWeather` 启用冻僵。
-- 冬 7–11 在选关地图中使用 07–11 号洞口，春 1–7 使用 12–18 号洞口，秋 1–8 使用 19–26 号洞口，均由关卡列表自动生成。秋季摄像机远景沿用原配置，统一存入关卡列表。冬 7–11 注册时沿用各场景原有的冬季背景。读取存档时，按当前顺序补解锁已通关关卡的直接下一关，同时保留已有解锁记录。
+- 冬 7–11 在选关地图中使用 07–11 号洞口，春 1–7 使用 12–18 号洞口，秋 1–9 使用 19–27 号洞口，冬秋联合使用 28 号洞口，均由关卡列表自动生成。固定远景按关卡美术主题选取，季内分段仍按实际场景名前缀和关卡列表顺序计算。读取存档时，按当前顺序补解锁已通关关卡的直接下一关，同时保留已有解锁记录。
+- 秋 9 使用设计表 `A1:P16` 和 `A19:P34` 两块，第一块在上，开局均已放置。拉杆 3 和 5 分别控制向下移动的 2×2 门 4 和 6，传送门 2 与 12 配对。
+- 冬秋联合由 16 块已放置区块组成，按表格顺序从左到右摆放，上排 9 块、下排 7 块。每块启用冻结和日照，使用冬季瓦片。斜杠和反斜杠分别放置两种方向的反射镜，编号 2–16 的同号传送门互相配对。
 - 春季工作簿第 0 关至第 6 关对应场景 `Spring1` 至 `Spring7`，按 16×16 格相邻摆放。全空槽留空，带地形的待放置区块按配置由碎片解锁。新增首关的存档 ID 为 `SpringIntro`，顺延的六关保留原存档 ID。
 - `Spring3` 的淋雨藤蔓区块按拿下、旋转和放回流程操作，下层 C 区块由 4 片碎片解锁。
 - `Spring4` 的上层桥从碎片解锁，下层花苞初始受光。图表的 `G` 使用由 16 个单格 ThornHazard 预制体组成的荆棘带。每格使用与枝条轮廓接近的 1×0.171875 矩形 Trigger，属于 Damage 层。玩家主体碰到即重载本关，花苞的阳光检测可以穿过荆棘。
@@ -401,11 +403,10 @@ Chunk
 - `RestartLevel()` 异步重新加载当前关卡，使用场景初始状态。即死伤害可调用此接口。
 - `RespawnPlayer()` 仅在游玩状态有效。它把玩家移回场景加载时记录的世界坐标，取消区块预览，恢复输入方向，清除速度和缓存跳跃，再刷新玩家所属区块。已收集碎片、已确认的区块修改和机关状态随当前场景保留。
 - `LoadLevel(string levelId)`：只加载已解锁且已加入构建列表的关卡。
-- `LoadNextLevel()`、`ReturnToMainMenu()`、`StartGame()`、`ContinueGame()` 提供流程入口。
-- `LevelFlowEvents` 可挂到出口或机关对象，通过 UnityEvent 绑定其公开通关、整关重开和玩家复位方法。旧版失败回调沿用整关重开流程。该组件本身不判断碰撞或通关条件。
-- `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口或伤害区域，使用 Inspector 选择通关、玩家复位或重载当前关卡。旧版失败动作也重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的碰撞体，默认只触发一次。
+- `LoadNextLevel()`、`ReturnToMainMenu()`、`StartGame()` 提供流程入口。
+- `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口或伤害区域，使用 Inspector 选择通关或重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的非 Trigger 碰撞体，默认只触发一次。
 - 在关卡场景中直接摆放玩家，玩家根对象的位置就是出生位置。`GameFlowController` 在加载关卡时将该位置记录在内存中，供 `RespawnPlayer()` 使用。
-- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。第 0 关继承默认贴图，冬、春、秋关卡的出口实例各自覆盖 Sprite 为对应季节款。夏季出口 Sprite 已导入，当前没有夏季场景使用。
+- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。冬、春、秋关卡的出口实例各自覆盖 Sprite 为对应季节款，第 0 关的出口使用春季贴图。夏季出口 Sprite 已导入，当前没有夏季场景使用。
 - 第 0 关及冬、春、秋关卡共用 `Assets/Prefab/FallBoundary.prefab`。`FallBoundary` 的 `Outcome` 可选掉空复位或掉空重开，分别调用 `RespawnPlayer()` 和 `RestartLevel()`，两种模式都只响应玩家实体碰撞体。所有现有关卡继承预制体的掉空重开配置。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.PlacedChunkLayoutChanged` 时更新高度。确认放置、拿下或原地旋转会发出该事件，预览与取消不会发出。更新时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
 - 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。 `Visual` 子对象使用 64 PPU 的岩石钟乳石 Sprite，在渲染器上沿 Y 翻转以对齐朝上的碰撞尖端。
 - 场景切换时取消当前区块预览、禁用移动输入，使用不受 Time.timeScale 影响的淡入淡出，加载期间屏蔽重复加载请求。
@@ -425,14 +426,15 @@ Chunk
 - 读取存档时删除配置中已不存在或重复的关卡 ID，已完成关卡保持解锁，无效最近关卡被清空，修正结果会写回 PlayerPrefs。
 - 返回设置、切换场景、通关、应用暂停与退出时写盘。
 - 不记录玩家位置、碎片实例、区块变换或音乐播放时间；重开使用场景初始状态。
-- `GameAudioPlayer` 管理独立的 MusicPlayer 与 SoundPlayer，实际音量为主音量乘对应通道音量。
-- 配置中的菜单音乐、各关卡音乐、按钮和通关音效可在 Inspector 指定；当前没有正式音频素材，允许为空。
+- `GameAudioPlayer` 分别播放背景音乐、单次音效和跑步循环。实际音量为主音量乘音乐或音效通道音量。跑步循环随关卡角色的地面跑动启停，进入空中、冻结、暂停、区块操作或退出关卡时停止。
+- 主菜单和选关共用一首背景音乐。第 0 关和春季关卡使用春季曲目，冬季关卡与冬秋联合关使用冬季曲目。缺少专曲的关卡将音乐引用留空。
+- 起跳、落地、冻住、解冻、拾取、拉杆和传送按实际发生的事件播放。区块音效分别对应按 F 进入操作、按 F 无法进入、Q／E 旋转和成功确认放置或拿下。选关进洞、主菜单进入选关和界面按钮共用确认音效。
 - `PlayMusic(AudioClip)` 与 `PlaySound(AudioClip)` 可供玩法对象调用；相同背景音乐不会因为重复请求而从头播放。
 - `PlayMusic(AudioClip, float fadeDuration)` 支持先淡出旧音乐、再淡入新音乐；时长为每一段淡变的秒数，0 表示立即切换。重复请求正在切换到的音乐不会重置过渡；新请求取消旧过渡。
 - `StopMusic(float fadeDuration = 0f)` 停止并清空音乐，传入空音乐具有相同效果。`PauseMusic()`／`ResumeMusic()` 保留并恢复播放位置，`IsMusicPaused` 表示接口暂停状态。
 - 淡变使用不受 `Time.timeScale` 影响的时间，音量设置会即时乘入淡变增益；手动暂停音乐时淡变也暂停。游戏暂停与区块操作默认保持背景音乐播放，不自动调用音乐暂停接口。
 - 场景切换通过 `GameConfiguration.MusicFadeDuration` 设置淡变时长，默认每段 0.5 秒；相同音乐跨场景保持播放。接口入口为 `GameFlowController.Instance.AudioPlayer`，应在全局流程初始化后调用。
-- 接入素材时，在 `Assets/Settings/GameConfiguration.asset` 的 `Menu Music`、各关卡 `Music` 和对应音效字段拖入 AudioClip；`Music Fade Duration` 调整切换时长。音乐循环由播放器保证；空引用不会阻止流程运行。音量沿用现有设置与存档。
+- 音乐放在 `Assets/Audio/Music`，音效放在 `Assets/Audio/SoundEffects`。通过 `Assets/Settings/GameConfiguration.asset` 配置菜单音乐、每关音乐和各事件音效。背景音乐循环播放，切换速度由 `Music Fade Duration` 控制。音量沿用现有设置与存档。
 
 ### 6.Editor 工具与验证
 
@@ -444,20 +446,18 @@ Chunk
 - `Tools > Shattered Caverns > Apply Result Redesign` 通过 Unity API 将结果遮罩、中央卡片、状态强调条和按钮层级应用到共用结果面板。
 - `Tools > Shattered Caverns > Apply HUD Redesign` 将现有 HUD 精简到暂停按钮。界面重建工具会生成连续选关面板并接好素材与字体。
 - `Tools > Shattered Caverns > Apply Interface Polish` 为五个主要面板配置 CanvasGroup，并统一按钮状态色和 CanvasScaler 适配设置。
-- `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、连续选关、进洞、菜单焦点、区块浏览、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面、音频与继续游戏。
+- `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、连续选关、进洞、菜单焦点、区块浏览、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面和音频。
 - 验证报告输出到被忽略的 `Logs/GameFlowValidation.txt`；测试前备份该存档键，退出测试后恢复，不影响玩家进度。
 - 验证器临时允许后台运行，避免编辑器失去焦点时停止场景帧而导致超时。
 - 实际通过项数以 `Logs/GameFlowValidation.txt` 为准。
 ## 关卡背景配置
 
-摄像机按正交视口等比覆盖远景。区块的 `Background` 节点挂载半透明方形 Sprite，默认隐藏，只在 F 键操作预览时染色显示。
+每个季节在 `GameConfiguration.asset` 中按 1、2、3 号顺序引用三张图，分别对应 `[Season]CaveWall`、`[Season]CaveWall02`、`[Season]CaveWall03`。按关卡列表中的季内顺序分成三个连续区间。各背景先分配「该季关卡数 ÷ 3」的整数部分，余数为 1 时给 1 号多分一关，余数为 2 时给 1、2 号各多分一关。每关使用对应区间的一张图。未注册但场景名匹配季节的测试关卡使用该季 1 号背景。第 0 关使用春季 1 号远景，单列于春季七关的分段之外。
 
-关卡条目的 `cameraBackgroundPan` 按视口宽高设置远景在各轴上的最大单侧位移比例，默认 `(0, 0)`。启用后，摄像机根据玩家在当前关卡区块总边界内的位置，让远景向相反方向移动。远景的等比缩放会覆盖完整视口与移动余量，单区块固定镜头中也可显示视差。
+纹理使用 Full Rect Sprite，沿横竖两轴重复。`CameraController` 为固定远景创建 `CameraBackdrop` 的材质实例，直接绑定对应纹理，着色器在视口内按世界坐标取样。开局以已放置区块包络的左边缘和下边缘作为平铺起点，横竖每 32 个世界单位重复一次，对齐标准区块网格的每两格边界。平铺起点在本关内固定。秋冬保留 0.5 的受光比例。
 
-将 `cameraBackgroundHorizontalRepeatSpeed` 设为正值后，远景横向连续平铺，玩家的水平位移决定滚动相位。该值表示玩家每移动一单位时远景移动的比例，以普通跟随镜头的尺寸为基准。此模式优先于 `cameraBackgroundPan` 的水平分量，竖向仍使用原有的裁切和偏移。循环图使用左右可衔接、无边框的 Full Rect Sprite。春季首关材质在接缝附近对两端颜色做渐变衔接。
+区块的 `Background` 节点挂载半透明方形 Sprite，默认隐藏，只在 F 键操作预览时染色显示。
 
-关卡可通过 `cameraBackgroundVerticalAnchor` 在远景可裁切的高度内调整取景，正值保留更多洞底。
+`SeasonalExteriorVisual` 挂在 Camera 预制体上，按美术主题为冬季（含冬秋联合）、春季（含第 0 关）、夏季和秋季选择两种区块外装饰材质。组件监听布局变化，包含预览，使用活动区块的原始边界和各横向区间的最高顶边分类。包络下方从最左到最右统一显示底部纹理，包含两段之间的空档。空处上方没有区块时显示飘落纹理，飘落纹理以各横向区间最高的区块顶边为遮挡边界。网格按需重建，排序在远景与玩法对象之间。区块外纹理无碰撞，也不参与天气或机关判定。
 
-四季各有三张动态远景。图像存放在 `Assets/Art/Backgrounds`，动效材质存放在 `Assets/Settings`。春季首关使用 `SpringUndergroundStream` 与 `SpringCavernBackdrop`，其余新增图像与材质同名。已有春、秋、冬关卡按季内场景序号轮用三组远景。夏季组可在夏季场景加入关卡配置时绑定。
-
-季节远景沿用 `SpringCavernBackdrop.shader`。水线范围按图像 UV 配置，范围内可叠加波纹、滴水落点和漂叶，低雾沿水线上方缓慢移动。着色器使用游戏时间，玩家原地站立时动效也会播放。秋、冬季材质将 2D 光照影响设为 0.5，与原默认远景材质一致。
+春季使用每 4×4 格平铺的装饰雨。秋叶和冬雪各使用一张 1024×1024 的透明纹理，每 16×16 格平铺。夏季金绿浮尘使用一张 1280×1280 的透明纹理，每 20×20 格平铺。四季的飘落纹理共用春雨着色器，按世界坐标连续下滚。雨、叶、雪和浮尘的下落速度分别为每秒 7.5、约 4.27、2.025 和 1.6 格。冬雪和浮尘按纹理位置错开横摆相位，水平振幅均为 0.18 格。春、夏、秋、冬的底部纹理分别是镂空刺藤、蕨藤、枯根和冰棱，均按 5×5 格平铺。蕨叶局部轻摆，冰棱在局部边缘改变高光。`AnimatedWorldTile` 驱动仍在使用的动画图集，每张图集含 28 张 160×160 帧，以每秒 9 帧循环播放，并在当前帧内使用 Point 过滤取样。

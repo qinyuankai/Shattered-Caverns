@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 [System.Serializable]
 public class CollectedFragmentDebugRecord
@@ -37,7 +38,6 @@ public class LevelManager : MonoBehaviour
         new List<LevelChunkConfiguration>();
     [SerializeField] private List<ChunkController> availableChunks =
         new List<ChunkController>();
-    [SerializeField] private GameLevelDefinition standaloneVisuals;
     [SerializeField] private List<CollectedFragmentDebugRecord> debugCollectedFragments =
         new List<CollectedFragmentDebugRecord>();
 
@@ -47,20 +47,9 @@ public class LevelManager : MonoBehaviour
     internal event Action PlacedChunkLayoutChanged;
     internal WeatherGrid Weather { get; } = new WeatherGrid();
 
+    private readonly HashSet<Vector2Int> solidTileCells = new HashSet<Vector2Int>();
     private readonly Dictionary<ChunkController, HashSet<int>> collectedFragments =
         new Dictionary<ChunkController, HashSet<int>>();
-
-    internal static GameLevelDefinition FindSceneVisuals(string scenePath)
-    {
-        GameLevelDefinition registered = GameFlowController.Instance?.Configuration?.FindScene(scenePath);
-        if (registered != null)
-        {
-            return registered;
-        }
-
-        LevelManager manager = FindObjectOfType<LevelManager>();
-        return manager != null && manager.gameObject.scene.path == scenePath ? manager.standaloneVisuals : null;
-    }
 
     private void Awake()
     {
@@ -187,8 +176,40 @@ public class LevelManager : MonoBehaviour
     internal void NotifyChunkLayoutChanged()
     {
         Physics2D.SyncTransforms();
-        Weather.Rebuild(chunkConfigurations);
+        RebuildSolidTileCells();
+        Weather.Rebuild(chunkConfigurations, solidTileCells);
         ChunkLayoutChanged?.Invoke();
+    }
+
+    private void RebuildSolidTileCells()
+    {
+        solidTileCells.Clear();
+        foreach (LevelChunkConfiguration configuration in chunkConfigurations)
+        {
+            ChunkController chunk = configuration?.chunk;
+            if (chunk == null || !chunk.isActiveAndEnabled) continue;
+
+            Tilemap tilemap = chunk.SolidTilemap;
+            if (tilemap == null || !tilemap.gameObject.activeInHierarchy) continue;
+
+            foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
+            {
+                if (tilemap.HasTile(cell) && tilemap.GetColliderType(cell) != Tile.ColliderType.None)
+                {
+                    solidTileCells.Add(ToWorldCell(tilemap.GetCellCenterWorld(cell)));
+                }
+            }
+        }
+    }
+
+    internal bool HasSolidTile(Vector2Int cell)
+    {
+        return solidTileCells.Contains(cell);
+    }
+
+    internal static Vector2Int ToWorldCell(Vector2 position)
+    {
+        return new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
     }
 
     internal void NotifyPlacedChunkLayoutChanged()

@@ -17,9 +17,9 @@ public sealed class SeasonalCeiling : MonoBehaviour
 
     private Image ceiling;
 
-    internal void Bind(string sceneName)
+    internal void Bind(string seasonalArtKey)
     {
-        Sprite sprite = FindArtwork(sceneName);
+        Sprite sprite = FindArtwork(seasonalArtKey);
         if (sprite == null)
         {
             if (ceiling != null) ceiling.gameObject.SetActive(false);
@@ -42,13 +42,13 @@ public sealed class SeasonalCeiling : MonoBehaviour
         ceiling.gameObject.SetActive(true);
     }
 
-    private Sprite FindArtwork(string sceneName)
+    private Sprite FindArtwork(string seasonalArtKey)
     {
-        if (string.IsNullOrEmpty(sceneName)) return null;
+        if (string.IsNullOrEmpty(seasonalArtKey)) return null;
 
         foreach (SeasonalArtwork style in styles)
         {
-            if (!string.IsNullOrEmpty(style.scenePrefix) && sceneName.StartsWith(style.scenePrefix, StringComparison.Ordinal))
+            if (!string.IsNullOrEmpty(style.scenePrefix) && seasonalArtKey.StartsWith(style.scenePrefix, StringComparison.Ordinal))
                 return style.sprite;
         }
         return null;

@@ -49,11 +49,12 @@ public sealed class PlayerFreezeController : MonoBehaviour
         return levelManager == null || !levelManager.Weather.IsLit(bodyCollider.bounds.center);
     }
 
-    private void ClearWeatherFreeze()
+    private void ClearWeatherFreeze(bool playSound = false)
     {
         if (frozePlayer && playerMovement != null)
         {
-            playerMovement.SetFrozen(false);
+            if (playSound && playerMovement.IsFrozen) SetWeatherFrozen(false);
+            else playerMovement.SetFrozen(false);
         }
 
         ClearFreezeProgress();
@@ -65,13 +66,20 @@ public sealed class PlayerFreezeController : MonoBehaviour
         frozePlayer = false;
     }
 
+    private void SetWeatherFrozen(bool frozen)
+    {
+        playerMovement.SetFrozen(frozen);
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(frozen ? flow.Configuration.FreezeSound : flow.Configuration.ThawSound);
+    }
+
     private void FixedUpdate()
     {
         ChunkController currentChunk = chunkTracker.CurrentChunk;
         ChunkWeather weather = currentChunk != null ? currentChunk.Weather : null;
         if (weather == null || !weather.CanFreezePlayer)
         {
-            ClearWeatherFreeze();
+            ClearWeatherFreeze(playSound: true);
             return;
         }
 
@@ -81,7 +89,7 @@ public sealed class PlayerFreezeController : MonoBehaviour
 
             if (playerMovement.IsFrozen)
             {
-                playerMovement.SetFrozen(false);
+                SetWeatherFrozen(false);
             }
 
             return;
@@ -96,7 +104,7 @@ public sealed class PlayerFreezeController : MonoBehaviour
 
         if (shadowElapsedSeconds >= freezeSeconds && playerMovement.HasGroundSupport)
         {
-            playerMovement.SetFrozen(true);
+            SetWeatherFrozen(true);
             frozePlayer = true;
         }
     }

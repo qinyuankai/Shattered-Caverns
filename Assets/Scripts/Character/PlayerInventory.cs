@@ -47,6 +47,8 @@ public class PlayerInventory : MonoBehaviour
         if (itemPickup.OnPickedUp(this))
         {
             itemPickup.OnPickupSucceeded();
+            GameFlowController flow = GameFlowController.Instance;
+            flow?.AudioPlayer.PlaySound(flow.Configuration.PickupSound);
         }
     }
 

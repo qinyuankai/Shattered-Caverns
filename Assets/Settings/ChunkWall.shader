@@ -3,8 +3,11 @@ Shader "Shattered Caverns/Cave Background"
     Properties
     {
         [PerRendererData] _MainTex ("Background Sprite", 2D) = "white" {}
+        [HideInInspector] _WorldBackdropTex ("World Backdrop", 2D) = "white" {}
         [ToggleUI] _UseOriginalSprite ("Use Original Sprite", Float) = 0
         _LightingInfluence ("Lighting Influence", Range(0, 1)) = 1
+        [HideInInspector] _WorldBackdropOrigin ("World Backdrop Origin", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _WorldTileSize ("World Tile Size", Float) = 0
         [HideInInspector] _RendererColor ("Renderer tint", Color) = (1, 1, 1, 1)
         _WallTone ("Rock colour", Color) = (0.2, 0.2, 0.2, 1)
         _WallDetail ("Rock contrast", Range(0, 1)) = 0.7
@@ -49,6 +52,8 @@ Shader "Shattered Caverns/Cave Background"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            TEXTURE2D(_WorldBackdropTex);
+            SAMPLER(sampler_WorldBackdropTex);
             half4 _RendererColor;
             CBUFFER_START(UnityPerMaterial)
                 half4 _WallTone;
@@ -57,6 +62,8 @@ Shader "Shattered Caverns/Cave Background"
                 float4 _OuterEdges;
                 half _UseOriginalSprite;
                 half _LightingInfluence;
+                float _WorldTileSize;
+                float4 _WorldBackdropOrigin;
             CBUFFER_END
 
             struct Varyings
@@ -71,7 +78,9 @@ Shader "Shattered Caverns/Cave Background"
             {
                 Varyings output;
                 output.position = TransformObjectToHClip(position.xyz);
-                output.uv = uv;
+                output.uv = _WorldTileSize > 0
+                    ? (TransformObjectToWorld(position.xyz).xy - _WorldBackdropOrigin.xy) / _WorldTileSize
+                    : uv;
                 output.lightingUV = half2(ComputeScreenPos(output.position / output.position.w).xy);
                 output.tint = tint * _RendererColor;
                 return output;
@@ -80,7 +89,9 @@ Shader "Shattered Caverns/Cave Background"
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 uv = input.uv;
-                half4 background = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
+                half4 background = _WorldTileSize > 0
+                    ? SAMPLE_TEXTURE2D(_WorldBackdropTex, sampler_WorldBackdropTex, uv)
+                    : SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
                 if (_UseOriginalSprite < 0.5)
                 {
                     float4 distanceToSide = float4(uv.x, 1 - uv.x, uv.y, 1 - uv.y);

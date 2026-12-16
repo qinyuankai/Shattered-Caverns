@@ -97,13 +97,14 @@ public class GameFlowController : MonoBehaviour
         chunkInteraction = FindObjectOfType<PlayerChunkInteraction>();
         if (chunkInteraction != null) chunkInteraction.InteractionStateChanged += ApplyGameplayState;
         CurrentLevel = configuration.FindScene(scene.path);
+        string seasonalArtKey = configuration.GetSeasonalArtKey(scene.path);
 #if UNITY_EDITOR
         if (State != GameFlowState.Loading && CurrentLevel == null && scene.path != configuration.MainMenuScenePath
             && playerMovement != null && playerMovement.gameObject.scene == scene)
         {
             playerSpawnPosition = playerMovement.transform.position;
             SetState(GameFlowState.Playing);
-            gameInterface.ShowScene(true, chunkInteraction, scene.name);
+            gameInterface.ShowScene(true, chunkInteraction, seasonalArtKey);
             return;
         }
 #endif
@@ -122,19 +123,13 @@ public class GameFlowController : MonoBehaviour
         audioPlayer.PlayMusic(CurrentLevel == null ? configuration.MenuMusic : CurrentLevel.music,
             configuration.MusicFadeDuration);
         GameFlowState sceneState = GetSceneState(scene);
-        gameInterface.ShowScene(CurrentLevel != null, chunkInteraction, scene.name);
+        gameInterface.ShowScene(CurrentLevel != null, chunkInteraction, seasonalArtKey);
         SetState(State == GameFlowState.Loading ? GameFlowState.Loading : sceneState);
     }
 
     public void StartGame()
     {
         if (configuration.Levels.Count > 0) LoadLevel(configuration.Levels[0].id);
-    }
-
-    public void ContinueGame()
-    {
-        string id = SaveStore.Data.lastLevelId;
-        if (configuration.FindLevel(id) != null && SaveStore.IsUnlocked(id)) LoadLevel(id);
     }
 
     public void LoadLevel(string levelId)

@@ -5,6 +5,7 @@ public class GameAudioPlayer : MonoBehaviour
 {
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource soundSource;
+    [SerializeField] private AudioSource runLoopSource;
     private GameSaveStore saveStore;
     private Coroutine musicTransition;
     private AudioClip requestedMusic;
@@ -111,12 +112,21 @@ public class GameAudioPlayer : MonoBehaviour
         CancelMusicTransition();
         requestedMusic = musicSource.clip;
         musicGain = 1f;
+        SetRunLoop(null);
         if (saveStore != null) ApplyVolumes();
     }
 
     public void PlaySound(AudioClip clip)
     {
         if (clip != null) soundSource.PlayOneShot(clip);
+    }
+
+    internal void SetRunLoop(AudioClip clip)
+    {
+        if (runLoopSource == null || runLoopSource.clip == clip) return;
+        runLoopSource.Stop();
+        runLoopSource.clip = clip;
+        if (clip != null) runLoopSource.Play();
     }
 
     public void SetMasterVolume(float value)
@@ -140,6 +150,8 @@ public class GameAudioPlayer : MonoBehaviour
     private void ApplyVolumes()
     {
         musicSource.volume = MasterVolume * MusicVolume * musicGain;
-        soundSource.volume = MasterVolume * SoundVolume;
+        float effectVolume = MasterVolume * SoundVolume;
+        soundSource.volume = effectVolume;
+        if (runLoopSource != null) runLoopSource.volume = effectVolume;
     }
 }

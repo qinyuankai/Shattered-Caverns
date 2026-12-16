@@ -19,13 +19,13 @@ internal sealed class WeatherGrid
     private readonly Dictionary<Vector2Int, CellWeather> openEdgeWeather = new Dictionary<Vector2Int, CellWeather>();
     private readonly Dictionary<Vector2Int, CellWeather> configuredWeather = new Dictionary<Vector2Int, CellWeather>();
     private readonly Dictionary<Vector2Int, CellWeather> currentWeather = new Dictionary<Vector2Int, CellWeather>();
-    private readonly HashSet<Vector2Int> solidCells = new HashSet<Vector2Int>();
     private readonly Dictionary<Vector2Int, WinterMirror> mirrors = new Dictionary<Vector2Int, WinterMirror>();
     private readonly HashSet<(Vector2Int Cell, Vector2Int Direction)> reflectedHits =
         new HashSet<(Vector2Int Cell, Vector2Int Direction)>();
     private readonly HashSet<(Vector2Int Cell, Vector2Int Direction)> litChunkDirections =
         new HashSet<(Vector2Int Cell, Vector2Int Direction)>();
 
+    private HashSet<Vector2Int> solidCells;
     private RectInt bounds;
 
     internal bool HasFreezingChunk { get; private set; }
@@ -47,27 +47,27 @@ internal sealed class WeatherGrid
 
     internal bool IsLit(Vector2 worldPosition)
     {
-        return IsLit(WorldCell(worldPosition));
+        return IsLit(LevelManager.ToWorldCell(worldPosition));
     }
 
     internal CellWeather GetAirWeatherAt(Vector2 worldPosition)
     {
-        return GetAirWeather(WorldCell(worldPosition));
+        return GetAirWeather(LevelManager.ToWorldCell(worldPosition));
     }
 
     internal CellWeather GetAirWeatherAbove(Vector2 worldPosition)
     {
-        return GetAirWeather(WorldCell(worldPosition) + Vector2Int.up);
+        return GetAirWeather(LevelManager.ToWorldCell(worldPosition) + Vector2Int.up);
     }
 
-    internal void Rebuild(IReadOnlyList<LevelChunkConfiguration> configurations)
+    internal void Rebuild(IReadOnlyList<LevelChunkConfiguration> configurations, HashSet<Vector2Int> solidTileCells)
     {
+        solidCells = solidTileCells;
         bounds = default;
         HasFreezingChunk = false;
         openEdgeWeather.Clear();
         configuredWeather.Clear();
         currentWeather.Clear();
-        solidCells.Clear();
         mirrors.Clear();
         reflectedHits.Clear();
         litChunkDirections.Clear();
@@ -122,24 +122,12 @@ internal sealed class WeatherGrid
             openEdgeWeather.TryAdd(new Vector2Int(x, top), flags);
         }
 
-        var tilemap = chunk.SolidTilemap;
-        if (tilemap != null)
-        {
-            foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
-            {
-                if (tilemap.HasTile(cell))
-                {
-                    solidCells.Add(WorldCell(tilemap.GetCellCenterWorld(cell)));
-                }
-            }
-        }
-
         chunk.GetComponentsInChildren(false, chunkMirrors);
         foreach (WinterMirror mirror in chunkMirrors)
         {
             if (mirror.isActiveAndEnabled)
             {
-                mirrors[WorldCell(mirror.transform.position)] = mirror;
+                mirrors[LevelManager.ToWorldCell(mirror.transform.position)] = mirror;
             }
         }
     }
@@ -204,10 +192,5 @@ internal sealed class WeatherGrid
     {
         return !mirrors.ContainsKey(cell)
             && currentWeather.TryGetValue(cell, out CellWeather weather) ? weather : CellWeather.None;
-    }
-
-    private static Vector2Int WorldCell(Vector2 position)
-    {
-        return new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
     }
 }

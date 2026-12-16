@@ -88,8 +88,6 @@ public static class GameInterfaceBuilder
             Transform mainMenu = root.transform.Find("GameCanvas/MainMenuPanel");
             GameInterfaceController ui = root.GetComponentInChildren<GameInterfaceController>(true);
             ApplyMainMenuStyle(mainMenu, ui);
-            Assign(ui, "continueLabel",
-                mainMenu.Find("ContinueButton/Label").GetComponent<TMP_Text>());
             PrefabUtility.SaveAsPrefabAsset(root, ApplicationPrefabPath);
         }
         finally
@@ -250,9 +248,6 @@ public static class GameInterfaceBuilder
         fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
         fitter.aspectRatio = backgroundSprite == null ? 16f / 9f : backgroundSprite.rect.width / backgroundSprite.rect.height;
 
-        Transform shade = mainMenu.Find("MenuShade");
-        if (shade != null) shade.gameObject.SetActive(false);
-
         foreach (string name in new[] { "Eyebrow", "Subtitle", "Footer", "StartButton" })
         {
             Transform decoration = mainMenu.Find(name);
@@ -262,20 +257,14 @@ public static class GameInterfaceBuilder
         Transform title = mainMenu.Find("Title");
         if (title != null) Object.DestroyImmediate(title.gameObject);
 
-        foreach (string name in new[] { "ContinueButton", "LevelsButton", "SettingsButton" })
-        {
-            Transform alternateButton = mainMenu.Find(name);
-            if (alternateButton != null) alternateButton.gameObject.SetActive(false);
-        }
-
         TextMeshProUGUI prompt = mainMenu.Find("StartPrompt")?.GetComponent<TextMeshProUGUI>();
         if (prompt == null)
         {
             prompt = Text(mainMenu, "StartPrompt", StartPromptText, Vector2.zero, Vector2.zero,
                 StartPromptFontSize, StartPromptColor);
+            prompt.font = mainMenu.Find("QuitButton/Label")?.GetComponent<TMP_Text>()?.font
+                ?? TMP_Settings.defaultFontAsset;
         }
-
-        prompt.font = mainMenu.Find("ContinueButton/Label").GetComponent<TMP_Text>().font;
         prompt.text = StartPromptText;
         prompt.fontSize = StartPromptFontSize;
         prompt.color = StartPromptColor;
@@ -743,14 +732,7 @@ public static class GameInterfaceBuilder
 
         Assign(ui, "levelSelectUnlockIcon", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectUnlockIcon.png"));
         Assign(ui, "levelMapBackground", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectCorridorBackdrop.png"));
-        foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Chunks/Tiles/Autumn/AutumnRockRules.png"))
-        {
-            if (asset is Sprite tile && tile.name == "Rock_N_01")
-            {
-                Assign(ui, "levelPlatformTile", tile);
-                break;
-            }
-        }
+        Assign(ui, "levelPlatformArt", AssetDatabase.LoadAssetAtPath<Sprite>(art + "LevelSelectRockPlatform.png"));
         GameObject playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefab/Player.prefab");
         Assign(ui, "levelExplorer", playerPrefab.transform.Find("Sprite").GetComponent<SpriteRenderer>());
         var mouths = new System.Collections.Generic.List<Sprite>();
@@ -795,7 +777,11 @@ public static class GameInterfaceBuilder
         sound.transform.SetParent(root.transform);
         sound.playOnAwake = false;
         Assign(audio, "musicSource", music);
+        AudioSource runLoop = sound.gameObject.AddComponent<AudioSource>();
+        runLoop.playOnAwake = false;
+        runLoop.loop = true;
         Assign(audio, "soundSource", sound);
+        Assign(audio, "runLoopSource", runLoop);
         GameObject events = new GameObject("UIEventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         events.transform.SetParent(root.transform);
         GameObject canvasObject = new GameObject("GameCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -830,11 +816,6 @@ public static class GameInterfaceBuilder
 
         GameObject main = Panel(canvasObject.transform, "MainMenuPanel", Ink);
         Assign(ui, "mainMenuPanel", main);
-        Button continueButton = Button(main.transform, "ContinueButton", "继续游戏", new Vector2(130, -578), new Vector2(390, 54), ui.ContinueGame, true);
-        Assign(ui, "continueButton", continueButton);
-        Assign(ui, "continueLabel", continueButton.transform.Find("Label").GetComponent<TMP_Text>());
-        Button(main.transform, "LevelsButton", "选择关卡", new Vector2(130, -647), new Vector2(185, 54), ui.OpenLevelSelect, true);
-        Button(main.transform, "SettingsButton", "设置", new Vector2(335, -647), new Vector2(185, 54), ui.OpenSettings, true);
         Button(main.transform, "QuitButton", "退出游戏", new Vector2(130, -716), new Vector2(390, 54), ui.QuitGame, true);
         ApplyMainMenuStyle(main.transform, ui);
 

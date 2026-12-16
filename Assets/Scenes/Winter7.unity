@@ -147,10 +147,6 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 5746067383713444816, guid: 3450f29e2c2075f4c8356ed337751b07, type: 3}
-      propertyPath: standaloneVisuals.cameraBackground
-      value: 
-      objectReference: {fileID: 21300000, guid: 004cc6d0a04b4b4aae24ad370878b304, type: 3}
-    - target: {fileID: 5746067383713444816, guid: 3450f29e2c2075f4c8356ed337751b07, type: 3}
       propertyPath: chunkConfigurations.Array.data[0].chunk
       value: 
       objectReference: {fileID: 1001}

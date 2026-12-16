@@ -119,6 +119,8 @@ public sealed class ChunkCollectionPanel : MonoBehaviour
         if (target < 0 || target >= pages.Count) return;
         page = target;
         RefreshPage();
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(flow.Configuration.ButtonSound);
     }
 
     private void RefreshPage()

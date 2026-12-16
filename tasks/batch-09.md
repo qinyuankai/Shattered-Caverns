@@ -9,7 +9,6 @@
 - 正式关卡 `.unity` 文件
 - 正式出口或伤害区域 Prefab（如存在）
 - `Assets/Scripts/Levels/LevelFlowTrigger.cs`（仅在正式规则暴露通用缺口时）
-- `Assets/Scripts/Levels/LevelFlowEvents.cs`（仅在正式规则暴露通用缺口时）
 - 必要的最小适配组件及 `.meta`
 - `Docs/GDD.md`（玩法规则发生变化时）
 - `Docs/TDD.md`
@@ -18,7 +17,7 @@
 ## 具体实现要求
 
 1. 执行前确认出口、伤害、掉落和死亡的正式规则与对象归属。
-2. 简单碰撞条件优先使用 `LevelFlowTrigger`，复杂机关条件使用 `LevelFlowEvents` 或最小适配组件。
+2. 简单碰撞条件优先使用 `LevelFlowTrigger`，复杂机关条件通过公共流程接口接入。
 3. 只调用现有 `CompleteLevel()` 和 `FailLevel()`，不得新建第二套状态机。
 4. 非 Player 不得触发；玩家子碰撞体必须能识别所属 Rigidbody 根节点。
 5. 通关和失败均只触发一次，并受当前流程状态保护。
