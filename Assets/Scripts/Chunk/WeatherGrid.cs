@@ -26,6 +26,7 @@ internal sealed class WeatherGrid
         new HashSet<(Vector2Int Cell, Vector2Int Direction)>();
 
     private HashSet<Vector2Int> solidCells;
+    private IReadOnlyList<int> rainColumns;
     private RectInt bounds;
 
     internal bool HasFreezingChunk { get; private set; }
@@ -60,9 +61,11 @@ internal sealed class WeatherGrid
         return GetAirWeather(LevelManager.ToWorldCell(worldPosition) + Vector2Int.up);
     }
 
-    internal void Rebuild(IReadOnlyList<LevelChunkConfiguration> configurations, HashSet<Vector2Int> solidTileCells)
+    internal void Rebuild(IReadOnlyList<LevelChunkConfiguration> configurations,
+        HashSet<Vector2Int> solidTileCells, IReadOnlyList<int> activeRainColumns)
     {
         solidCells = solidTileCells;
+        rainColumns = activeRainColumns;
         bounds = default;
         HasFreezingChunk = false;
         openEdgeWeather.Clear();
@@ -114,12 +117,13 @@ internal sealed class WeatherGrid
 
         for (int x = left; x < right; x++)
         {
+            CellWeather columnFlags = ReceivesRainInColumn(x) ? flags : flags & ~CellWeather.Rain;
             for (int y = bottom; y < top; y++)
             {
-                configuredWeather[new Vector2Int(x, y)] = flags;
+                configuredWeather[new Vector2Int(x, y)] = columnFlags;
             }
 
-            openEdgeWeather.TryAdd(new Vector2Int(x, top), flags);
+            openEdgeWeather.TryAdd(new Vector2Int(x, top), columnFlags);
         }
 
         chunk.GetComponentsInChildren(false, chunkMirrors);
@@ -130,6 +134,31 @@ internal sealed class WeatherGrid
                 mirrors[LevelManager.ToWorldCell(mirror.transform.position)] = mirror;
             }
         }
+    }
+
+    private bool ReceivesRainInColumn(int column)
+    {
+        if (rainColumns == null || rainColumns.Count == 0) return true;
+        foreach (int activeColumn in rainColumns)
+        {
+            if (activeColumn == column) return true;
+        }
+        return false;
+    }
+
+    internal bool HasUnobstructedRainAt(Vector2 worldPosition)
+    {
+        Vector2Int cell = LevelManager.ToWorldCell(worldPosition);
+        if (rainColumns == null || rainColumns.Count == 0)
+            return (GetAirWeather(cell) & CellWeather.Rain) != 0;
+
+        if (solidCells == null || !ReceivesRainInColumn(cell.x)) return false;
+        for (int y = cell.y; y < bounds.yMax; y++)
+        {
+            Vector2Int above = new Vector2Int(cell.x, y);
+            if (solidCells.Contains(above) || mirrors.ContainsKey(above)) return false;
+        }
+        return true;
     }
 
     private void TraceWeather(Vector2Int cell)

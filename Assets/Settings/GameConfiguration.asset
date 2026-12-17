@@ -114,10 +114,6 @@ MonoBehaviour:
     displayName: Spring6
     scenePath: Assets/Scenes/Spring6.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
-  - id: Spring6
-    displayName: Spring7
-    scenePath: Assets/Scenes/Spring7.unity
-    music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Autumn1
     displayName: Autumn1
     scenePath: Assets/Scenes/Autumn1.unity

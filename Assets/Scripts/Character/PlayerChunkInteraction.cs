@@ -385,6 +385,11 @@ public class PlayerChunkInteraction : MonoBehaviour
             return;
         }
 
+        if (!levelManager.CanPlaceChunkAt(selectedChunk, placementTargetCenter, PositionTolerance))
+        {
+            return;
+        }
+
         if (!levelManager.TrySetChunkPlaced(selectedChunk.ChunkId, true))
         {
             CancelInteraction();

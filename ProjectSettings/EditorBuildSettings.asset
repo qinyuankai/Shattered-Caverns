@@ -66,9 +66,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Spring6.unity
     guid: 8cc87aab0190491da7b58fd80c50dbdb
   - enabled: 1
-    path: Assets/Scenes/Spring7.unity
-    guid: b541e63e60394f5cab86ce431fef5f48
-  - enabled: 1
     path: Assets/Scenes/Autumn1.unity
     guid: a53b16e76deb4444ad9f0851ddc44381
   - enabled: 1

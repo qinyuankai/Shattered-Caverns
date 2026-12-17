@@ -15,7 +15,10 @@ public sealed class FallBoundary : MonoBehaviour
     [SerializeField] private FallOutcome outcome = FallOutcome.RestartLevel;
     [SerializeField, Min(0f)] private float distanceBelowChunks = 4f;
 
+    [SerializeField] private Vector2 playableHorizontalRange;
+
     private LevelManager levelManager;
+    private PlayerMovement player;
 
     private void OnEnable()
     {
@@ -23,6 +26,11 @@ public sealed class FallBoundary : MonoBehaviour
         {
             Debug.LogError("Fall boundary trigger is not assigned.", this);
             return;
+        }
+
+        if (playableHorizontalRange.y > playableHorizontalRange.x)
+        {
+            player = FindObjectOfType<PlayerMovement>();
         }
 
         levelManager = FindObjectOfType<LevelManager>();
@@ -40,6 +48,16 @@ public sealed class FallBoundary : MonoBehaviour
         levelManager = null;
     }
 
+    private void FixedUpdate()
+    {
+        if (player == null) return;
+        float x = player.transform.position.x;
+        if (x < playableHorizontalRange.x || x >= playableHorizontalRange.y)
+        {
+            HandleFall();
+        }
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!isActiveAndEnabled || other.isTrigger) return;
@@ -47,6 +65,11 @@ public sealed class FallBoundary : MonoBehaviour
         Rigidbody2D body = other.attachedRigidbody;
         if (body == null || !body.TryGetComponent<PlayerMovement>(out _)) return;
 
+        HandleFall();
+    }
+
+    private void HandleFall()
+    {
         GameFlowController flow = GameFlowController.Instance;
         if (flow == null || flow.State != GameFlowState.Playing) return;
 

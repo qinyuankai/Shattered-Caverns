@@ -22,6 +22,13 @@ public class LevelChunkConfiguration
     [Min(1)] public int requiredFragmentCount = 1;
 
     [SerializeField] private bool isPlaced = true;
+    [SerializeField] private bool restrictPlacement;
+    [SerializeField] private Vector2 allowedPlacementCenter;
+
+    internal bool AllowsPlacementAt(Vector2 center, float tolerance)
+    {
+        return !restrictPlacement || (allowedPlacementCenter - center).sqrMagnitude <= tolerance * tolerance;
+    }
 
     public bool IsPlaced => isPlaced;
 
@@ -40,6 +47,8 @@ public class LevelManager : MonoBehaviour
         new List<ChunkController>();
     [SerializeField] private List<CollectedFragmentDebugRecord> debugCollectedFragments =
         new List<CollectedFragmentDebugRecord>();
+
+    [SerializeField] private int[] rainColumns = Array.Empty<int>();
 
     public IReadOnlyList<LevelChunkConfiguration> ChunkConfigurations => chunkConfigurations;
     public IReadOnlyList<ChunkController> AvailableChunks => availableChunks;
@@ -131,6 +140,11 @@ public class LevelManager : MonoBehaviour
         });
     }
 
+    internal bool CanPlaceChunkAt(ChunkController chunk, Vector2 center, float tolerance)
+    {
+        return FindConfiguration(chunk)?.AllowsPlacementAt(center, tolerance) == true;
+    }
+
     public bool TrySetChunkPlaced(int chunkId, bool placed)
     {
         LevelChunkConfiguration configuration = FindConfiguration(chunkId);
@@ -177,7 +191,7 @@ public class LevelManager : MonoBehaviour
     {
         Physics2D.SyncTransforms();
         RebuildSolidTileCells();
-        Weather.Rebuild(chunkConfigurations, solidTileCells);
+        Weather.Rebuild(chunkConfigurations, solidTileCells, rainColumns);
         ChunkLayoutChanged?.Invoke();
     }
 
