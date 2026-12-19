@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.Serialization;
 
 [RequireComponent(typeof(Camera))]
@@ -26,6 +28,10 @@ public class CameraController : MonoBehaviour
     private Camera controlledCamera;
     private SpriteRenderer backdrop;
     private Material worldBackdropMaterial;
+    private Volume colorGradingVolume;
+    private VolumeProfile colorGradingProfile;
+    private ColorAdjustments colorGrading;
+    private Canvas gradedCanvas;
     private LevelManager levelManager;
     private Vector3 movementVelocity;
     private float followSize;
@@ -56,7 +62,13 @@ public class CameraController : MonoBehaviour
 
         GameConfiguration configuration = GameFlowController.Instance?.Configuration;
         float lightingInfluence = 0f;
-        Sprite sprite = configuration?.FindWorldBackdrop(gameObject.scene.path, out lightingInfluence);
+        Vector2 colorAdjustments = Vector2.zero;
+        Sprite sprite = configuration?.FindWorldBackdrop(gameObject.scene.path, out lightingInfluence, out colorAdjustments);
+        if (colorAdjustments != Vector2.zero)
+        {
+            ConfigureColorGrading(colorAdjustments);
+        }
+
         if (sprite != null && defaultBackgroundMaterial != null)
         {
             backdrop = new GameObject("CameraBackground").AddComponent<SpriteRenderer>();
@@ -86,8 +98,37 @@ public class CameraController : MonoBehaviour
         FitBackdrop();
     }
 
+    private void ConfigureColorGrading(Vector2 adjustments)
+    {
+        colorGradingProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+        colorGrading = colorGradingProfile.Add<ColorAdjustments>();
+        colorGrading.contrast.Override(adjustments.x);
+        colorGrading.saturation.Override(adjustments.y);
+        colorGradingVolume = gameObject.AddComponent<Volume>();
+        colorGradingVolume.isGlobal = true;
+        colorGradingVolume.sharedProfile = colorGradingProfile;
+
+        controlledCamera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+        gradedCanvas = GameFlowController.Instance.GetComponentInChildren<Canvas>(true);
+        BindGradedCanvas();
+    }
+
+    private void BindGradedCanvas()
+    {
+        if (gradedCanvas == null) return;
+
+        gradedCanvas.renderMode = RenderMode.ScreenSpaceCamera;
+        gradedCanvas.worldCamera = controlledCamera;
+    }
+
     private void OnEnable()
     {
+        if (colorGradingVolume != null)
+        {
+            colorGradingVolume.enabled = true;
+            BindGradedCanvas();
+        }
+
         if (levelManager != null)
         {
             levelManager.ChunkLayoutChanged += RefreshOverviewBounds;
@@ -99,6 +140,17 @@ public class CameraController : MonoBehaviour
 
     private void OnDisable()
     {
+        if (colorGradingVolume != null)
+        {
+            colorGradingVolume.enabled = false;
+        }
+
+        if (gradedCanvas != null && gradedCanvas.worldCamera == controlledCamera)
+        {
+            gradedCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            gradedCanvas.worldCamera = null;
+        }
+
         if (levelManager != null)
         {
             levelManager.ChunkLayoutChanged -= RefreshOverviewBounds;
@@ -111,6 +163,13 @@ public class CameraController : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (colorGradingVolume != null)
+        {
+            Destroy(colorGradingVolume);
+            Destroy(colorGrading);
+            Destroy(colorGradingProfile);
+        }
+
         if (worldBackdropMaterial != null)
         {
             Destroy(worldBackdropMaterial);

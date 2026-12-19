@@ -239,8 +239,12 @@ public class ChunkInteractionHud : MonoBehaviour
         if (gameplayCamera == null) return false;
 
         Rect displayRect = display.rect;
-        Vector2 screenMin = RectTransformUtility.WorldToScreenPoint(null, hud.TransformPoint(center + displayRect.min));
-        Vector2 screenMax = RectTransformUtility.WorldToScreenPoint(null, hud.TransformPoint(center + displayRect.max));
+        Canvas canvas = hud.GetComponentInParent<Canvas>();
+        Camera canvasCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+            ? canvas.worldCamera
+            : null;
+        Vector2 screenMin = RectTransformUtility.WorldToScreenPoint(canvasCamera, hud.TransformPoint(center + displayRect.min));
+        Vector2 screenMax = RectTransformUtility.WorldToScreenPoint(canvasCamera, hud.TransformPoint(center + displayRect.max));
         Ray lowerRay = gameplayCamera.ScreenPointToRay(screenMin);
         Ray upperRay = gameplayCamera.ScreenPointToRay(screenMax);
         Plane playerPlane = new Plane(Vector3.forward, interaction.transform.position);

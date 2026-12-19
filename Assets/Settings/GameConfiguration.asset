@@ -28,6 +28,8 @@ MonoBehaviour:
     - {fileID: 21300000, guid: c57d2bc0ee6546a88cdfa0b77559b851, type: 3}
     - {fileID: 21300000, guid: 2a782b65ee7c417eacb4def0a75343d8, type: 3}
     lightingInfluence: 0
+    contrast: 20
+    saturation: 12
   - scenePrefix: Summer
     sprites:
     - {fileID: 21300000, guid: fd7534f75ac843b39a04183797d4531a, type: 3}
