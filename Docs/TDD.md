@@ -356,6 +356,9 @@ Chunk
 - `GameFlowController` 在场景加载前实例化该 Prefab，并使用 `DontDestroyOnLoad` 保留；不需要在每个关卡重复放置管理器。
 - 同一 Prefab 内的 UI、音频与流程引用均序列化绑定。关卡中的玩家与交互组件在场景加载后查找。
 - UI 采用 uGUI 和 TextMeshPro。Canvas 使用 1600×900 参考分辨率与 Scale With Screen Size。
+- `Assets/Prefab/DialogueBox.prefab` 是 uGUI 对话视图。全局界面按需在 Canvas 上实例化，面板底部居中，左侧复用玩家待机 Sprite，右侧使用预制体上绑定的黑影 Sprite，每句仅显示当前说话人的立绘。`DialogueView.ApplySeason` 按当前关卡美术主题切换框体。
+- 在 `GameConfiguration.asset` 的 `Levels` 中填写每关的 `Entry Dialogue`（说话方、可选姓名、正文）和 `Completion Story`（插画、展示秒数）。数组为空时保持原流程。过关插画按序播放并保持原图比例。播放期间使用 `Story` 流程状态暂停游戏和阻断玩家输入，界面使用非缩放时间。
+- 入场对白最后一句确认后，`GameSaveStore` 将稳定关卡 ID 写入 `seenEntryDialogueLevelIds`，旧存档沿用原存档键，缺少该字段时按空列表读取。首次通关判定复用 `completedLevelIds`，到达终点即保存通关与解锁，插画结束后才显示胜利界面。
 - 主菜单背景使用内含标题的 `Assets/Art/Backgrounds/MainMenuCaveBackground.png`，按 Sprite (2D and UI) 导入，使用 Point 过滤、Clamp 包裹，关闭 Mipmap 和纹理压缩。
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。继续、选关和设置的独立主菜单按钮保持停用。
@@ -448,6 +451,7 @@ Chunk
 - `Tools > Shattered Caverns > Apply Interface Polish` 为五个主要面板配置 CanvasGroup，并统一按钮状态色和 CanvasScaler 适配设置。
 - `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、连续选关、进洞、菜单焦点、区块浏览、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面和音频。
 - 验证报告输出到被忽略的 `Logs/GameFlowValidation.txt`；测试前备份该存档键，退出测试后恢复，不影响玩家进度。
+- 编辑器的 `Tools > Shattered Caverns > Play With Temporary Save` 使用空白内存存档运行。一次 Play 内重进场景仍保留已读和通关状态，退出 Play 后丢弃。该模式跳过正式 PlayerPrefs 存档的读取和写入。
 - 验证器临时允许后台运行，避免编辑器失去焦点时停止场景帧而导致超时。
 - 实际通过项数以 `Logs/GameFlowValidation.txt` 为准。
 ## 关卡背景配置

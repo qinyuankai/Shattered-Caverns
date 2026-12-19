@@ -73,6 +73,8 @@ public class GameInterfaceController : MonoBehaviour
     private Color defaultPauseOverlay;
     private Color defaultChunkCollectionOverlay;
     private Color defaultResultOverlay;
+    private GameObject storyOverlay;
+    private bool storyAdvanceRequested;
 
     public void Initialize(GameFlowController controller)
     {
@@ -103,6 +105,12 @@ public class GameInterfaceController : MonoBehaviour
         else if (!eventSystem.enabled && FindObjectOfType<EventSystem>() == null)
             eventSystem.enabled = true;
         if (Time.unscaledTime > messageUntil) message.text = "";
+        if (flow.State == GameFlowState.Story)
+        {
+            storyAdvanceRequested |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)
+                || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0);
+            return;
+        }
         if (flow.State == GameFlowState.MainMenu && activePanel == mainMenuPanel)
         {
             UpdateMainMenu();
@@ -217,6 +225,7 @@ public class GameInterfaceController : MonoBehaviour
                 ShowLevelSelect();
                 break;
             case GameFlowState.Playing:
+                hudPanel.SetActive(true);
                 SetPanel(null);
                 break;
             case GameFlowState.Paused:
@@ -227,6 +236,7 @@ public class GameInterfaceController : MonoBehaviour
                 SetPanel(chunkCollectionPanel.gameObject);
                 break;
             case GameFlowState.Completed:
+                hudPanel.SetActive(true);
                 nextLevelButton.gameObject.SetActive(flow.HasNextLevel());
                 SetPanel(resultPanel);
                 if (eventSystem != null)
@@ -234,6 +244,10 @@ public class GameInterfaceController : MonoBehaviour
                     Button focus = nextLevelButton.gameObject.activeSelf ? nextLevelButton : retryButton;
                     if (focus != null) eventSystem.SetSelectedGameObject(focus.gameObject);
                 }
+                break;
+            case GameFlowState.Story:
+                hudPanel.SetActive(false);
+                SetPanel(null);
                 break;
             case GameFlowState.Loading:
                 SetPanel(null);
@@ -476,6 +490,88 @@ public class GameInterfaceController : MonoBehaviour
     {
         message.text = text;
         messageUntil = Time.unscaledTime + 4f;
+    }
+
+    internal IEnumerator PlayEntryDialogue(DialogueView prefab, LevelDialogueLine[] lines,
+        string artKey, Sprite playerPortrait)
+    {
+        DialogueView view = Instantiate(prefab, transition.transform.parent, false);
+        AttachStoryOverlay(view.gameObject);
+        view.ApplySeason(GetDialogueSeason(artKey));
+        view.LeftPortrait.sprite = playerPortrait;
+        foreach (LevelDialogueLine line in lines)
+        {
+            if (line == null || string.IsNullOrWhiteSpace(line.text)) continue;
+            bool playerSpeaking = line.speaker == LevelDialogueLine.SpeakerSide.Player;
+            view.LeftPortrait.enabled = playerSpeaking && view.LeftPortrait.sprite != null;
+            view.RightPortrait.enabled = !playerSpeaking && view.RightPortrait.sprite != null;
+            view.SpeakerName.text = string.IsNullOrWhiteSpace(line.speakerName)
+                ? (playerSpeaking ? "主角" : "黑影") : line.speakerName;
+            view.BodyText.text = line.text;
+            storyAdvanceRequested = false;
+            yield return new WaitUntil(() => storyAdvanceRequested);
+        }
+        ClearStory();
+    }
+
+    internal IEnumerator PlayCompletionStory(LevelStorySlide[] slides)
+    {
+        var overlay = new GameObject("CompletionStory", typeof(RectTransform), typeof(Image));
+        overlay.transform.SetParent(transition.transform.parent, false);
+        AttachStoryOverlay(overlay);
+        Image backdrop = overlay.GetComponent<Image>();
+        backdrop.color = Color.black;
+        Stretch(backdrop.rectTransform);
+
+        var artObject = new GameObject("Artwork", typeof(RectTransform), typeof(Image));
+        artObject.transform.SetParent(overlay.transform, false);
+        Image artwork = artObject.GetComponent<Image>();
+        artwork.preserveAspect = true;
+        artwork.raycastTarget = false;
+        Stretch(artwork.rectTransform);
+
+        foreach (LevelStorySlide slide in slides)
+        {
+            if (slide == null || slide.artwork == null) continue;
+            artwork.sprite = slide.artwork;
+            storyAdvanceRequested = false;
+            float end = Time.unscaledTime + Mathf.Max(0.1f, slide.duration);
+            yield return new WaitUntil(() => storyAdvanceRequested || Time.unscaledTime >= end);
+        }
+        ClearStory();
+    }
+
+    internal void ClearStory()
+    {
+        if (storyOverlay == null) return;
+        storyOverlay.SetActive(false);
+        Destroy(storyOverlay);
+        storyOverlay = null;
+    }
+
+    private void AttachStoryOverlay(GameObject overlay)
+    {
+        storyOverlay = overlay;
+        overlay.transform.SetSiblingIndex(transition.transform.GetSiblingIndex());
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+
+    private static DialogueView.Season GetDialogueSeason(string artKey)
+    {
+        if (artKey != null && artKey.StartsWith("Summer", System.StringComparison.Ordinal))
+            return DialogueView.Season.Summer;
+        if (artKey != null && artKey.StartsWith("Autumn", System.StringComparison.Ordinal))
+            return DialogueView.Season.Autumn;
+        if (artKey != null && artKey.StartsWith("Winter", System.StringComparison.Ordinal))
+            return DialogueView.Season.Winter;
+        return DialogueView.Season.Spring;
     }
 
     public IEnumerator FadeTo(float alpha, float duration)

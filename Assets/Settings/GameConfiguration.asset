@@ -156,6 +156,7 @@ MonoBehaviour:
     displayName: WinterAutumn
     scenePath: Assets/Scenes/WinterAutumn.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  dialoguePrefab: {fileID: 4170188003894178248, guid: 4d0f932645de64278a099b27ff9a9aa5, type: 3}
   menuMusic: {fileID: 8300000, guid: 1b75ffd4c0d04e808a3395ea58f73e31, type: 3}
   buttonSound: {fileID: 8300000, guid: 32fabbf7f0bc446d99752da3ced3ce3e, type: 3}
   completeSound: {fileID: 8300000, guid: a25cd145b74948aaac18baf462e4907b, type: 3}

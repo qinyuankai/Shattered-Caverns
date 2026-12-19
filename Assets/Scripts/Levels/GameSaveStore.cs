@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 [Serializable]
 public class GameSaveData
@@ -9,6 +12,7 @@ public class GameSaveData
     public string lastLevelId;
     public List<string> unlockedLevelIds = new List<string>();
     public List<string> completedLevelIds = new List<string>();
+    public List<string> seenEntryDialogueLevelIds = new List<string>();
     public float masterVolume = 1f;
     public float musicVolume = 0.7f;
     public float soundVolume = 0.8f;
@@ -19,22 +23,47 @@ public class GameSaveStore
     public const string SaveKey = "ShatteredCaverns.Progress.v1";
     public GameSaveData Data { get; private set; }
 
+#if UNITY_EDITOR
+    private const string TemporarySaveSessionKey = "ShatteredCaverns.PlayWithTemporarySave";
+    private readonly bool useTemporarySave;
+
+    [MenuItem("Tools/Shattered Caverns/Play With Temporary Save")]
+    private static void PlayWithTemporarySave()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        SessionState.SetBool(TemporarySaveSessionKey, true);
+        EditorApplication.isPlaying = true;
+    }
+
+    [MenuItem("Tools/Shattered Caverns/Play With Temporary Save", true)]
+    private static bool CanPlayWithTemporarySave() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+    [InitializeOnLoadMethod]
+    private static void RegisterTemporarySaveCleanup()
+    {
+        EditorApplication.playModeStateChanged += ClearTemporarySaveOnExit;
+    }
+
+    private static void ClearTemporarySaveOnExit(PlayModeStateChange state)
+    {
+        if (state == PlayModeStateChange.EnteredEditMode)
+            SessionState.EraseBool(TemporarySaveSessionKey);
+    }
+#endif
+
     public GameSaveStore(GameConfiguration configuration)
     {
-        bool changed = false;
-        try
-        {
-            Data = JsonUtility.FromJson<GameSaveData>(PlayerPrefs.GetString(SaveKey, ""));
-        }
-        catch (ArgumentException)
-        {
-            Data = null;
-        }
+#if UNITY_EDITOR
+        useTemporarySave = EditorApplication.isPlaying && SessionState.GetBool(TemporarySaveSessionKey, false);
+        Data = useTemporarySave ? null : ReadSave();
+#else
+        Data = ReadSave();
+#endif
 
-        if (Data == null || Data.version != 1)
+        bool changed = Data == null || Data.version != 1;
+        if (changed)
         {
             Data = new GameSaveData();
-            changed = true;
         }
 
         if (Data.unlockedLevelIds == null)
@@ -45,6 +74,11 @@ public class GameSaveStore
         if (Data.completedLevelIds == null)
         {
             Data.completedLevelIds = new List<string>();
+            changed = true;
+        }
+        if (Data.seenEntryDialogueLevelIds == null)
+        {
+            Data.seenEntryDialogueLevelIds = new List<string>();
             changed = true;
         }
 
@@ -61,6 +95,12 @@ public class GameSaveStore
 
     public bool IsUnlocked(string id) => Data.unlockedLevelIds.Contains(id);
     public bool IsCompleted(string id) => Data.completedLevelIds.Contains(id);
+    public bool HasSeenEntryDialogue(string id) => Data.seenEntryDialogueLevelIds.Contains(id);
+
+    public void MarkEntryDialogueSeen(string id)
+    {
+        if (!HasSeenEntryDialogue(id)) Data.seenEntryDialogueLevelIds.Add(id);
+    }
 
     public void Unlock(string id)
     {
@@ -74,8 +114,23 @@ public class GameSaveStore
 
     public void Save()
     {
+#if UNITY_EDITOR
+        if (useTemporarySave) return;
+#endif
         PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(Data));
         PlayerPrefs.Save();
+    }
+
+    private static GameSaveData ReadSave()
+    {
+        try
+        {
+            return JsonUtility.FromJson<GameSaveData>(PlayerPrefs.GetString(SaveKey, ""));
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static float SanitizeVolume(float value, float fallback)
@@ -92,6 +147,7 @@ public class GameSaveStore
 
         changed |= NormalizeIds(Data.unlockedLevelIds, validIds);
         changed |= NormalizeIds(Data.completedLevelIds, validIds);
+        changed |= NormalizeIds(Data.seenEntryDialogueLevelIds, validIds);
         for (int i = 0; i < levels.Count; i++)
         {
             string id = levels[i].id;
