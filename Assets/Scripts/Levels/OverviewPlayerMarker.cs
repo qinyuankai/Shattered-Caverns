@@ -58,13 +58,18 @@ internal sealed class OverviewPlayerMarker : Graphic
         if (!wasVisible) pulseRemaining = PulseDuration;
         float pulse = 1f + 0.2f * (pulseRemaining / PulseDuration);
         pulseRemaining = Mathf.Max(0f, pulseRemaining - Time.unscaledDeltaTime);
-        float canvasScale = canvas.scaleFactor;
+        Canvas markerCanvas = canvas;
+        float canvasScale = markerCanvas.scaleFactor;
         Vector2 markerPixels = MarkerSize * (pulse * canvasScale);
         float padding = markerPixels.x * 0.5f;
         screen.x = Mathf.Clamp(Mathf.Round(screen.x), viewport.xMin + padding, viewport.xMax - padding);
         screen.y = Mathf.Min(Mathf.Round(screen.y + Gap * canvasScale), viewport.yMax - markerPixels.y);
 
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(hud, screen, null, out Vector2 localPosition))
+        Camera canvasCamera = markerCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+            ? null
+            : markerCanvas.worldCamera;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                hud, screen, canvasCamera, out Vector2 localPosition))
             return false;
 
         rectTransform.localPosition = localPosition;

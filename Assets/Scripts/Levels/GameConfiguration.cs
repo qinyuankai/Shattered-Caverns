@@ -23,6 +23,8 @@ public class GameConfiguration : ScriptableObject
         public string scenePrefix;
         public Sprite[] sprites = Array.Empty<Sprite>();
         [Range(0f, 1f)] public float lightingInfluence;
+        [Range(-100f, 100f)] public float contrast;
+        [Range(-100f, 100f)] public float saturation;
 
         public bool MatchesScene(string sceneName)
         {
@@ -82,12 +84,13 @@ public class GameConfiguration : ScriptableObject
         return string.IsNullOrEmpty(artOverride) ? Path.GetFileNameWithoutExtension(scenePath) : artOverride;
     }
 
-    public Sprite FindWorldBackdrop(string scenePath, out float lightingInfluence)
+    public Sprite FindWorldBackdrop(string scenePath, out float lightingInfluence, out Vector2 colorAdjustments)
     {
         string artKey = GetSeasonalArtKey(scenePath);
         SeasonalWorldBackdrop backdrop = Array.Find(seasonalWorldBackdrops, entry =>
             entry != null && entry.MatchesScene(artKey));
         lightingInfluence = backdrop?.lightingInfluence ?? 0f;
+        colorAdjustments = backdrop == null ? Vector2.zero : new Vector2(backdrop.contrast, backdrop.saturation);
         if (backdrop?.sprites == null || backdrop.sprites.Length == 0)
         {
             return null;
