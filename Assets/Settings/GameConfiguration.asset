@@ -44,116 +44,144 @@ MonoBehaviour:
     lightingInfluence: 0.5
   levels:
   - id: Level0
-    displayName: Level0
+    displayName: "0"
     scenePath: Assets/Scenes/Level0.unity
     seasonalArtOverride: Spring
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
-  - id: Winter1
-    displayName: Winter1
-    scenePath: Assets/Scenes/Winter1.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter2
-    displayName: Winter2
-    scenePath: Assets/Scenes/Winter2.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter3
-    displayName: Winter3
-    scenePath: Assets/Scenes/Winter3.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter4
-    displayName: Winter4
-    scenePath: Assets/Scenes/Winter4.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter5
-    displayName: Winter5
-    scenePath: Assets/Scenes/Winter5.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter6
-    displayName: Winter6
-    scenePath: Assets/Scenes/Winter6.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter7
-    displayName: Winter7
-    scenePath: Assets/Scenes/Winter7.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter8
-    displayName: Winter8
-    scenePath: Assets/Scenes/Winter8.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter9
-    displayName: Winter9
-    scenePath: Assets/Scenes/Winter9.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter10
-    displayName: Winter10
-    scenePath: Assets/Scenes/Winter10.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
-  - id: Winter11
-    displayName: Winter11
-    scenePath: Assets/Scenes/Winter11.unity
-    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
   - id: SpringIntro
-    displayName: Spring1
+    displayName: 春1
     scenePath: Assets/Scenes/Spring1.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Spring1
-    displayName: Spring2
+    displayName: 春2
     scenePath: Assets/Scenes/Spring2.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Spring2
-    displayName: Spring3
+    displayName: 春3
     scenePath: Assets/Scenes/Spring3.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Spring3
-    displayName: Spring4
+    displayName: 春4
     scenePath: Assets/Scenes/Spring4.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Spring4
-    displayName: Spring5
+    displayName: 春5
     scenePath: Assets/Scenes/Spring5.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Spring5
-    displayName: Spring6
+    displayName: 春6
     scenePath: Assets/Scenes/Spring6.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
+  - id: Summer1
+    displayName: 夏1
+    scenePath: Assets/Scenes/Summer1.unity
+    isPlaceholder: 1
+    music: {fileID: 0}
+  - id: Summer2
+    displayName: 夏2
+    scenePath: Assets/Scenes/Summer2.unity
+    isPlaceholder: 1
+    music: {fileID: 0}
+  - id: Summer3
+    displayName: 夏3
+    scenePath: Assets/Scenes/Summer3.unity
+    isPlaceholder: 1
+    music: {fileID: 0}
+  - id: Summer4
+    displayName: 夏4
+    scenePath: Assets/Scenes/Summer4.unity
+    isPlaceholder: 1
+    music: {fileID: 0}
+  - id: Summer5
+    displayName: 夏5
+    scenePath: Assets/Scenes/Summer5.unity
+    music: {fileID: 0}
+  - id: Summer6
+    displayName: 夏6
+    scenePath: Assets/Scenes/Summer6.unity
+    music: {fileID: 0}
   - id: Autumn1
-    displayName: Autumn1
+    displayName: 秋1
     scenePath: Assets/Scenes/Autumn1.unity
     music: {fileID: 0}
   - id: Autumn2
-    displayName: Autumn2
+    displayName: 秋2
     scenePath: Assets/Scenes/Autumn2.unity
     music: {fileID: 0}
   - id: Autumn3
-    displayName: Autumn3
+    displayName: 秋3
     scenePath: Assets/Scenes/Autumn3.unity
     music: {fileID: 0}
   - id: Autumn4
-    displayName: Autumn4
+    displayName: 秋4
     scenePath: Assets/Scenes/Autumn4.unity
     music: {fileID: 0}
   - id: Autumn5
-    displayName: Autumn5
+    displayName: 秋5
     scenePath: Assets/Scenes/Autumn5.unity
     music: {fileID: 0}
   - id: Autumn6
-    displayName: Autumn6
+    displayName: 秋6
     scenePath: Assets/Scenes/Autumn6.unity
     music: {fileID: 0}
   - id: Autumn7
-    displayName: Autumn7
+    displayName: 秋7
     scenePath: Assets/Scenes/Autumn7.unity
     music: {fileID: 0}
   - id: Autumn8
-    displayName: Autumn8
+    displayName: 秋8
     scenePath: Assets/Scenes/Autumn8.unity
     music: {fileID: 0}
   - id: Autumn9
-    displayName: Autumn9
+    displayName: 秋9
     scenePath: Assets/Scenes/Autumn9.unity
     music: {fileID: 0}
+  - id: Winter1
+    displayName: 冬1
+    scenePath: Assets/Scenes/Winter1.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter2
+    displayName: 冬2
+    scenePath: Assets/Scenes/Winter2.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter3
+    displayName: 冬3
+    scenePath: Assets/Scenes/Winter3.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter4
+    displayName: 冬4
+    scenePath: Assets/Scenes/Winter4.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter5
+    displayName: 冬5
+    scenePath: Assets/Scenes/Winter5.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter6
+    displayName: 冬6
+    scenePath: Assets/Scenes/Winter6.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter7
+    displayName: 冬7
+    scenePath: Assets/Scenes/Winter7.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter8
+    displayName: 冬8
+    scenePath: Assets/Scenes/Winter8.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter9
+    displayName: 冬9
+    scenePath: Assets/Scenes/Winter9.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter10
+    displayName: 冬10
+    scenePath: Assets/Scenes/Winter10.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+  - id: Winter11
+    displayName: 冬11
+    scenePath: Assets/Scenes/Winter11.unity
+    music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
   - id: WinterAutumn
-    displayName: WinterAutumn
+    displayName: 冬秋联合
     scenePath: Assets/Scenes/WinterAutumn.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
   dialoguePrefab: {fileID: 4170188003894178248, guid: 4d0f932645de64278a099b27ff9a9aa5, type: 3}

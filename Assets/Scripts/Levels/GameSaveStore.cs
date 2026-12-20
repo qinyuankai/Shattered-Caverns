@@ -148,14 +148,19 @@ public class GameSaveStore
         changed |= NormalizeIds(Data.unlockedLevelIds, validIds);
         changed |= NormalizeIds(Data.completedLevelIds, validIds);
         changed |= NormalizeIds(Data.seenEntryDialogueLevelIds, validIds);
-        for (int i = 0; i < levels.Count; i++)
+        GameLevelDefinition previous = null;
+        foreach (GameLevelDefinition level in levels)
         {
-            string id = levels[i].id;
-            if (!IsUnlocked(id) && (i == 0 || IsCompleted(id) || IsCompleted(levels[i - 1].id)))
+            if (level.isPlaceholder) continue;
+
+            string id = level.id;
+            if (!IsUnlocked(id) && (previous == null || IsCompleted(id) || IsCompleted(previous.id)))
             {
                 Unlock(id);
                 changed = true;
             }
+
+            previous = level;
         }
 
         if (!string.IsNullOrEmpty(Data.lastLevelId) && !validIds.Contains(Data.lastLevelId))

@@ -47,6 +47,16 @@ public class PlayerMovement : MonoBehaviour
     public PlayerFacingDirection FacingDirection => facingDirection;
     internal bool HasReceivedMovementInput { get; private set; }
     internal bool HasGroundSupport { get; private set; }
+    internal Vector3 BodyTop
+    {
+        get
+        {
+            if (bodyCollider == null || !bodyCollider.isActiveAndEnabled) return transform.position;
+
+            Bounds bounds = bodyCollider.bounds;
+            return new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+        }
+    }
     internal event Action Respawned;
 
     public void SetHorizontalInputInverted(bool inverted)
@@ -76,7 +86,6 @@ public class PlayerMovement : MonoBehaviour
     internal void RespawnAt(Vector3 position)
     {
         SetRunningSound(false);
-        SetHorizontalInputInverted(false);
         ClearClimb();
         ResetDandelionFlight();
         HasReceivedMovementInput = false;

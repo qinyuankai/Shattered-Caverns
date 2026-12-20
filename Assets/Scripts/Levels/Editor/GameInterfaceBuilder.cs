@@ -746,7 +746,7 @@ public static class GameInterfaceBuilder
             entrances.GetArrayElementAtIndex(i).objectReferenceValue = mouths[i];
         serialized.ApplyModifiedPropertiesWithoutUndo();
         Assign(ui, "levelNumberFont", AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
-            "Assets/Settings/TextMeshPro/Resources/Fonts & Materials/LiberationSans SDF.asset"));
+            "Assets/Settings/Fonts/ZCOOLXiaoWei/ZCOOLXiaoWei SDF.asset"));
     }
 
     private static void StyleHudPauseButton(Transform target)

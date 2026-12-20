@@ -33,7 +33,6 @@ public class GameFlowController : MonoBehaviour
 
     private PlayerMovement playerMovement;
     private PlayerChunkInteraction chunkInteraction;
-    private Vector3? playerSpawnPosition;
     private Coroutine storyRoutine;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -99,22 +98,17 @@ public class GameFlowController : MonoBehaviour
         if (chunkInteraction != null) chunkInteraction.InteractionStateChanged -= ApplyGameplayState;
         chunkInteraction = FindObjectOfType<PlayerChunkInteraction>();
         if (chunkInteraction != null) chunkInteraction.InteractionStateChanged += ApplyGameplayState;
-        CurrentLevel = configuration.FindScene(scene.path);
+        GameLevelDefinition level = configuration.FindScene(scene.path);
+        CurrentLevel = level != null && !level.isPlaceholder ? level : null;
         string seasonalArtKey = configuration.GetSeasonalArtKey(scene.path);
 #if UNITY_EDITOR
-        if (State != GameFlowState.Loading && CurrentLevel == null && scene.path != configuration.MainMenuScenePath
-            && playerMovement != null && playerMovement.gameObject.scene == scene)
+        if (IsEditorTestScene(scene))
         {
-            playerSpawnPosition = playerMovement.transform.position;
-            SetState(GameFlowState.Playing);
             gameInterface.ShowScene(true, chunkInteraction, seasonalArtKey);
+            SetState(State == GameFlowState.Loading ? GameFlowState.Loading : GameFlowState.Playing);
             return;
         }
 #endif
-
-        playerSpawnPosition = CurrentLevel != null && playerMovement != null
-            ? (Vector3?)playerMovement.transform.position
-            : null;
 
         if (CurrentLevel != null)
         {
@@ -139,7 +133,12 @@ public class GameFlowController : MonoBehaviour
     public void LoadLevel(string levelId)
     {
         GameLevelDefinition level = configuration.FindLevel(levelId);
-        if (level != null && SaveStore.IsUnlocked(levelId)) BeginLoad(level.scenePath);
+        if (CanEnterLevel(level)) BeginLoad(level.scenePath);
+    }
+
+    internal bool CanEnterLevel(GameLevelDefinition level)
+    {
+        return level != null && !level.isPlaceholder && SaveStore.IsUnlocked(level.id);
     }
 
     public void ReturnToMainMenu()
@@ -154,15 +153,24 @@ public class GameFlowController : MonoBehaviour
 
     public void RestartLevel()
     {
-        if (CurrentLevel != null) BeginLoad(CurrentLevel.scenePath);
+        if (CurrentLevel != null)
+        {
+            BeginLoad(CurrentLevel.scenePath);
+            return;
+        }
+
+#if UNITY_EDITOR
+        Scene scene = SceneManager.GetActiveScene();
+        if (IsEditorTestScene(scene)) BeginLoad(scene.path, reloadEditorTestScene: true);
+#endif
     }
 
-    public void RespawnPlayer()
+    internal void RespawnPlayerAt(Vector3 position)
     {
-        if (State != GameFlowState.Playing || playerMovement == null || !playerSpawnPosition.HasValue) return;
+        if (State != GameFlowState.Playing || playerMovement == null) return;
 
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
-        playerMovement.RespawnAt(playerSpawnPosition.Value);
+        playerMovement.RespawnAt(position);
 
         if (playerMovement.TryGetComponent(out PlayerChunkTracker tracker))
         {
@@ -173,21 +181,14 @@ public class GameFlowController : MonoBehaviour
     public void LoadNextLevel()
     {
         if (CurrentLevel == null) return;
-        for (int i = 0; i < configuration.Levels.Count - 1; i++)
-        {
-            if (configuration.Levels[i].id == CurrentLevel.id)
-            {
-                LoadLevel(configuration.Levels[i + 1].id);
-                return;
-            }
-        }
-        ReturnToMainMenu();
+        GameLevelDefinition next = configuration.FindNextPlayableLevel(CurrentLevel);
+        if (next != null) LoadLevel(next.id);
+        else ReturnToMainMenu();
     }
 
     public bool HasNextLevel()
     {
-        return CurrentLevel != null && configuration.Levels.Count > 0
-            && configuration.Levels[configuration.Levels.Count - 1].id != CurrentLevel.id;
+        return CurrentLevel != null && configuration.FindNextPlayableLevel(CurrentLevel) != null;
     }
 
     public void PauseGame()
@@ -219,11 +220,8 @@ public class GameFlowController : MonoBehaviour
         if (State != GameFlowState.Playing || CurrentLevel == null) return;
         bool isFirstCompletion = !SaveStore.IsCompleted(CurrentLevel.id);
         SaveStore.Complete(CurrentLevel.id);
-        for (int i = 0; i < configuration.Levels.Count - 1; i++)
-        {
-            if (configuration.Levels[i].id == CurrentLevel.id)
-                SaveStore.Unlock(configuration.Levels[i + 1].id);
-        }
+        GameLevelDefinition next = configuration.FindNextPlayableLevel(CurrentLevel);
+        if (next != null) SaveStore.Unlock(next.id);
         SaveStore.Save();
         if (isFirstCompletion && HasCompletionStory(CurrentLevel))
         {
@@ -252,10 +250,11 @@ public class GameFlowController : MonoBehaviour
 #endif
     }
 
-    private void BeginLoad(string scenePath)
+    private void BeginLoad(string scenePath, bool reloadEditorTestScene = false)
     {
         if (State == GameFlowState.Loading) return;
-        if (!Application.CanStreamedLevelBeLoaded(scenePath))
+        if (string.IsNullOrEmpty(scenePath)
+            || (!reloadEditorTestScene && !Application.CanStreamedLevelBeLoaded(scenePath)))
         {
             gameInterface.ShowMessage("场景无法加载，请检查关卡配置与构建列表。");
             return;
@@ -264,13 +263,20 @@ public class GameFlowController : MonoBehaviour
         SetState(GameFlowState.Loading);
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
         SaveStore.Save();
-        StartCoroutine(LoadScene(scenePath));
+        StartCoroutine(LoadScene(scenePath, reloadEditorTestScene));
     }
 
-    private IEnumerator LoadScene(string scenePath)
+    private IEnumerator LoadScene(string scenePath, bool reloadEditorTestScene)
     {
         yield return gameInterface.FadeTo(1f, configuration.TransitionDuration);
+#if UNITY_EDITOR
+        AsyncOperation operation = reloadEditorTestScene
+            ? UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                scenePath, new LoadSceneParameters(LoadSceneMode.Single))
+            : SceneManager.LoadSceneAsync(scenePath);
+#else
         AsyncOperation operation = SceneManager.LoadSceneAsync(scenePath);
+#endif
         while (!operation.isDone) yield return null;
         yield return gameInterface.FadeTo(0f, configuration.TransitionDuration);
         EnterScene(GetSceneState(SceneManager.GetActiveScene()));
@@ -326,8 +332,22 @@ public class GameFlowController : MonoBehaviour
     private GameFlowState GetSceneState(Scene scene)
     {
         if (scene.path == configuration.LevelSelectScenePath) return GameFlowState.LevelSelect;
+#if UNITY_EDITOR
+        if (IsEditorTestScene(scene)) return GameFlowState.Playing;
+#endif
         return CurrentLevel == null ? GameFlowState.MainMenu : GameFlowState.Playing;
     }
+
+#if UNITY_EDITOR
+    private bool IsEditorTestScene(Scene scene)
+    {
+        return CurrentLevel == null
+            && scene.path != configuration.MainMenuScenePath
+            && scene.path != configuration.LevelSelectScenePath
+            && playerMovement != null
+            && playerMovement.gameObject.scene == scene;
+    }
+#endif
 
     private void SetState(GameFlowState state)
     {

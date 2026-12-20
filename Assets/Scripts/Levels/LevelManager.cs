@@ -270,6 +270,30 @@ public class LevelManager : MonoBehaviour
         return null;
     }
 
+    internal bool TryGetHighestPlacedChunkTop(float columnX, float minimumTop, out float top)
+    {
+        top = minimumTop;
+        bool found = false;
+
+        foreach (LevelChunkConfiguration configuration in chunkConfigurations)
+        {
+            ChunkController chunk = configuration?.chunk;
+            if (chunk == null || !configuration.IsPlaced || !chunk.isActiveAndEnabled
+                || !chunk.TryGetWorldBounds(out Rect bounds))
+            {
+                continue;
+            }
+
+            if (columnX >= bounds.xMin && columnX < bounds.xMax && bounds.yMax >= top)
+            {
+                top = bounds.yMax;
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
     internal bool TryCollectFragment(ChunkController chunk, int fragmentId)
     {
         return chunk != null && TryCollectFragment(FindConfiguration(chunk), fragmentId);

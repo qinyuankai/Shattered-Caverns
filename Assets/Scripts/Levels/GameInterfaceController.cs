@@ -64,6 +64,7 @@ public class GameInterfaceController : MonoBehaviour
     [SerializeField] private EventSystem eventSystem;
 
     private GameFlowController flow;
+    private OverviewPlayerMarker overviewPlayerMarker;
     private LevelSelectMap levelSelectMap;
     private LevelManager levelManager;
     private GameObject activePanel;
@@ -79,6 +80,10 @@ public class GameInterfaceController : MonoBehaviour
     public void Initialize(GameFlowController controller)
     {
         flow = controller;
+        GameObject marker = new GameObject("OverviewPlayerMarker", typeof(RectTransform), typeof(CanvasRenderer));
+        marker.transform.SetParent(hudPanel.transform, false);
+        marker.transform.SetAsFirstSibling();
+        overviewPlayerMarker = marker.AddComponent<OverviewPlayerMarker>();
         if (pauseOverlay != null) defaultPauseOverlay = pauseOverlay.color;
         if (chunkCollectionOverlay != null) defaultChunkCollectionOverlay = chunkCollectionOverlay.color;
         if (resultOverlay != null) defaultResultOverlay = resultOverlay.color;
@@ -179,6 +184,7 @@ public class GameInterfaceController : MonoBehaviour
         if (seasonalCeiling != null) seasonalCeiling.Bind(artKey);
         ApplySeasonalSkin(artKey);
         hudPanel.SetActive(isLevel);
+        overviewPlayerMarker.Bind(isLevel ? Camera.main : null);
         SetPanel(null);
     }
 
@@ -353,10 +359,12 @@ public class GameInterfaceController : MonoBehaviour
 
         ClickSound();
         foreach (GameLevelDefinition level in flow.Configuration.Levels)
-            flow.SaveStore.Unlock(level.id);
+        {
+            if (!level.isPlaceholder) flow.SaveStore.Unlock(level.id);
+        }
         flow.SaveStore.Save();
         levelSelectMap.RefreshDoors();
-        ShowMessage("已解锁全部关卡");
+        ShowMessage("已解锁所有可游玩关卡");
     }
 
     public void OpenSettings()

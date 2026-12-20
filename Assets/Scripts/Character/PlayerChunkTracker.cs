@@ -11,6 +11,7 @@ public class PlayerChunkTracker : MonoBehaviour
 
     public ChunkController CurrentChunk => currentChunk;
     public Vector2 CurrentChunkCenter => currentChunkCenter;
+    internal ChunkController LastOccupiedChunk { get; private set; }
     public event Action<ChunkController> CurrentChunkChanged;
 
     private readonly HashSet<ChunkController> trackedChunks =
@@ -119,6 +120,11 @@ public class PlayerChunkTracker : MonoBehaviour
             trackedChunks.Remove(invalidChunk);
         }
         invalidChunks.Clear();
+
+        if (nextChunk != null)
+        {
+            LastOccupiedChunk = nextChunk;
+        }
 
         if (currentChunk == nextChunk)
         {

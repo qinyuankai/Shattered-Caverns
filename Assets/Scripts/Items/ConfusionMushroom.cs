@@ -1,9 +1,18 @@
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 [RequireComponent(typeof(BoxCollider2D))]
 public sealed class ConfusionMushroom : MonoBehaviour
 {
     private bool hasTriggered;
+    private Tilemap tilemap;
+    private Vector3Int tileCell;
+
+    internal void BindTile(Tilemap map, Vector3Int cell)
+    {
+        tilemap = map;
+        tileCell = cell;
+    }
 
     private void Reset()
     {
@@ -24,7 +33,14 @@ public sealed class ConfusionMushroom : MonoBehaviour
         }
 
         hasTriggered = true;
-        playerMovement.SetHorizontalInputInverted(true);
-        gameObject.SetActive(false);
+        playerMovement.SetHorizontalInputInverted(!playerMovement.IsHorizontalInputInverted);
+        if (tilemap != null)
+        {
+            tilemap.SetTile(tileCell, null);
+        }
+        else
+        {
+            gameObject.SetActive(false);
+        }
     }
 }

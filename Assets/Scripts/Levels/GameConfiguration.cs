@@ -10,6 +10,7 @@ public class GameLevelDefinition
     public string displayName;
     public string scenePath;
     public string seasonalArtOverride;
+    public bool isPlaceholder;
     public AudioClip music;
     public LevelDialogueLine[] entryDialogue = Array.Empty<LevelDialogueLine>();
     public LevelStorySlide[] completionStory = Array.Empty<LevelStorySlide>();
@@ -158,6 +159,19 @@ public class GameConfiguration : ScriptableObject
     public GameLevelDefinition FindLevel(string id)
     {
         return levels.Find(level => level.id == id);
+    }
+
+    internal GameLevelDefinition FindNextPlayableLevel(GameLevelDefinition current)
+    {
+        int index = levels.IndexOf(current);
+        if (index < 0) return null;
+
+        for (int i = index + 1; i < levels.Count; i++)
+        {
+            if (!levels[i].isPlaceholder) return levels[i];
+        }
+
+        return null;
     }
 
     public GameLevelDefinition FindScene(string path)

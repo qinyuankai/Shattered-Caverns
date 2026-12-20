@@ -6102,7 +6102,7 @@ MonoBehaviour:
   - {fileID: 3362317136592766980}
   - {fileID: 6468001665510650656}
   chunkCollectionFont: {fileID: 11400000, guid: 3fb2119280dca014889fab090d873029, type: 2}
-  levelNumberFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  levelNumberFont: {fileID: 11400000, guid: 3fb2119280dca014889fab090d873029, type: 2}
   message: {fileID: 8909928743460059558}
   masterValue: {fileID: 9036424215381291783}
   musicValue: {fileID: 426404362447534874}

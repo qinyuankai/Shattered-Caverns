@@ -131,10 +131,13 @@ internal sealed class LevelSelectMap
             rect.pivot = BottomCenter;
             rect.anchoredPosition = new Vector2(doorX, ledge.surface);
 
-            TMP_Text label = Label(rect, "Number", font, new Vector2(44f, 32f), 24f);
+            TMP_Text label = Label(rect, "Number", font, new Vector2(96f, 32f), 24f);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 18f;
+            label.fontSizeMax = 24f;
             label.rectTransform.anchorMin = label.rectTransform.anchorMax = BottomCenter;
             label.rectTransform.anchoredPosition = new Vector2(width * 0.45f + 9f, 17f);
-            label.text = i.ToString("00");
+            label.text = flow.Configuration.Levels[i].displayName;
             numbers[i] = label;
             Image mark = Picture(label.transform, "Completed", null, new Vector2(6f, 10f));
             mark.rectTransform.anchoredPosition = new Vector2(0f, 19f);
@@ -362,18 +365,18 @@ internal sealed class LevelSelectMap
 
     private void StyleDoor(int index, bool focus)
     {
-        string id = flow.Configuration.Levels[index].id;
-        bool unlocked = flow.SaveStore.IsUnlocked(id);
+        GameLevelDefinition level = flow.Configuration.Levels[index];
+        bool unlocked = flow.CanEnterLevel(level);
         doors[index].color = !unlocked ? new Color32(169, 155, 154, 255)
             : focus ? Color.white : new Color32(223, 210, 195, 255);
-        numbers[index].color = !unlocked ? new Color32(186, 174, 164, 255)
-            : focus ? new Color32(255, 223, 157, 255) : new Color32(244, 217, 180, 255);
-        completionMarks[index].gameObject.SetActive(flow.SaveStore.IsCompleted(id));
+        numbers[index].gameObject.SetActive(unlocked);
+        numbers[index].color = focus ? new Color32(255, 223, 157, 255) : new Color32(244, 217, 180, 255);
+        completionMarks[index].gameObject.SetActive(unlocked && flow.SaveStore.IsCompleted(level.id));
     }
 
     private void TryEnter()
     {
-        if (nearby < 0 || !flow.SaveStore.IsUnlocked(flow.Configuration.Levels[nearby].id)) return;
+        if (nearby < 0 || !flow.CanEnterLevel(flow.Configuration.Levels[nearby])) return;
         entering = nearby;
         entryTime = 0f;
         flow.AudioPlayer.PlaySound(flow.Configuration.ButtonSound);
