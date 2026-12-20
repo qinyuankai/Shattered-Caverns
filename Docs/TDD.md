@@ -99,7 +99,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 - 当存在有效水平输入时，玩家朝向根据实际生效的水平输入更新；左右控制颠倒时，朝向也使用颠倒后的实际输入判断。
 - 当玩家竖直速度绝对值超过 `verticalFacingSpeedThreshold` 时，朝向切换为 `Up` 或 `Down`。竖直速度处于容差内时，沿用最近一次有效的左右朝向。脚本和玩家预制体的默认阈值均为 `0.01`。
 - 左右控制颠倒状态由 `isHorizontalInputInverted` 保存，并通过 `SetHorizontalInputInverted` 提供运行时修改接口。
-- `ConfusionMushroom` 使用 `AutoTrigger` 图层上的 1×1 `BoxCollider2D` Trigger，忽略玩家外围 Trigger。通过玩家实体碰撞体所属的刚体取得 `PlayerMovement`，调用 `SetHorizontalInputInverted(true)` 后停用蘑菇。预制体作为所属区块的子对象摆放。
+- `ConfusionMushroom` 使用 `AutoTrigger` 图层上的 1×1 `BoxCollider2D` Trigger，忽略玩家外围 Trigger。通过玩家实体碰撞体所属的刚体取得 `PlayerMovement`，将 `IsHorizontalInputInverted` 取反后传给 `SetHorizontalInputInverted`，再消耗这株蘑菇。手动摆放的实例直接停用，通过瓦片生成的实例清除绑定的瓦片格。
 - 冻结由可序列化的 `isFrozen` 保存，可在 Inspector 中切换或由 `SetFrozen(bool)` 修改。`IsFrozen` 提供只读查询，与区块操作使用的输入开关独立。
 - 进入冻结时清除缓存输入和刚体速度，将移动状态设为 `Idle`，并用 `FreezeAll` 锁定刚体的位置和旋转。冻结期间跳过主动移动和跳跃。解冻时恢复原有刚体约束，速度从零开始。
 - 解冻后先经过一个物理步，再使用实际支撑接触恢复控制，避免读取区块旋转前的接触结果。掉空复位会清除等待落地的状态。
@@ -172,7 +172,7 @@ Layer 只用于物理碰撞矩阵、射线检测和其他查询筛选，不用�
 - 区块根对象挂载 `ChunkController`，负责提供区块边界和区块中心点信息。
 - 区块根对象挂载 `ChunkWeather`，通过 Inspector 配置并对外只读提供 `HasSunlight`、`HasRain`、`CanFreezePlayer`。默认有日照、无降雨且不冻僵。外部系统通过 `ChunkController.Weather` 获取配置并执行各自的机制。
 - `ChunkController` 序列化引用 `SolidTilemap`，在区块启用时刷新瓦片。
-- `Grid` 是区块根对象的子对象，负责承载 `SolidTilemap`。机关、碎片和出口等地图对象直接挂在所属区块根对象下。
+- `Grid` 是区块根对象的子对象，负责承载 `SolidTilemap` 与 `MechanismTilemap`。手动摆放的机关、碎片和出口直接挂在所属区块根对象下。
 - `Boundary` 作为区块根对象的子对象，挂载与区块范围一致的 `BoxCollider2D`。
 - `Boundary` 使用 `Chunk` Layer，并将 `Is Trigger` 开启，用于向玩家报告区块接触情况。
 - `ChunkController` 通过 Inspector 显式引用 `Boundary` 的 `BoxCollider2D`，不自动搜索子对象中的碰撞体。
@@ -186,7 +186,8 @@ Chunk
 ├── ChunkController
 ├── ChunkWeather
 ├── Grid
-│   └── SolidTilemap
+│   ├── SolidTilemap
+│   └── MechanismTilemap
 ├── Boundary
 │   └── BoxCollider2D（Trigger，16×16）
 ├── Background
@@ -203,9 +204,11 @@ Chunk
 - `SolidTilemap` 使用 `Solid` Layer 和 `Solid` Tag。
 - 背景和装饰 Tilemap 根据绘制用途设置 Sorting Layer，非实体装饰不添加碰撞体。
 - 当前基础墙体 Tile 使用 `Assets/Settings/Tiles` 下的 Tile 资源和 Tile Palette 进行关卡绘制。
-- 冬季关卡的实体瓦片使用 `WinterIce` Rule Tile，按同一 SolidTilemap 的上下左右邻格选择 16 种霜边组合，每种组合通过两帧表现轻微霜光。贴图缩放为每格 128 像素，使用 Point 过滤。全部 32 张 Sprite 均显式配置覆盖整格的正方形碰撞轮廓。区块启用时由 `ChunkController` 刷新瓦片。
+- 冬季关卡的实体瓦片使用 `WinterIce` Rule Tile，按同一 SolidTilemap 的上下左右邻格选择 16 种静态霜边组合。贴图缩放为每格 128 像素，使用 Point 过滤。规则使用的 Sprite 均显式配置覆盖整格的正方形碰撞轮廓。区块启用时由 `ChunkController` 刷新瓦片。
 - `Level0` 和春季六关的普通实体瓦片共用 `SpringRock` Rule Tile。它按同一 `SolidTilemap` 的上下左右邻格匹配 16 种组合，每种组合从两张静态岩面变体中按瓦片位置选取一张。岩面用棕灰大色面和窄色阶区分单格，外露顶边的青苔连续衔接。贴合边铺满整格，圆角只应用于同时外露的两条边。图集为每张切片四周外扩 2 像素的边缘颜色，切片为 64×64 像素，使用 Point 过滤和整格 Sprite 碰撞。区块启用时刷新瓦片，日照亮暗仍只应用于冻僵区块。
-- `Autumn1` 至 `Autumn9` 的普通实体瓦片使用 `AutumnRock` Rule Tile。它沿用春季的 16 种邻接组合、64×64 切片和整格碰撞。每条规则用两帧循环表现枯黄草边的轻微明暗变化，各格使用相同播放速度，岩面与轮廓保持稳定。
+- `Autumn1` 至 `Autumn9` 的普通实体瓦片使用 `AutumnRock` Rule Tile。它沿用春季的 16 种邻接组合、64×64 切片和整格碰撞。每条规则显示一张静态岩面。
+- 夏季实体瓦片使用 `SummerRock` Rule Tile。它按同一 Tilemap 内的上下左右邻格选择 16 种藤蔓岩壁边缘组合，每种使用一张 64×64 的静态 Sprite，配置整格碰撞和 Point 过滤。`WallPalette` 包含夏季瓦片，可在区块的 `SolidTilemap` 上绘制。
+- 绘制尖刺、出口或毒蘑菇时，在 `WallPalette` 中选用对应瓦片，目标设为区块的 `MechanismTilemap`。普通和夏季尖刺各有上、右、下、左四个方向，出口有四季款。`MechanismTile` 由 Tilemap 绘制贴图，运行时在各格实例化对应的机关预制体。实例沿用原触发器和图层，关闭实例自带的 SpriteRenderer 以避免重复绘制。尖刺的旋转和触发器偏移由瓦片配置。机关 Tilemap 不挂实体碰撞组件，天气和地形占格继续读取 `SolidTilemap`。
 - 基础墙体使用 `Assets/Settings/PhysicsMaterials/DefaultWall2D.physicsMaterial2D` 作为统一的 2D 物理材质；具体摩擦和弹性参数由该资源集中维护。
 - 区块边界碰撞体与实体碰撞体分开设置，`Boundary` 不用于阻挡角色移动。
 
@@ -239,7 +242,8 @@ Chunk
 - `ChunkController.ContainsWorldPoint` 将玩家世界坐标转换为 `Boundary` 的局部坐标，并判断该点是否位于区块范围内。
 - 区块发生旋转时，局部坐标判定仍按照区块自身方向执行。
 - `PlayerChunkTracker.CurrentChunk` 保存当前区块，玩家中心点不属于任何区块时为空。
-- `PlayerChunkTracker.CurrentChunkCenter` 保存当前区块中心点的世界坐标；当前区块为空时为零向量。
+- `PlayerChunkTracker.CurrentChunkCenter` 保存当前区块中心点的世界坐标。当前区块为空时为零向量。
+- `PlayerChunkTracker.LastOccupiedChunk` 记录最近一次包含玩家中心的已放置区块，供掉空复位确定区块列。
 - 当前区块发生变化时触发 `CurrentChunkChanged` 事件。摄像机和区块交互读取追踪器属性。
 
 ### 5.摄像机移动与缩放
@@ -256,7 +260,7 @@ Chunk
 - 关卡与机关可在摄像机初始化后调用 `HoldView(Vector2 position, float orthographicSize, float duration)` 临时固定镜头。位置使用世界 XY 坐标，正交尺寸与持续时间须为正数。固定结束后恢复全图视角或按默认尺寸平滑跟随。
 - 固定视角按游戏时间计时。区块操作视角接管时保留剩余时间，退出后继续固定。固定期间再次调用会更新位置、尺寸和持续时间。临时固定可以暂时接管全图或跟随视角。
 
-- `M` 切换全图视角。`CameraController` 启用时及收到关卡布局变更事件时，合并活动区块的世界边界，包含放置预览，并单独统计已确认放置的区块数。只有一个区块时自动进入全图并跳过 `M` 切换，达到两个后可再次切换。全图范围变化后以当前镜头为起点平滑过渡。全图取景按原始包络和视口宽高比判断限制方向。包络宽度大于或等于其高度乘以视口宽高比时，按 `Wide Overview Top Crop` 从包络上沿减掉 2 格，左右留边由 `Overview Side Padding` 配置，当前预制体设为 0 格。高度限制取景时，只在包络上沿加 0.5 格。镜头对准调整后包络的中心，正交尺寸取调整后的高度与宽度除以视口宽高比的较大值，再除以 2。窗口宽高比变化时重新判断。进入关卡时先应用正常跟随的位置与尺寸，淡入结束后平滑进入全图。已有两个或更多区块时，按 `M` 可从全图过渡回跟随视角。开场与手动 `M` 切换共用 `overviewTransitionSeconds`，进出时都以当前镜头位置和尺寸为起点，默认过渡 1 秒。全图及进出过渡期间由游戏流程照常处理移动输入与区块操作。全图模式下进行区块操作时，持续按在场区块的总包络取景。放置预览、确认或取消引发的布局变化由同一个事件更新全图包络。
+- `M` 切换全图视角。`CameraController` 启用时及收到关卡布局变更事件时，合并活动区块的世界边界，包含放置预览，并单独统计已确认放置的区块数。已放置区块数变为一个时自动进入全图，仍可手动切换。全图范围变化后以当前镜头为起点平滑过渡。全图取景按原始包络和视口宽高比判断限制方向。包络宽度大于或等于其高度乘以视口宽高比时，按 `Wide Overview Top Crop` 从包络上沿减掉 2 格，左右留边由 `Overview Side Padding` 配置，当前预制体设为 0 格。高度限制取景时，只在包络上沿加 0.5 格。镜头对准调整后包络的中心，正交尺寸取调整后的高度与宽度除以视口宽高比的较大值，再除以 2。窗口宽高比变化时重新判断。进入关卡时直接应用全图取景。摄像机读取玩家首次左右移动或跳跃的输入标记，退出开场全图并平滑回到跟随。开场退出与手动切换共用 `overviewTransitionSeconds`，以当前镜头位置和尺寸为起点，默认过渡 1 秒。手动切换后移交给玩家控制，掉空复位不重新进入开场全图。全图及进出过渡期间由游戏流程照常处理移动输入与区块操作。全图模式下进行区块操作时，持续按在场区块的总包络取景。放置预览、确认或取消引发的布局变化由同一个事件更新全图包络。
 
 ### 6.区块拿下
 
@@ -270,8 +274,9 @@ Chunk
 - 进入拿下模式时，显示目标区块的红色半透明提示。
 - 拿下和放置的颜色反馈使用可调节透明度，默认值为 `0.2`，避免覆盖区块原有视觉效果。
 - 满足条件后进入拿下状态并暂停游戏时间。
+- `OverviewPlayerMarker` 由关卡 HUD 创建并绘制暖金色倒三角，将角色碰撞体顶部投影到屏幕定位。标记随界面缩放，进入全图时短暂放大，各季共用同一套外观。
 - 只有在跟随视角下才进入局部操作取景。放置和拿下预览使用玩家所在区块与操作区块的世界包络，冻结原地旋转只使用当前区块的包络。局部操作取景复用全图的留边与过渡时间。区块操作令游玩时间暂停期间，镜头过渡使用非缩放时间。切换、镜像或旋转使包络改变时重新过渡；包络相同时沿用当前取景。
-- 退出局部操作取景时，`CameraController` 优先恢复仍有效的临时固定视角，否则平滑返回跟随视角。只剩一个已放置区块时返回全图。
+- 退出局部操作取景时，`CameraController` 优先恢复仍有效的临时固定视角，否则平滑返回跟随视角。区块布局变化到只剩一个已放置区块时返回全图。
 - 再次按下 `F` 确认拿下，按下 `X` 取消操作。
 - 确认后通过 `LevelManager.TrySetChunkPlaced` 将目标区块设置为未放置，并加入可使用区块表。
 
@@ -360,8 +365,8 @@ Chunk
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。继续、选关和设置的独立主菜单按钮保持停用。
 - 全局 UI 预制体将 `QuitButton` 和 `QuitConfirmation` 绑定至界面控制器。退出按钮使用 `MainMenuQuitIcon.png`，位于左下角。点击按钮或按 Esc 打开确认层并屏蔽主菜单选关输入。取消或 Esc 关闭确认层，确认或 Enter 通过 `GameFlowController.QuitGame` 保存并退出。
-- `LevelSelectMap` 在独立场景 `Assets/Scenes/LevelSelect.unity` 中通过全局 UI 的 `LevelSelectPanel` 生成连续的 uGUI 洞窟路线。主菜单开始按钮及关卡内的选关按钮均加载该场景，返回按钮与 Esc 加载主菜单场景。地图每层最多四扇门，按层折返排列。普通平台宽 920 个地图 UI 单位，交错层之间重叠 210 单位，约等于原平台瓦片六格。末层横跨全宽接住下落角色。视野按平台组总宽等比缩放，使左右端贴齐画面，并按实际可视高度跟随滚动。门号从 `00` 起按关卡配置生成，使用独立的 Liberation Sans SDF 字体。
-- 地图的全屏洞窟背景、沿用原选关图风格的 `LevelSelectRockPlatform.png`、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关通过同物体上的 `PlayerVisualAnimation` 读取角色预制体的待机、跑动、起跳、空中和落地帧，以 UI Image 随选关小人的移动状态显示。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。站在平台上按 S 时，`LevelSelectMap` 的落地检测跳过当前平台，穿过该平台后恢复检测。最底层始终可以落脚。成功载入关卡时，`GameFlowController` 将关卡 ID 保存到 `lastLevelId`。打开选关时，`LevelSelectMap` 按该 ID 定位洞口，并立即更新小人位置、地图滚动和洞口高亮。没有有效 ID 时使用 00 号洞口。按 R 返回 00 号洞口，存档仍记录上次进入的关卡。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。选关左上角的解锁按钮沿用主菜单退出按钮样式，使用独立的开锁图标。点击时把已配置关卡的 ID 加入 `GameSaveStore` 的解锁列表，保存进度并立即刷新洞口显示。
+- `LevelSelectMap` 在独立场景 `Assets/Scenes/LevelSelect.unity` 中通过全局 UI 的 `LevelSelectPanel` 生成连续的 uGUI 洞窟路线。主菜单开始按钮及关卡内的选关按钮均加载该场景，返回按钮与 Esc 加载主菜单场景。地图每层最多四扇门，按层折返排列。普通平台宽 920 个地图 UI 单位，交错层之间重叠 210 单位，约等于原平台瓦片六格。末层横跨全宽接住下落角色。视野按平台组总宽等比缩放，使左右端贴齐画面，并按实际可视高度跟随滚动。洞口标签读取关卡配置的 `displayName`，使用 ZCOOLXiaoWei SDF 中文字体。未解锁关卡和占位关隐藏标签。
+- 地图的全屏洞窟背景、沿用原选关图风格的 `LevelSelectRockPlatform.png`、六种洞口、玩家预制体的 `SpriteRenderer` 和平台参数由 `GameApplication.prefab` 引用。选关通过同物体上的 `PlayerVisualAnimation` 读取角色预制体的待机、跑动、起跳、空中和落地帧，以 UI Image 随选关小人的移动状态显示。选关内的移动、跳跃和入洞动画使用非缩放时间。跳跃使用 `Jump` 输入，只能从平台起跳。站在平台上按 S 时，`LevelSelectMap` 的落地检测跳过当前平台，穿过该平台后恢复检测。最底层始终可以落脚。成功载入关卡时，`GameFlowController` 将关卡 ID 保存到 `lastLevelId`。打开选关时，`LevelSelectMap` 按该 ID 定位洞口，并立即更新小人位置、地图滚动和洞口高亮。没有有效 ID 时使用 0 号洞口。按 R 返回 0 号洞口，存档仍记录上次进入的关卡。门的解锁与完成标记读取现有存档，入洞复用 `GameFlowController.LoadLevel`。选关左上角的解锁按钮沿用主菜单退出按钮样式，使用独立的开锁图标。点击时把可游玩关卡的 ID 加入 `GameSaveStore` 的解锁列表，保存进度并立即刷新洞口显示。
 - 设置界面使用三个独立音量卡片展示标签、用途说明、滑轨与百分比；打开页面时以 `SetValueWithoutNotify` 同步存档值并默认聚焦总音量，从暂停状态进入和返回时保持全局暂停。
 - 暂停界面使用暖色半透明全屏遮罩、居中的 `PauseMenuCard.png` 岩框，以及复用 `MainMenuStoneButton.png` 的石质按钮。岩框内侧由不透明的 `ContentBacking` 补底。两张图使用 Point 过滤。继续探索为默认焦点，重开按钮使用暖红色提示。「选关界面」与通关面板共用返回选关流程。暂停、恢复和场景切换仍由 `GameFlowController` 执行。
 - GameApplication 按关卡美术主题切换右上角暂停按钮、暂停面板、通关面板和 B 键区块浏览的配色与素材。暂停与通关面板共用季节卡片和按钮底板，区块浏览使用同季箭头和遮罩色。季节 Sprite 存放在 Assets/Art/UI/Seasonal。第 0 关使用春季界面。
@@ -385,10 +390,10 @@ Chunk
 - `GameConfiguration.asset` 按场景名前缀配置每季的三套固定远景。`seasonalArtOverride` 可覆盖本关的远景、天花板和界面主题，第 0 关配置为 `Spring`。相机使用 Camera 预制体引用的 `CameraBackdrop` 材质。
 - ID 用于存档，后续不要随意更名；关卡顺序决定下一关与解锁顺序。
 - 新增关卡时同时加入此配置与 Build Settings，并保留原场景 GUID。
-- 当前关卡顺序为 `Level0`、`Winter1` 至 `Winter11`、`Spring1` 至 `Spring6`、`Autumn1` 至 `Autumn9`、`WinterAutumn`。第 0 关的出口随所在区块旋转和移动，通关后解锁 `Winter1`。
+- 关卡顺序为 `Level0`、春 1–6、夏 1–6、秋 1–9、冬 1–11、`WinterAutumn`。第 0 关的出口随所在区块旋转和移动，通关后解锁春 1。
 - 冬季设计表用 `1` 生成冰块，`-1` 和 `0` 分别定位玩家和过关点，反斜杠生成反光镜。冬 7 的第一区块取 `A:P`，第二区块取 `R:AH` 并略过 `AG`。冬 9、10 的两块分别取 `A1:P16` 和 `A19:P34`。
 - 冬 4 开局固定上方区块。冬 7 的两个区块均在开局放置，均可拿下，初始可用区块列表为空。冬 8、11 各有一个区块。冬 9、10 预放置两个区块，第二区块位于第一区块正左侧。各区块的 `ChunkWeather` 启用冻僵。
-- 冬 7–11 在选关地图中使用 07–11 号洞口，春 1–6 使用 12–17 号洞口，秋 1–9 使用 18–26 号洞口，冬秋联合使用 27 号洞口，均由关卡列表自动生成。固定远景按关卡美术主题选取，季内分段仍按实际场景名前缀和关卡列表顺序计算。读取存档时，按当前顺序补解锁已通关关卡的直接下一关，同时保留已有解锁记录。
+- 选关标签显示 0、春1–春6、夏1–夏6、秋1–秋9、冬1–冬11、冬秋联合。夏 1–4 标记为 `isPlaceholder`，保留洞口但不开放。通关春 6 后直接解锁夏 5。固定远景按关卡美术主题选取，季内分段仍按实际场景名前缀和关卡列表顺序计算。读取存档时，按当前顺序补解锁已通关关卡之后的首个可游玩关卡，同时保留已有解锁记录。
 - 秋 9 使用设计表 `A1:P16` 和 `A19:P34` 两块，第一块在上，开局均已放置。拉杆 3 和 5 分别控制向下移动的 2×2 门 4 和 6，传送门 2 与 12 配对。
 - 冬秋联合由 16 块已放置区块组成，按表格顺序从左到右摆放，上排 9 块、下排 7 块。下排左端比上排左端向右偏移一个区块（16 格）。每块启用冻结和日照，使用冬季瓦片。斜杠和反斜杠分别放置两种方向的反射镜，编号 2–16 的同号传送门互相配对。15 号传送门 B 端位于第 15 区块内，局部坐标为 `(-2.5, -5.5)`。
 - 新版春季设计表的春 1–6 对应 Spring1–Spring6，沿用六个场景的 GUID 与存档 ID。每个槽 16×16 格，A1 左下角对应世界原点，P 格按空气处理。
@@ -396,18 +401,20 @@ Chunk
 - 春 3 用四片碎片解锁上层 B 桥。取下桥后，下层 B 的三株花苞重新受光。G 标记使用荆棘触发器，x 标记使用致死钟乳石。
 - 春 4 从藤井和花阶取得四片碎片解锁 B2 桥。春 5、6 使用常长服务藤、雨养藤和四片碎片解锁 C2 桥。春 6 还需移开第三层遮光板。
 - 春季活动区块在确认放置时校验目标槽，被拒绝时保留预览。玩家跨过关卡左右边界或掉空时整关重开。
+- `Summer1` 至 `Summer4` 为占位场景，各有一个空区块供编辑。`Summer5` 和 `Summer6` 已接入通关流程。`Summer6` 的九个 16×16 区块按 3×3 排列，按每行从左到右、各行从上到下编号。左列三个区块在初始布局中按格左右镜像地形与道具，左右尖刺互换方向，合并碰撞路径同步镜像。第二、三列的六块沿用左下区块镜像前的地形和尖刺布局。九块均开局放置且可移动。夏季关卡的掉空区使用「掉空复位」。
 
 ### 3.流程入口
 
 - `GameFlowController.Instance.CompleteLevel()`：仅在 Playing 状态记录通关，解锁下一关并显示结束界面；重复调用不重复记录。
-- `RestartLevel()` 异步重新加载当前关卡，使用场景初始状态。即死伤害可调用此接口。
-- `RespawnPlayer()` 仅在游玩状态有效。它把玩家移回场景加载时记录的世界坐标，取消区块预览，恢复输入方向，清除速度和缓存跳跃，再刷新玩家所属区块。已收集碎片、已确认的区块修改和机关状态随当前场景保留。
+- `RestartLevel()` 异步重新加载当前关卡，使用场景初始状态。即死伤害可调用此接口。从 Unity 编辑器直接试玩未登记的关卡时，使用编辑器场景加载接口重开已保存的场景，加载结束后恢复游玩状态。
+- `RespawnPlayerAt(Vector3 position)` 仅在游玩状态有效。它取消区块预览，将玩家移到指定世界坐标，清除线速度、角速度和缓存跳跃，再刷新玩家所属区块。左右颠倒状态随玩家保留。已收集碎片、已确认的区块修改和机关状态随当前场景保留。
 - `LoadLevel(string levelId)`：只加载已解锁且已加入构建列表的关卡。
 - `LoadNextLevel()`、`ReturnToMainMenu()`、`StartGame()` 提供流程入口。
 - `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口或伤害区域，使用 Inspector 选择通关或重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的非 Trigger 碰撞体，默认只触发一次。
-- 在关卡场景中直接摆放玩家，玩家根对象的位置就是出生位置。`GameFlowController` 在加载关卡时将该位置记录在内存中，供 `RespawnPlayer()` 使用。
-- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。冬、春、秋关卡的出口实例各自覆盖 Sprite 为对应季节款，第 0 关的出口使用春季贴图。夏季出口 Sprite 已导入，当前没有夏季场景使用。
-- 第 0 关及冬、春、秋关卡共用 `Assets/Prefab/FallBoundary.prefab`。`FallBoundary` 的 `Outcome` 可选掉空复位或掉空重开，分别调用 `RespawnPlayer()` 和 `RestartLevel()`，两种模式都只响应玩家实体碰撞体。所有现有关卡继承预制体的掉空重开配置。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.PlacedChunkLayoutChanged` 时更新高度。确认放置、拿下或原地旋转会发出该事件，预览与取消不会发出。更新时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
+- 在关卡场景中直接摆放玩家。玩家根对象的位置就是关卡加载及重开时的出生位置。
+- 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。冬、春、秋关卡的出口实例各自覆盖 Sprite 为对应季节款，第 0 关的出口使用春季贴图。夏 5、6 使用夏季出口瓦片。
+- 第 0 关及冬、春、秋关卡共用 `Assets/Prefab/FallBoundary.prefab`。`FallBoundary` 的 `Outcome` 可选掉空复位或掉空重开。实体碰撞体进入掉空触发区时处理掉空。带水平边界的场景在玩家越界时也处理一次，重新进入边界范围后可再次触发。各关卡的初始 XY 坐标继承预制体的 `(0, 0)`，覆盖宽度由场景配置。`FallBoundary` 在初始化及收到 `LevelManager.PlacedChunkLayoutChanged` 时更新高度。确认放置、拿下或原地旋转会发出该事件，预览与取消不会发出。更新时，将触发区上沿移到最低已放置区块的世界边界下方 4 个单位。没有已放置区块时保持当前高度。
+- 掉空复位时，`FallBoundary` 先检查玩家掉空位置的世界 X 正上方是否有已放置区块。该列为空时直接重开本关。通过此检查后，再通过 `LevelManager.TryGetHighestPlacedChunkTop` 在最后所在区块的中心竖线上查找最高的已放置区块。候选区块的上边缘高度至少等于最后所在区块的上边缘。没有最后所在区块时用玩家的 X 查找。复位的 Y 为目标区块的世界上边缘加 0.5 格，X 和 Z 取触发掉空时的位置。找到位置后调用 `RespawnPlayerAt`，找不到时调用 `RestartLevel`。
 - 致死钟乳石使用 `Assets/Prefab/LethalStalactite.prefab`，作为所属区块的子对象摆放。预制体使用 `Damage` Layer 和贴合三角形的 `PolygonCollider2D` Trigger，玩家实体碰撞体进入时由 `LevelFlowTrigger` 重载当前关卡。 `Visual` 子对象使用 64 PPU 的岩石钟乳石 Sprite，在渲染器上沿 Y 翻转以对齐朝上的碰撞尖端。
 - 场景切换时取消当前区块预览、禁用移动输入，使用不受 Time.timeScale 影响的淡入淡出，加载期间屏蔽重复加载请求。
 
