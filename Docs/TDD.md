@@ -409,6 +409,9 @@ Chunk
 ### 3.流程入口
 
 - `GameFlowController.Instance.CompleteLevel()`：仅在 Playing 状态记录通关，解锁下一关并显示结束界面；重复调用不重复记录。
+- `TryPlayDialogue(LevelDialogueLine[] lines)` 由机关或其他关卡脚本调用。仅在正常游玩、有对白预制体且至少一句正文有效时返回 true。播放结束恢复游玩。触发条件和重复次数由调用方决定，中途对白不写入入场已读记录。
+- `AreAllLevelsCompleted` 根据实际通关记录检查所有非占位关，至少需要一个可玩关卡。补完最后一个未通关的可玩关时，在本关插画结束、进入 Completed 后发出 `AllLevelsCompleted` 事件。已有全通存档可直接查询属性。
+- 结局接入方可在事件中调用 `TryPlayEnding(LevelDialogueLine[] lines, LevelStorySlide[] slides)`。仅在全通且处于 Completed 时接受请求，按对白、插画顺序播放，任一参数可传 null。没有有效内容时返回 false。播放结束恢复 Completed，重播策略由调用方决定。
 - `RestartLevel()` 异步重新加载当前关卡，使用场景初始状态。即死伤害可调用此接口。从 Unity 编辑器直接试玩未登记的关卡时，使用编辑器场景加载接口重开已保存的场景，加载结束后恢复游玩状态。
 - `RespawnPlayerAt(Vector3 position)` 仅在游玩状态有效。它取消区块预览，将玩家移到指定世界坐标，清除线速度、角速度和缓存跳跃，再刷新玩家所属区块。左右颠倒状态随玩家保留。已收集碎片、已确认的区块修改和机关状态随当前场景保留。
 - `LoadLevel(string levelId)`：只加载已解锁且已加入构建列表的关卡。

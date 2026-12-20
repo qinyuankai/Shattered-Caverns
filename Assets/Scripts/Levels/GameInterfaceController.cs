@@ -76,6 +76,7 @@ public class GameInterfaceController : MonoBehaviour
     private Color defaultResultOverlay;
     private GameObject storyOverlay;
     private bool storyAdvanceRequested;
+    private int storyStartFrame;
 
     public void Initialize(GameFlowController controller)
     {
@@ -112,6 +113,7 @@ public class GameInterfaceController : MonoBehaviour
         if (Time.unscaledTime > messageUntil) message.text = "";
         if (flow.State == GameFlowState.Story)
         {
+            if (Time.frameCount == storyStartFrame) return;
             storyAdvanceRequested |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)
                 || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0);
             return;
@@ -500,7 +502,7 @@ public class GameInterfaceController : MonoBehaviour
         messageUntil = Time.unscaledTime + 4f;
     }
 
-    internal IEnumerator PlayEntryDialogue(DialogueView prefab, LevelDialogueLine[] lines,
+    internal IEnumerator PlayDialogue(DialogueView prefab, LevelDialogueLine[] lines,
         string artKey, Sprite playerPortrait)
     {
         DialogueView view = Instantiate(prefab, transition.transform.parent, false);
@@ -559,6 +561,7 @@ public class GameInterfaceController : MonoBehaviour
 
     private void AttachStoryOverlay(GameObject overlay)
     {
+        storyStartFrame = Time.frameCount;
         storyOverlay = overlay;
         overlay.transform.SetSiblingIndex(transition.transform.GetSiblingIndex());
     }
