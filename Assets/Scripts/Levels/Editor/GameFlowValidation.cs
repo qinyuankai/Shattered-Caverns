@@ -502,10 +502,13 @@ public static class GameFlowValidation
                 float direction = Mathf.Sign(doorX - player.anchoredPosition.x);
                 move.Invoke(map, new object[] { direction, 1f / 60f });
             }
+            GameLevelDefinition level = flow.Configuration.Levels[i];
+            TMP_Text label = doors[i].transform.Find("Number").GetComponent<TMP_Text>();
+            bool unlocked = !level.isPlaceholder && flow.SaveStore.IsUnlocked(level.id);
             Require(Get<int>(map, "nearby") == i && Get<int>(map, "floor") == row
-                && doors[i].transform.Find("Number").GetComponent<TMP_Text>().text == i.ToString("00"),
-                "Walking reaches the matching numbered door " + i.ToString("00"));
-            if (!flow.SaveStore.IsUnlocked(flow.Configuration.Levels[i].id))
+                && label.text == level.displayName && label.gameObject.activeSelf == unlocked,
+                "Walking reaches the matching door with its label visibility based on unlock state: " + level.displayName);
+            if (!unlocked)
             {
                 enter.Invoke(map, null);
                 if (Get<int>(map, "entering") >= 0) throw new Exception("Locked door accepted entry");

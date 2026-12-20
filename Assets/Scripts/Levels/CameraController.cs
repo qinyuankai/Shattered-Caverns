@@ -26,6 +26,7 @@ public class CameraController : MonoBehaviour
     [SerializeField, Min(0f)] private float overviewTransitionSeconds = 1f;
 
     private Camera controlledCamera;
+    private PlayerMovement playerMovement;
     private SpriteRenderer backdrop;
     private Material worldBackdropMaterial;
     private Volume colorGradingVolume;
@@ -40,6 +41,7 @@ public class CameraController : MonoBehaviour
     private bool hasChunkToLeft;
     private bool hasChunkToRight;
     private bool isViewingOverview;
+    private bool isOpeningOverview;
     private int placedChunkCount;
     private Rect overviewBounds;
     private Vector2 overviewPosition;
@@ -90,9 +92,10 @@ public class CameraController : MonoBehaviour
         TrackFollowChunk();
         if (placedChunkCount > 0)
         {
-            GetFollowView(out Vector2 position, out float size);
-            ApplyView(position, size);
-            EnterOverview();
+            isViewingOverview = true;
+            isOpeningOverview = true;
+            isTransitioningOverview = false;
+            UpdateOverviewView();
         }
 
         FitBackdrop();
@@ -158,6 +161,7 @@ public class CameraController : MonoBehaviour
         }
 
         isViewingOverview = false;
+        isOpeningOverview = false;
         isTransitioningOverview = false;
     }
 
@@ -201,6 +205,11 @@ public class CameraController : MonoBehaviour
             player = playerChunkTracker.transform;
         }
 
+        if (player != null)
+        {
+            player.TryGetComponent(out playerMovement);
+        }
+
         if (playerChunkTracker == null)
         {
             Debug.LogError("PlayerChunkTracker is not found.", this);
@@ -211,16 +220,15 @@ public class CameraController : MonoBehaviour
     {
         GameFlowController flow = GameFlowController.Instance;
         if (!controlledCamera.orthographic || isFocusedForInteraction || Time.timeScale == 0f
-            || (flow != null && flow.BlocksGameplayInput) || !Input.GetKeyDown(KeyCode.M))
+            || (flow != null && flow.BlocksGameplayInput))
         {
             return;
         }
 
-        if (placedChunkCount == 1)
-        {
-            return;
-        }
+        bool finishOpening = isOpeningOverview && playerMovement != null && playerMovement.HasReceivedMovementInput;
+        if (!finishOpening && !Input.GetKeyDown(KeyCode.M)) return;
 
+        isOpeningOverview = false;
         if (isViewingOverview)
         {
             isViewingOverview = false;
@@ -237,6 +245,19 @@ public class CameraController : MonoBehaviour
         TrackFollowChunk();
         UpdateCameraView();
         FitBackdrop();
+    }
+
+    internal bool TryGetOverviewPlayerAnchor(out Vector3 anchor)
+    {
+        anchor = default;
+        if (!isViewingOverview || isFocusedForInteraction || holdTimeRemaining > 0f || placedChunkCount == 0
+            || playerMovement == null || !playerMovement.isActiveAndEnabled)
+        {
+            return false;
+        }
+
+        anchor = playerMovement.BodyTop;
+        return true;
     }
 
     private void UpdateCameraView()
@@ -290,8 +311,11 @@ public class CameraController : MonoBehaviour
     {
         if (!controlledCamera.orthographic) return;
 
+        int previousPlacedChunkCount = placedChunkCount;
         placedChunkCount = GetOverviewBounds(out Rect bounds);
         if (placedChunkCount == 0) return;
+
+        bool becameSingleChunk = placedChunkCount == 1 && previousPlacedChunkCount != 1;
 
         bool boundsChanged = bounds.min != overviewBounds.min || bounds.max != overviewBounds.max;
         if (boundsChanged)
@@ -302,13 +326,13 @@ public class CameraController : MonoBehaviour
 
         if (isFocusedForInteraction)
         {
-            if (placedChunkCount == 1) isViewingOverview = true;
+            if (becameSingleChunk) isViewingOverview = true;
         }
         else if (isViewingOverview && boundsChanged)
         {
             BeginOverviewTransition();
         }
-        else if (!isViewingOverview && placedChunkCount == 1)
+        else if (!isViewingOverview && becameSingleChunk)
         {
             EnterOverview();
         }

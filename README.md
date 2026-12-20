@@ -32,13 +32,13 @@
 
 使用 Unity `2022.3.62f3c1` 打开项目，打开 `Assets/Scenes/MainMenu.unity` 后点击 Play。
 主菜单与暂停／结束界面位于 `Assets/Resources/GameApplication.prefab`；双击该 Prefab 可以编辑 Canvas 布局与按钮。
-关卡与音频由 `Assets/Settings/GameConfiguration.asset` 配置。选关顺序为引导关、冬季 11 关、春季 6 关、秋季 9 关和冬秋联合关，共 28 关。主菜单和部分关卡已配置背景音乐，跳跃、冻结、解冻、传送等操作已配置音效。
+关卡与音频由 `Assets/Settings/GameConfiguration.asset` 配置。选关顺序为引导关、春季、夏季、秋季、冬季和冬秋联合关，共 34 个洞口。夏 1–4 暂为占位，可游玩关卡共 30 关。主菜单和部分关卡已配置背景音乐，跳跃、冻结、解冻、传送等操作已配置音效。
 
 ## 选关与暂停
 
 主菜单中按 Esc 以外的键，或点击退出按钮以外的位置进入选关。
 
-进入选关场景后，角色从上次进入的关卡洞口出发，首次选关时位于 00 号门前。用 A / D 或左右方向键移动，空格跳跃，S 向下穿过平台（最底层除外）。在已解锁的洞口按 F 进关，按 R 回到 00 号门前。
+进入选关场景后，角色从上次进入的关卡洞口出发，首次选关时位于 0 号门前。用 A / D 或左右方向键移动，空格跳跃，S 向下穿过平台（最底层除外）。已解锁洞口会显示关卡名，按 F 进关，按 R 回到 0 号门前。
 
 关卡中按 Esc 打开暂停菜单，可调整音量、重开本关或返回选关界面。
 
@@ -59,6 +59,6 @@
 
 ## 关卡流程与验证
 
-出口通过 `LevelFlowTrigger` 触发通关，尖刺与掉空直接重载本关。其他关卡条件可通过 `GameFlowController.Instance` 的流程接口接入，详见 `Docs/TDD.md` 第七节。
+出口通过 `LevelFlowTrigger` 触发通关，尖刺会重载本关。夏季掉空时，若角色正上方有已放置区块且能找到复位点，则按区块复位，否则重开本关。其他关卡条件可通过 `GameFlowController.Instance` 的流程接口接入，详见 `Docs/TDD.md` 第七节。
 
 Unity Editor 中可通过 `Tools > Shattered Caverns > Validate Game Flow` 验证关卡配置、连续选关与主要游戏流程。

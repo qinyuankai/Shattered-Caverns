@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider2D))]
 public sealed class FallBoundary : MonoBehaviour
 {
+    private const float RespawnHeightAboveChunk = 0.5f;
+
     private enum FallOutcome
     {
         [InspectorName("掉空复位")]
@@ -19,6 +21,7 @@ public sealed class FallBoundary : MonoBehaviour
 
     private LevelManager levelManager;
     private PlayerMovement player;
+    private bool wasOutsideHorizontalRange;
 
     private void OnEnable()
     {
@@ -46,15 +49,21 @@ public sealed class FallBoundary : MonoBehaviour
             levelManager.PlacedChunkLayoutChanged -= RefreshHeight;
 
         levelManager = null;
+        player = null;
+        wasOutsideHorizontalRange = false;
     }
 
     private void FixedUpdate()
     {
         if (player == null) return;
         float x = player.transform.position.x;
-        if (x < playableHorizontalRange.x || x >= playableHorizontalRange.y)
+        bool outsideHorizontalRange = x < playableHorizontalRange.x || x >= playableHorizontalRange.y;
+        if (outsideHorizontalRange == wasOutsideHorizontalRange) return;
+
+        wasOutsideHorizontalRange = outsideHorizontalRange;
+        if (outsideHorizontalRange)
         {
-            HandleFall();
+            HandleFall(player);
         }
     }
 
@@ -63,20 +72,44 @@ public sealed class FallBoundary : MonoBehaviour
         if (!isActiveAndEnabled || other.isTrigger) return;
 
         Rigidbody2D body = other.attachedRigidbody;
-        if (body == null || !body.TryGetComponent<PlayerMovement>(out _)) return;
+        if (body == null || !body.TryGetComponent(out PlayerMovement fallingPlayer)) return;
 
-        HandleFall();
+        HandleFall(fallingPlayer);
     }
 
-    private void HandleFall()
+    private void HandleFall(PlayerMovement fallingPlayer)
     {
         GameFlowController flow = GameFlowController.Instance;
         if (flow == null || flow.State != GameFlowState.Playing) return;
 
-        if (outcome == FallOutcome.RestartLevel)
-            flow.RestartLevel();
-        else
-            flow.RespawnPlayer();
+        if (outcome == FallOutcome.RespawnPlayer && TryGetRespawnPosition(fallingPlayer, out Vector3 position))
+        {
+            flow.RespawnPlayerAt(position);
+            return;
+        }
+
+        flow.RestartLevel();
+    }
+
+    private bool TryGetRespawnPosition(PlayerMovement fallingPlayer, out Vector3 position)
+    {
+        position = fallingPlayer.transform.position;
+        if (levelManager == null
+            || !levelManager.TryGetHighestPlacedChunkTop(position.x, position.y, out float top))
+        {
+            return false;
+        }
+
+        if (fallingPlayer.TryGetComponent(out PlayerChunkTracker tracker)
+            && tracker.LastOccupiedChunk != null
+            && tracker.LastOccupiedChunk.TryGetWorldBounds(out Rect lastChunkBounds)
+            && !levelManager.TryGetHighestPlacedChunkTop(lastChunkBounds.center.x, lastChunkBounds.yMax, out top))
+        {
+            return false;
+        }
+
+        position.y = top + RespawnHeightAboveChunk;
+        return true;
     }
 
     private void RefreshHeight()
