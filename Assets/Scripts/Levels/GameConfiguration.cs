@@ -12,6 +12,29 @@ public class GameLevelDefinition
     public string seasonalArtOverride;
     public bool isPlaceholder;
     public AudioClip music;
+    public LevelDialogueLine[] entryDialogue = Array.Empty<LevelDialogueLine>();
+    public LevelStorySlide[] completionStory = Array.Empty<LevelStorySlide>();
+}
+
+[Serializable]
+public sealed class LevelDialogueLine
+{
+    public enum SpeakerSide
+    {
+        Player,
+        Shadow
+    }
+
+    public SpeakerSide speaker;
+    public string speakerName;
+    [TextArea] public string text;
+}
+
+[Serializable]
+public sealed class LevelStorySlide
+{
+    public Sprite artwork;
+    [Min(0.1f)] public float duration = 3f;
 }
 
 [CreateAssetMenu(menuName = "Shattered Caverns/Game Configuration")]
@@ -38,6 +61,7 @@ public class GameConfiguration : ScriptableObject
     [SerializeField] private string mainMenuScenePath = "Assets/Scenes/MainMenu.unity";
     [SerializeField] private string levelSelectScenePath = "Assets/Scenes/LevelSelect.unity";
     [SerializeField] private List<GameLevelDefinition> levels = new List<GameLevelDefinition>();
+    [SerializeField] private DialogueView dialoguePrefab;
     [SerializeField] private AudioClip menuMusic;
     [SerializeField] private AudioClip buttonSound;
     [SerializeField] private AudioClip completeSound;
@@ -65,6 +89,7 @@ public class GameConfiguration : ScriptableObject
     public string MainMenuScenePath => mainMenuScenePath;
     public string LevelSelectScenePath => levelSelectScenePath;
     public IReadOnlyList<GameLevelDefinition> Levels => levels;
+    internal DialogueView DialoguePrefab => dialoguePrefab;
     public AudioClip MenuMusic => menuMusic;
     public AudioClip ButtonSound => buttonSound;
     public AudioClip CompleteSound => completeSound;

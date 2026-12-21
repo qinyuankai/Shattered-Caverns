@@ -11,7 +11,8 @@ public enum GameFlowState
     Completed,
     Loading,
     BrowsingChunks,
-    LevelSelect
+    LevelSelect,
+    Story
 }
 
 [DefaultExecutionOrder(-200)]
@@ -29,9 +30,26 @@ public class GameFlowController : MonoBehaviour
     public GameLevelDefinition CurrentLevel { get; private set; }
     public bool BlocksGameplayInput => State != GameFlowState.Playing;
     public event Action StateChanged;
+    public event Action AllLevelsCompleted;
+
+    public bool AreAllLevelsCompleted
+    {
+        get
+        {
+            bool hasPlayableLevel = false;
+            foreach (GameLevelDefinition level in configuration.Levels)
+            {
+                if (level.isPlaceholder) continue;
+                if (!SaveStore.IsCompleted(level.id)) return false;
+                hasPlayableLevel = true;
+            }
+            return hasPlayableLevel;
+        }
+    }
 
     private PlayerMovement playerMovement;
     private PlayerChunkInteraction chunkInteraction;
+    private Coroutine storyRoutine;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetInstance()
@@ -91,6 +109,7 @@ public class GameFlowController : MonoBehaviour
 
     private void BindScene(Scene scene)
     {
+        StopStory();
         playerMovement = FindObjectOfType<PlayerMovement>();
         if (chunkInteraction != null) chunkInteraction.InteractionStateChanged -= ApplyGameplayState;
         chunkInteraction = FindObjectOfType<PlayerChunkInteraction>();
@@ -118,7 +137,8 @@ public class GameFlowController : MonoBehaviour
             configuration.MusicFadeDuration);
         GameFlowState sceneState = GetSceneState(scene);
         gameInterface.ShowScene(CurrentLevel != null, chunkInteraction, seasonalArtKey);
-        SetState(State == GameFlowState.Loading ? GameFlowState.Loading : sceneState);
+        if (State == GameFlowState.Loading) ApplyGameplayState();
+        else EnterScene(sceneState);
     }
 
     public void StartGame()
@@ -224,13 +244,27 @@ public class GameFlowController : MonoBehaviour
     public void CompleteLevel()
     {
         if (State != GameFlowState.Playing || CurrentLevel == null) return;
+        bool isFirstCompletion = !SaveStore.IsCompleted(CurrentLevel.id);
         SaveStore.Complete(CurrentLevel.id);
         GameLevelDefinition next = configuration.FindNextPlayableLevel(CurrentLevel);
         if (next != null) SaveStore.Unlock(next.id);
         SaveStore.Save();
+        if (isFirstCompletion && HasSlides(CurrentLevel.completionStory))
+        {
+            SetState(GameFlowState.Story);
+            if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
+            storyRoutine = StartCoroutine(PlayCompletionStory(CurrentLevel));
+            return;
+        }
+        ShowCompletion(isFirstCompletion);
+    }
+
+    private void ShowCompletion(bool isFirstCompletion)
+    {
         SetState(GameFlowState.Completed);
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
         audioPlayer.PlaySound(configuration.CompleteSound);
+        if (isFirstCompletion && AreAllLevelsCompleted) AllLevelsCompleted?.Invoke();
     }
 
     public void QuitGame()
@@ -252,6 +286,7 @@ public class GameFlowController : MonoBehaviour
             gameInterface.ShowMessage("场景无法加载，请检查关卡配置与构建列表。");
             return;
         }
+        StopStory();
         SetState(GameFlowState.Loading);
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
         SaveStore.Save();
@@ -271,7 +306,96 @@ public class GameFlowController : MonoBehaviour
 #endif
         while (!operation.isDone) yield return null;
         yield return gameInterface.FadeTo(0f, configuration.TransitionDuration);
-        SetState(GetSceneState(SceneManager.GetActiveScene()));
+        EnterScene(GetSceneState(SceneManager.GetActiveScene()));
+    }
+
+    private void EnterScene(GameFlowState sceneState)
+    {
+        GameLevelDefinition level = CurrentLevel;
+        if (sceneState == GameFlowState.Playing && level != null
+            && !SaveStore.HasSeenEntryDialogue(level.id) && CanPlayDialogue(level.entryDialogue))
+        {
+            StartDialogue(level.entryDialogue, level.id);
+            return;
+        }
+        SetState(sceneState);
+    }
+
+    public bool TryPlayDialogue(LevelDialogueLine[] lines)
+    {
+        if (!IsGameplayRunning || !CanPlayDialogue(lines)) return false;
+        StartDialogue(lines);
+        return true;
+    }
+
+    public bool TryPlayEnding(LevelDialogueLine[] lines, LevelStorySlide[] slides)
+    {
+        if (State != GameFlowState.Completed || !AreAllLevelsCompleted) return false;
+        if (!CanPlayDialogue(lines) && !HasSlides(slides)) return false;
+        SetState(GameFlowState.Story);
+        storyRoutine = StartCoroutine(PlayEnding(lines, slides));
+        return true;
+    }
+
+    private bool CanPlayDialogue(LevelDialogueLine[] lines)
+    {
+        return configuration.DialoguePrefab != null && lines != null
+            && Array.Exists(lines, line => line != null && !string.IsNullOrWhiteSpace(line.text));
+    }
+
+    private void StartDialogue(LevelDialogueLine[] lines, string entryLevelId = null)
+    {
+        SetState(GameFlowState.Story);
+        storyRoutine = StartCoroutine(PlayDialogue(lines, entryLevelId));
+    }
+
+    private IEnumerator ShowDialogue(LevelDialogueLine[] lines)
+    {
+        Sprite playerPortrait = playerMovement != null
+            ? playerMovement.GetComponentInChildren<PlayerVisualAnimation>()?.IdleSprite : null;
+        string scenePath = CurrentLevel?.scenePath ?? SceneManager.GetActiveScene().path;
+        return gameInterface.PlayDialogue(configuration.DialoguePrefab, lines,
+            configuration.GetSeasonalArtKey(scenePath), playerPortrait);
+    }
+
+    private IEnumerator PlayDialogue(LevelDialogueLine[] lines, string entryLevelId)
+    {
+        yield return ShowDialogue(lines);
+        if (entryLevelId != null)
+        {
+            SaveStore.MarkEntryDialogueSeen(entryLevelId);
+            SaveStore.Save();
+        }
+        storyRoutine = null;
+        SetState(GameFlowState.Playing);
+    }
+
+    private IEnumerator PlayEnding(LevelDialogueLine[] lines, LevelStorySlide[] slides)
+    {
+        if (CanPlayDialogue(lines)) yield return ShowDialogue(lines);
+        if (HasSlides(slides)) yield return gameInterface.PlayCompletionStory(slides);
+        storyRoutine = null;
+        SetState(GameFlowState.Completed);
+    }
+
+    private static bool HasSlides(LevelStorySlide[] slides)
+    {
+        return slides != null && Array.Exists(slides, slide => slide != null && slide.artwork != null);
+    }
+
+    private IEnumerator PlayCompletionStory(GameLevelDefinition level)
+    {
+        yield return gameInterface.PlayCompletionStory(level.completionStory);
+        storyRoutine = null;
+        ShowCompletion(true);
+    }
+
+    private void StopStory()
+    {
+        if (storyRoutine == null) return;
+        StopCoroutine(storyRoutine);
+        storyRoutine = null;
+        gameInterface.ClearStory();
     }
 
     private GameFlowState GetSceneState(Scene scene)

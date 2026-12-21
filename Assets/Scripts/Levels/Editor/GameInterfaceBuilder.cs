@@ -622,10 +622,10 @@ public static class GameInterfaceBuilder
         Assign(ui, "resultCardArtwork", cardImage);
         Assign(ui, "resultOverlay", overlay);
 
-        StyleResultText(result.Find("Title"), "洞窟已贯通", new Vector2(0, 185), new Vector2(580, 82), 48,
+        StyleResultText(result.Find("Title"), "成功！", new Vector2(0, 185), new Vector2(580, 82), 48,
             FontStyles.Bold, Gold);
-        StyleResultText(result.Find("Description"), "关卡进度已保存。继续前行，或再次探索。",
-            new Vector2(0, 105), new Vector2(570, 58), 19, FontStyles.Normal, new Color(0.99f, 0.91f, 0.77f));
+        Transform description = result.Find("Description");
+        if (description != null) Object.DestroyImmediate(description.gameObject);
         Sprite buttonSprite = AssetDatabase.LoadAssetAtPath<Sprite>(StoneButtonPath);
         StyleResultButton(result.Find("NextButton"), "继续前往下一关    →", 20f, buttonSprite, true);
         StyleResultButton(result.Find("RetryButton"), "重新开始本关", -76f, buttonSprite, false);
@@ -856,7 +856,6 @@ public static class GameInterfaceBuilder
         GameObject result = Panel(canvasObject.transform, "ResultPanel", new Color(Ink.r, Ink.g, Ink.b, 0.97f));
         Assign(ui, "resultPanel", result);
         Text(result.transform, "Title", "", Vector2.zero, Vector2.zero, 48, Gold);
-        Text(result.transform, "Description", "", Vector2.zero, Vector2.zero, 19, White);
         Assign(ui, "nextLevelButton", Button(result.transform, "NextButton", "下一关", new Vector2(0, 10), new Vector2(390, 62), ui.NextLevel, false, true));
         Assign(ui, "retryButton", Button(result.transform, "RetryButton", "重新开始本关", new Vector2(0, -75), new Vector2(390, 54), ui.RestartLevel));
         Button(result.transform, "MenuButton", "选关界面", new Vector2(0, -150), new Vector2(390, 54), ui.ReturnToLevelSelect);

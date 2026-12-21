@@ -347,6 +347,9 @@ Chunk
 - `GameFlowController` 在场景加载前实例化该 Prefab，并使用 `DontDestroyOnLoad` 保留；不需要在每个关卡重复放置管理器。
 - 同一 Prefab 内的 UI、音频与流程引用均序列化绑定。关卡中的玩家与交互组件在场景加载后查找。
 - UI 采用 uGUI 和 TextMeshPro。Canvas 使用 1600×900 参考分辨率与 Scale With Screen Size。
+- `Assets/Prefab/DialogueBox.prefab` 是 uGUI 对话视图。全局界面按需在 Canvas 上实例化，面板底部居中，左侧复用玩家待机 Sprite，右侧使用预制体上绑定的黑影 Sprite，每句仅显示当前说话人的立绘。`DialogueView.ApplySeason` 按当前关卡美术主题切换框体。
+- 在 `GameConfiguration.asset` 的 `Levels` 中填写每关的 `Entry Dialogue`（说话方、可选姓名、正文）和 `Completion Story`（插画、展示秒数）。数组为空时保持原流程。过关插画按序播放并保持原图比例。播放期间使用 `Story` 流程状态暂停游戏和阻断玩家输入，界面使用非缩放时间。
+- 入场对白最后一句确认后，`GameSaveStore` 将稳定关卡 ID 写入 `seenEntryDialogueLevelIds`，旧存档沿用原存档键，缺少该字段时按空列表读取。首次通关判定复用 `completedLevelIds`，到达终点即保存通关与解锁，插画结束后才显示胜利界面。
 - 主菜单背景使用内含标题的 `Assets/Art/Backgrounds/MainMenuCaveBackground.png`，按 Sprite (2D and UI) 导入，使用 Point 过滤、Clamp 包裹，关闭 Mipmap 和纹理压缩。
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。
@@ -394,6 +397,9 @@ Chunk
 ### 3.流程入口
 
 - `GameFlowController.Instance.CompleteLevel()`：仅在 Playing 状态记录通关，解锁下一关并显示结束界面；重复调用不重复记录。
+- `TryPlayDialogue(LevelDialogueLine[] lines)` 由机关或其他关卡脚本调用。仅在正常游玩、有对白预制体且至少一句正文有效时返回 true。播放结束恢复游玩。触发条件和重复次数由调用方决定，中途对白不写入入场已读记录。
+- `AreAllLevelsCompleted` 根据实际通关记录检查所有非占位关，至少需要一个可玩关卡。补完最后一个未通关的可玩关时，在本关插画结束、进入 Completed 后发出 `AllLevelsCompleted` 事件。已有全通存档可直接查询属性。
+- 结局接入方可在事件中调用 `TryPlayEnding(LevelDialogueLine[] lines, LevelStorySlide[] slides)`。仅在全通且处于 Completed 时接受请求，按对白、插画顺序播放，任一参数可传 null。没有有效内容时返回 false。播放结束恢复 Completed，重播策略由调用方决定。
 - `RestartLevel()` 异步重新加载当前关卡，使用场景初始状态。即死伤害可调用此接口。从 Unity 编辑器直接试玩未登记的关卡时，使用编辑器场景加载接口重开已保存的场景，加载结束后恢复游玩状态。
 - `RespawnPlayerAt(Vector3 position)` 仅在游玩状态有效。它取消区块预览，将玩家移到指定世界坐标，清除线速度、角速度和缓存跳跃，再刷新玩家所属区块。左右颠倒状态随玩家保留。已收集碎片、已确认的区块修改和机关状态随当前场景保留。
 - `LoadLevel(string levelId)`：只加载已解锁且已加入构建列表的关卡。
@@ -446,6 +452,7 @@ Chunk
 - `Tools > Shattered Caverns > Apply Interface Polish` 为五个主要面板配置 CanvasGroup，并统一按钮状态色和 CanvasScaler 适配设置。
 - `Tools > Shattered Caverns > Validate Game Flow` 先检查关卡配置与 Build Settings，再在 Play Mode 中验证主菜单、连续选关、进洞、菜单焦点、区块浏览、设置保存、存档规范化、场景重载、暂停、区块操作暂停、流程触发器、结束界面和音频。
 - 验证报告输出到被忽略的 `Logs/GameFlowValidation.txt`；测试前备份该存档键，退出测试后恢复，不影响玩家进度。
+- 编辑器的 `Tools > Shattered Caverns > Play With Temporary Save` 使用空白内存存档运行。一次 Play 内重进场景仍保留已读和通关状态，退出 Play 后丢弃。该模式跳过正式 PlayerPrefs 存档的读取和写入。
 - 验证器临时允许后台运行，避免编辑器失去焦点时停止场景帧而导致超时。
 - 实际通过项数以 `Logs/GameFlowValidation.txt` 为准。
 ## 关卡背景配置
