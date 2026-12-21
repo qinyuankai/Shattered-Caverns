@@ -530,6 +530,10 @@ public class CameraController : MonoBehaviour
 
         followChunk = current;
         RefreshFollowBounds();
+        if (controlledCamera.orthographic && !isViewingOverview && !isFocusedForInteraction && holdTimeRemaining <= 0f)
+        {
+            BeginOverviewTransition();
+        }
     }
 
     private void RefreshFollowBounds()

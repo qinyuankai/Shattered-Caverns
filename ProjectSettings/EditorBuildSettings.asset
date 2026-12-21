@@ -25,25 +25,25 @@ EditorBuildSettings:
     guid: 7bef17ab75ad40dca701c5cc0ad8bf35
   - enabled: 1
     path: Assets/Scenes/Spring4.unity
-    guid: a2452ef339a140cf8d9d0bb324c302de
+    guid: 8cc87aab0190491da7b58fd80c50dbdb
   - enabled: 1
     path: Assets/Scenes/Spring5.unity
     guid: 5e1a417bbf034b79944fe0d70e983866
   - enabled: 1
     path: Assets/Scenes/Spring6.unity
-    guid: 8cc87aab0190491da7b58fd80c50dbdb
+    guid: a2452ef339a140cf8d9d0bb324c302de
   - enabled: 1
     path: Assets/Scenes/Summer1.unity
     guid: 014721315bbe4bd796a58d010b2bb2f7
   - enabled: 1
     path: Assets/Scenes/Summer2.unity
-    guid: fefc93d5e42d465ea584789426ccdc14
-  - enabled: 1
-    path: Assets/Scenes/Summer3.unity
     guid: a657f41439524d61ad6c0e9b35aa9300
   - enabled: 1
-    path: Assets/Scenes/Summer4.unity
+    path: Assets/Scenes/Summer3.unity
     guid: 28c7c0c7433e43c2b05cb5424fe99bd4
+  - enabled: 1
+    path: Assets/Scenes/Summer4.unity
+    guid: fefc93d5e42d465ea584789426ccdc14
   - enabled: 1
     path: Assets/Scenes/Summer5.unity
     guid: f5d55da39a3b4112ad6a0bb947b5a72f

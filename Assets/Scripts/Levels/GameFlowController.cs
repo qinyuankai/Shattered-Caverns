@@ -76,7 +76,7 @@ public class GameFlowController : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         SaveStore = new GameSaveStore(configuration);
-        audioPlayer.Initialize(SaveStore);
+        audioPlayer.Initialize(SaveStore, configuration.DoorMoveSound);
         gameInterface.Initialize(this);
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -181,12 +181,22 @@ public class GameFlowController : MonoBehaviour
 #endif
     }
 
+    internal void FailLevel()
+    {
+        if (State != GameFlowState.Playing) return;
+
+        RestartLevel();
+        if (State == GameFlowState.Loading)
+            audioPlayer.PlaySoundWithoutOverlap(configuration.FailureSound);
+    }
+
     internal void RespawnPlayerAt(Vector3 position)
     {
         if (State != GameFlowState.Playing || playerMovement == null) return;
 
         if (chunkInteraction != null) chunkInteraction.CancelCurrentInteraction();
         playerMovement.RespawnAt(position);
+        audioPlayer.PlaySoundWithoutOverlap(configuration.FallRespawnSound);
 
         if (playerMovement.TryGetComponent(out PlayerChunkTracker tracker))
         {
@@ -421,6 +431,7 @@ public class GameFlowController : MonoBehaviour
     private void ApplyGameplayState()
     {
         bool gameplayRunning = IsGameplayRunning;
+        audioPlayer.SetGameplayRunning(gameplayRunning);
         Time.timeScale = State == GameFlowState.MainMenu || State == GameFlowState.LevelSelect || gameplayRunning ? 1f : 0f;
         if (playerMovement != null) playerMovement.SetInputEnabled(gameplayRunning);
     }
