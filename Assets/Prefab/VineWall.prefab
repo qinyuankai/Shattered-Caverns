@@ -162,7 +162,7 @@ MonoBehaviour:
   - {fileID: 550004203, guid: 739155a3cc3e4bd1961f9bd44999a7e5, type: 3}
   - {fileID: 550004204, guid: 739155a3cc3e4bd1961f9bd44999a7e5, type: 3}
   - {fileID: 550004205, guid: 739155a3cc3e4bd1961f9bd44999a7e5, type: 3}
-  growthWall: {fileID: 0}
+  growthSource: {fileID: 0}
   solidLayers:
     serializedVersion: 2
     m_Bits: 256

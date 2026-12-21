@@ -34,7 +34,7 @@ public class LevelFlowTrigger : MonoBehaviour
                 flow.CompleteLevel();
                 break;
             case LevelFlowTriggerAction.RestartLevel:
-                flow.RestartLevel();
+                flow.FailLevel();
                 break;
         }
     }

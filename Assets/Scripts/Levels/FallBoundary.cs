@@ -17,11 +17,7 @@ public sealed class FallBoundary : MonoBehaviour
     [SerializeField] private FallOutcome outcome = FallOutcome.RestartLevel;
     [SerializeField, Min(0f)] private float distanceBelowChunks = 4f;
 
-    [SerializeField] private Vector2 playableHorizontalRange;
-
     private LevelManager levelManager;
-    private PlayerMovement player;
-    private bool wasOutsideHorizontalRange;
 
     private void OnEnable()
     {
@@ -29,11 +25,6 @@ public sealed class FallBoundary : MonoBehaviour
         {
             Debug.LogError("Fall boundary trigger is not assigned.", this);
             return;
-        }
-
-        if (playableHorizontalRange.y > playableHorizontalRange.x)
-        {
-            player = FindObjectOfType<PlayerMovement>();
         }
 
         levelManager = FindObjectOfType<LevelManager>();
@@ -49,22 +40,6 @@ public sealed class FallBoundary : MonoBehaviour
             levelManager.PlacedChunkLayoutChanged -= RefreshHeight;
 
         levelManager = null;
-        player = null;
-        wasOutsideHorizontalRange = false;
-    }
-
-    private void FixedUpdate()
-    {
-        if (player == null) return;
-        float x = player.transform.position.x;
-        bool outsideHorizontalRange = x < playableHorizontalRange.x || x >= playableHorizontalRange.y;
-        if (outsideHorizontalRange == wasOutsideHorizontalRange) return;
-
-        wasOutsideHorizontalRange = outsideHorizontalRange;
-        if (outsideHorizontalRange)
-        {
-            HandleFall(player);
-        }
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -88,7 +63,7 @@ public sealed class FallBoundary : MonoBehaviour
             return;
         }
 
-        flow.RestartLevel();
+        flow.FailLevel();
     }
 
     private bool TryGetRespawnPosition(PlayerMovement fallingPlayer, out Vector3 position)

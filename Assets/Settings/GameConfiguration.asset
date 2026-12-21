@@ -60,7 +60,7 @@ MonoBehaviour:
     displayName: 春3
     scenePath: Assets/Scenes/Spring3.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
-  - id: Spring3
+  - id: Spring5
     displayName: 春4
     scenePath: Assets/Scenes/Spring4.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
@@ -68,74 +68,70 @@ MonoBehaviour:
     displayName: 春5
     scenePath: Assets/Scenes/Spring5.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
-  - id: Spring5
+  - id: Spring3
     displayName: 春6
     scenePath: Assets/Scenes/Spring6.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
   - id: Summer1
     displayName: 夏1
     scenePath: Assets/Scenes/Summer1.unity
-    isPlaceholder: 1
-    music: {fileID: 0}
-  - id: Summer2
+    music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
+  - id: Summer3
     displayName: 夏2
     scenePath: Assets/Scenes/Summer2.unity
-    isPlaceholder: 1
-    music: {fileID: 0}
-  - id: Summer3
+    music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
+  - id: Summer4
     displayName: 夏3
     scenePath: Assets/Scenes/Summer3.unity
-    isPlaceholder: 1
-    music: {fileID: 0}
-  - id: Summer4
+    music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
+  - id: Summer2
     displayName: 夏4
     scenePath: Assets/Scenes/Summer4.unity
-    isPlaceholder: 1
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
   - id: Summer5
     displayName: 夏5
     scenePath: Assets/Scenes/Summer5.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
   - id: Summer6
     displayName: 夏6
     scenePath: Assets/Scenes/Summer6.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
   - id: Autumn1
     displayName: 秋1
     scenePath: Assets/Scenes/Autumn1.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn2
     displayName: 秋2
     scenePath: Assets/Scenes/Autumn2.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn3
     displayName: 秋3
     scenePath: Assets/Scenes/Autumn3.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn4
     displayName: 秋4
     scenePath: Assets/Scenes/Autumn4.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn5
     displayName: 秋5
     scenePath: Assets/Scenes/Autumn5.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn6
     displayName: 秋6
     scenePath: Assets/Scenes/Autumn6.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn7
     displayName: 秋7
     scenePath: Assets/Scenes/Autumn7.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn8
     displayName: 秋8
     scenePath: Assets/Scenes/Autumn8.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Autumn9
     displayName: 秋9
     scenePath: Assets/Scenes/Autumn9.unity
-    music: {fileID: 0}
+    music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
   - id: Winter1
     displayName: 冬1
     scenePath: Assets/Scenes/Winter1.unity
@@ -181,13 +177,14 @@ MonoBehaviour:
     scenePath: Assets/Scenes/Winter11.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
   - id: WinterAutumn
-    displayName: 冬秋联合
+    displayName: 尾声
     scenePath: Assets/Scenes/WinterAutumn.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
   menuMusic: {fileID: 8300000, guid: 1b75ffd4c0d04e808a3395ea58f73e31, type: 3}
   buttonSound: {fileID: 8300000, guid: 32fabbf7f0bc446d99752da3ced3ce3e, type: 3}
   completeSound: {fileID: 8300000, guid: a25cd145b74948aaac18baf462e4907b, type: 3}
   runSound: {fileID: 8300000, guid: ad4417f0f55a4bb4bf44cf610769f683, type: 3}
+  climbSound: {fileID: 8300000, guid: 4c62aa0da54b40dbb1207ffde2d17e24, type: 3}
   jumpSound: {fileID: 8300000, guid: 6d15a42ed92a499eb69bc5d1701272a8, type: 3}
   landSound: {fileID: 8300000, guid: a2e4d15267fc4ff0b2bb5f405ccf9452, type: 3}
   freezeSound: {fileID: 8300000, guid: 1bce9413001b449d8ec207fa7768ff30, type: 3}
@@ -197,6 +194,10 @@ MonoBehaviour:
   rotateChunkSound: {fileID: 8300000, guid: 1627cdaadad441a8a01b9da4a8e9607f, type: 3}
   confirmChunkChangeSound: {fileID: 8300000, guid: 0d16d899c6f84cccb64a563062b8d6f7, type: 3}
   pickupSound: {fileID: 8300000, guid: f0472459d03e4378beede4e36c1156b2, type: 3}
-  leverSound: {fileID: 8300000, guid: 3805313980244d68bf4fb0e5baa9b5cd, type: 3}
+  doorMoveSound: {fileID: 8300000, guid: 23dbfb614e6b4ccabe53c2c5e0a4cb15, type: 3}
+  plantGrowthSound: {fileID: 8300000, guid: c65ddc05c8f947ae9b996e1759041ecc, type: 3}
+  mushroomSound: {fileID: 8300000, guid: 5c4be048ef244cffad4c572b9f69ba3c, type: 3}
+  failureSound: {fileID: 8300000, guid: 212fb0ba934a4d58a280358e162b7a9b, type: 3}
+  fallRespawnSound: {fileID: 8300000, guid: c634ba6c8af04df1843041fa35828c52, type: 3}
   teleportSound: {fileID: 8300000, guid: cea3f81ddc6b482d856bf72e21b99413, type: 3}
   transitionDuration: 0.25

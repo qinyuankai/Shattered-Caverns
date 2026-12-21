@@ -17,6 +17,7 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
     {
         Idle,
         Run,
+        Climb,
         Takeoff,
         Air,
         LandContact,
@@ -32,12 +33,14 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
     [SerializeField] private PlayerScarfRig scarf;
     [SerializeField] private BodyFrame idle;
     [SerializeField] private BodyFrame[] run;
+    [SerializeField] private BodyFrame[] climb;
     [SerializeField] private BodyFrame[] takeoff;
     [SerializeField] private BodyFrame[] air;
     [SerializeField] private BodyFrame[] land;
     [SerializeField] private Sprite[] freeze;
     [SerializeField] private Sprite[] thaw;
     [SerializeField, Min(0.01f)] private float runFrameSeconds = 0.075f;
+    [SerializeField, Min(0.01f)] private float climbFrameSeconds = 0.1f;
     [SerializeField, Min(0.01f)] private float takeoffFrameSeconds = 0.045f;
     [SerializeField, Min(0.01f)] private float landFrameSeconds = 0.06f;
     [SerializeField, Min(0.01f)] private float frostFrameSeconds = 0.09f;
@@ -100,9 +103,23 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
 
         Vector2 velocity = body.velocity;
         PlayerMovementState currentMovement = movement.CurrentState;
-        UpdateFacing(velocity.x);
+        if (currentMovement == PlayerMovementState.Climbing)
+            facingLeft = movement.ClimbFacingLeft;
+        else
+            UpdateFacing(velocity.x);
         Pose nextPose = ResolvePose(currentMovement);
-        poseTime = nextPose == pose ? poseTime + deltaTime : 0f;
+        if (nextPose != pose)
+        {
+            poseTime = 0f;
+        }
+        else if (pose != Pose.Climb)
+        {
+            poseTime += deltaTime;
+        }
+        else if (!Mathf.Approximately(velocity.y, 0f))
+        {
+            poseTime = Mathf.Repeat(poseTime + Mathf.Sign(velocity.y) * deltaTime, climb.Length * climbFrameSeconds);
+        }
         pose = nextPose;
         previousMovement = currentMovement;
 
@@ -149,7 +166,9 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
     {
         Vector2 colliderAnchor = bodyCollider.offset;
         Vector2 frameAnchor = frame.AlignmentAnchor;
-        if (pose is Pose.Takeoff or Pose.Air)
+        if (pose == Pose.Climb)
+            colliderAnchor.x += (facingLeft ? -0.5f : 0.5f) * bodyCollider.size.x;
+        else if (pose is Pose.Takeoff or Pose.Air)
             frameAnchor.y = frame.AirCenterY;
         else
             colliderAnchor.y -= bodyCollider.size.y * 0.5f;
@@ -178,7 +197,7 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
 
         if (state == PlayerMovementState.Climbing)
         {
-            return Pose.Air;
+            return climb is { Length: > 0 } ? Pose.Climb : Pose.Air;
         }
 
         if (IsAirborne(state))
@@ -207,6 +226,8 @@ public sealed class PlayerVisualAnimation : MonoBehaviour
         {
             case Pose.Run:
                 return GetRunFrame(poseTime);
+            case Pose.Climb:
+                return climb[FrameIndex(climb.Length, climbFrameSeconds, poseTime)];
             case Pose.Takeoff:
                 return takeoff[FrameIndex(takeoff.Length, takeoffFrameSeconds, poseTime)];
             case Pose.Air:

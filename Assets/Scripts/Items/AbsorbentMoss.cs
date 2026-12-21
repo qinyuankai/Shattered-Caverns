@@ -50,6 +50,8 @@ public sealed class AbsorbentMoss : MonoBehaviour
         {
             dryMoss.gameObject.SetActive(false);
             wetMoss.gameObject.SetActive(true);
+            GameFlowController flow = GameFlowController.Instance;
+            flow?.AudioPlayer.PlaySoundWithoutOverlap(flow.Configuration.PlantGrowthSound);
         }
     }
 }

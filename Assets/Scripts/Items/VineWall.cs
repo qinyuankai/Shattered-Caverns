@@ -13,61 +13,46 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
     [SerializeField] private SpriteRenderer wallVisualTemplate;
     [SerializeField] private Sprite[] upwardGrowthFrames;
     [SerializeField] private Sprite[] downwardGrowthFrames;
-    [SerializeField] private Tilemap growthWall;
+    [SerializeField] private VineWall growthSource;
     [SerializeField] private LayerMask solidLayers;
-    [SerializeField, Min(1)] private int initialLength = 1;
+    [SerializeField, Min(0)] private int initialLength = 1;
     [SerializeField, Min(0f)] private float wallWidth = 1f;
     [SerializeField, Min(0.05f)] private float growthInterval = 1f;
-    [SerializeField] private bool freeStanding;
-    [SerializeField, Min(1)] private int maximumLength = 1;
 
     private readonly List<Collider2D> growthOverlaps = new List<Collider2D>();
     private readonly List<(SpriteRenderer Renderer, Sprite[] Frames, int Distance)> growingTiles =
         new List<(SpriteRenderer Renderer, Sprite[] Frames, int Distance)>();
     private LevelManager levelManager;
+    private Tilemap growthWall;
     private TilemapCollider2D growthWallCollider;
     private (int Bottom, int Top) span;
     private float elapsed;
+    private bool isGrowing;
     private bool wallVisualsReady;
     private float growthVisualElapsed;
     private int growthVisualDistance;
 
-    public bool CanClimb => isActiveAndEnabled && wallWidth > 0f && direction != null
+    public bool CanClimb => isActiveAndEnabled && span.Top > span.Bottom && wallWidth > 0f && direction != null
         && Mathf.Abs(Vector2.Dot(direction.WorldDirection, Vector2.up)) > 0.999f;
 
-    private void Awake()
+    private void Start()
     {
         levelManager = FindObjectOfType<LevelManager>();
+        span = (0, GetSupportedInitialLength());
         if (growthWall != null)
         {
             growthWall.TryGetComponent(out growthWallCollider);
         }
 
-        span = (0, Mathf.Max(1, initialLength));
-        frontTrigger.enabled = wallWidth > 0f;
-        backTrigger.enabled = frontTrigger.enabled && !freeStanding;
-        if (freeStanding)
-        {
-            frontTrigger.size = new Vector2(wallWidth, frontTrigger.size.y);
-        }
-        if (frontTrigger.enabled)
-        {
-            UpdateTriggers();
-            PrepareWallVisuals();
-        }
+        UpdateTriggers();
+        PrepareWallVisuals();
     }
 
     private void FixedUpdate()
     {
-        if (freeStanding)
+        if (wallWidth <= 0f || growthWall == null || levelManager == null || !CanStartGrowth() || !ReceivesRain())
         {
-            GrowFreeStandingVine();
-            return;
-        }
-
-        if (wallWidth <= 0f || growthWall == null || levelManager == null || !ReceivesRain())
-        {
-            elapsed = 0f;
+            isGrowing = false;
             return;
         }
 
@@ -81,38 +66,50 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
         int bottom = span.Bottom - CountGrowableCells(span.Bottom + 0.5f, -1);
         int top = span.Top + CountGrowableCells(span.Top - 0.5f, 1);
 
-        if (bottom != span.Bottom || top != span.Top)
+        bool grew = bottom != span.Bottom || top != span.Top;
+        if (grew)
         {
+            if (!isGrowing && growthSource == null)
+            {
+                GameFlowController flow = GameFlowController.Instance;
+                flow?.AudioPlayer.PlaySoundWithoutOverlap(flow.Configuration.PlantGrowthSound);
+            }
+
             BeginGrowthVisuals(bottom, top);
             span = (bottom, top);
             UpdateTriggers();
         }
+
+        isGrowing = grew;
     }
 
-    private void GrowFreeStandingVine()
+    private int GetSupportedInitialLength()
     {
-        if (levelManager == null || span.Top >= maximumLength) return;
-
-        Vector2 nextCell = transform.TransformPoint(new Vector3(0f, span.Top + 0.5f));
-        if (!levelManager.Weather.HasUnobstructedRainAt(nextCell)) return;
-
-        elapsed += Time.fixedDeltaTime;
-        if (elapsed < growthInterval) return;
-
-        elapsed -= growthInterval;
-        int top = span.Top;
-        int limit = Mathf.Min(top + 2, maximumLength);
-        while (top < limit)
+        if (growthWall == null)
         {
-            Vector2 cell = transform.TransformPoint(new Vector3(0f, top + 0.5f));
-            if (!levelManager.Weather.HasUnobstructedRainAt(cell)) break;
-            top++;
+            growthWall = GetComponentInParent<ChunkController>(true)?.SolidTilemap;
         }
 
-        if (top == span.Top) return;
-        BeginGrowthVisuals(0, top);
-        span = (0, top);
-        UpdateTriggers();
+        int length = 0;
+        while (growthWall != null && length < initialLength && HasWallAt(length + 0.5f))
+        {
+            length++;
+        }
+
+        return length;
+    }
+
+    private bool CanStartGrowth()
+    {
+        if (span.Top > span.Bottom || growthSource == null) return true;
+        if (!growthSource.isActiveAndEnabled || growthSource.span.Top == growthSource.span.Bottom) return false;
+
+        Vector3 sourceEnd = growthSource.transform.TransformPoint(new Vector3(0f, growthSource.span.Top));
+        if ((transform.position - sourceEnd).sqrMagnitude > CellEdgeInset * CellEdgeInset) return false;
+
+        Vector3 localUp = transform.TransformVector(Vector3.up).normalized;
+        Vector3 sourceUp = growthSource.transform.TransformVector(Vector3.up).normalized;
+        return Vector3.Dot(localUp, sourceUp) > 0.999f;
     }
 
     private void Update()
@@ -152,7 +149,8 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
         }
 
         Matrix4x4 parentMatrix = transform.localToWorldMatrix;
-        for (int cell = 0; cell < Mathf.Max(1, initialLength); cell++)
+        int length = GetSupportedInitialLength();
+        for (int cell = 0; cell < length; cell++)
         {
             var (position, rotation, scale) = GetWallVisualPlacement(cell);
             yield return (wallVisualTemplate, parentMatrix * Matrix4x4.TRS(position, rotation, scale));
@@ -215,8 +213,8 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
 
     private (Vector3 Position, Quaternion Rotation, Vector3 Scale) GetWallVisualPlacement(int cell)
     {
-        float centerX = freeStanding ? 0f : (frontTrigger.size.x - backTrigger.size.x) * 0.5f;
-        float width = freeStanding ? wallWidth : wallWidth + frontTrigger.size.x + backTrigger.size.x;
+        float centerX = (frontTrigger.size.x - backTrigger.size.x) * 0.5f;
+        float width = wallWidth + frontTrigger.size.x + backTrigger.size.x;
         Vector3 spriteSize = wallVisualTemplate.sprite.bounds.size;
         Vector3 position = new Vector3(centerX, cell + 0.5f, 0f);
         Vector3 scale = new Vector3(width / spriteSize.x, 1f / spriteSize.y, 1f);
@@ -227,23 +225,22 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
     {
         float frontX = (wallWidth + frontTrigger.size.x) * 0.5f;
         float backX = -(wallWidth + backTrigger.size.x) * 0.5f;
-        UpdateTrigger(frontTrigger, freeStanding ? 0f : frontX, span);
-        if (!freeStanding) UpdateTrigger(backTrigger, backX, span);
+        UpdateTrigger(frontTrigger, frontX);
+        UpdateTrigger(backTrigger, backX);
     }
 
     private bool ReceivesRain()
     {
-        float centerY = (span.Bottom + span.Top) * 0.5f;
-        Vector2 center = transform.TransformPoint(new Vector3(0f, centerY));
-        return (levelManager.Weather.GetAirWeatherAbove(center) & CellWeather.Rain) != 0;
+        float centerY = span.Top > span.Bottom ? (span.Bottom + span.Top) * 0.5f : 0.5f;
+        Vector2 front = transform.TransformPoint(new Vector3(frontTrigger.offset.x, centerY));
+        Vector2 back = transform.TransformPoint(new Vector3(backTrigger.offset.x, centerY));
+        return levelManager.Weather.HasUnobstructedRainAt(front) || levelManager.Weather.HasUnobstructedRainAt(back);
     }
 
     private int CountGrowableCells(float endY, int step)
     {
         int frontCount = CountClearCells(endY, step, frontTrigger);
-        return backTrigger.enabled
-            ? Mathf.Max(frontCount, CountClearCells(endY, step, backTrigger))
-            : frontCount;
+        return Mathf.Max(frontCount, CountClearCells(endY, step, backTrigger));
     }
 
     private int CountClearCells(float endY, int step, BoxCollider2D trigger)
@@ -263,7 +260,7 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
         {
             float y = endY + (i + 1) * step;
             Vector2 center = new Vector2(trigger.offset.x, y);
-            if (growthWall.GetColliderType(WallCellAt(new Vector2(0f, y))) == Tile.ColliderType.None
+            if (!HasWallAt(y)
                 || ContainsSolidWallCell(center, size)
                 || !WeatherMechanismPhysics.HasRoomForBox(
                     trigger.transform, center, size, solidLayers, wallCollider, growthOverlaps))
@@ -300,16 +297,22 @@ public sealed class VineWall : MonoBehaviour, IChunkPreviewSpriteSource
         return false;
     }
 
+    private bool HasWallAt(float localY)
+    {
+        return growthWall.GetColliderType(WallCellAt(new Vector2(0f, localY))) != Tile.ColliderType.None;
+    }
+
     private Vector3Int WallCellAt(Vector2 localPoint)
     {
         return growthWall.WorldToCell(transform.TransformPoint(localPoint));
     }
 
-    private static void UpdateTrigger(BoxCollider2D trigger, float x, (int Bottom, int Top) span)
+    private void UpdateTrigger(BoxCollider2D trigger, float x)
     {
         float y = (span.Bottom + span.Top) * 0.5f;
         float length = span.Top - span.Bottom;
         trigger.offset = new Vector2(x, y);
-        trigger.size = new Vector2(trigger.size.x, length);
+        trigger.enabled = wallWidth > 0f && length > 0f;
+        if (trigger.enabled) trigger.size = new Vector2(trigger.size.x, length);
     }
 }

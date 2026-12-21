@@ -42,6 +42,7 @@ public class GameConfiguration : ScriptableObject
     [SerializeField] private AudioClip buttonSound;
     [SerializeField] private AudioClip completeSound;
     [SerializeField] private AudioClip runSound;
+    [SerializeField] private AudioClip climbSound;
     [SerializeField] private AudioClip jumpSound;
     [SerializeField] private AudioClip landSound;
     [SerializeField] private AudioClip freezeSound;
@@ -51,7 +52,11 @@ public class GameConfiguration : ScriptableObject
     [SerializeField] private AudioClip rotateChunkSound;
     [SerializeField] private AudioClip confirmChunkChangeSound;
     [SerializeField] private AudioClip pickupSound;
-    [SerializeField] private AudioClip leverSound;
+    [SerializeField] private AudioClip doorMoveSound;
+    [SerializeField] private AudioClip plantGrowthSound;
+    [SerializeField] private AudioClip mushroomSound;
+    [SerializeField] private AudioClip failureSound;
+    [SerializeField] private AudioClip fallRespawnSound;
     [SerializeField] private AudioClip teleportSound;
     [SerializeField, Min(0f)] private float transitionDuration = 0.25f;
     [SerializeField, Min(0f)] private float musicFadeDuration = 0.5f;
@@ -64,6 +69,7 @@ public class GameConfiguration : ScriptableObject
     public AudioClip ButtonSound => buttonSound;
     public AudioClip CompleteSound => completeSound;
     internal AudioClip RunSound => runSound;
+    internal AudioClip ClimbSound => climbSound;
     internal AudioClip JumpSound => jumpSound;
     internal AudioClip LandSound => landSound;
     internal AudioClip FreezeSound => freezeSound;
@@ -73,7 +79,11 @@ public class GameConfiguration : ScriptableObject
     internal AudioClip RotateChunkSound => rotateChunkSound;
     internal AudioClip ConfirmChunkChangeSound => confirmChunkChangeSound;
     internal AudioClip PickupSound => pickupSound;
-    internal AudioClip LeverSound => leverSound;
+    internal AudioClip DoorMoveSound => doorMoveSound;
+    internal AudioClip PlantGrowthSound => plantGrowthSound;
+    internal AudioClip MushroomSound => mushroomSound;
+    internal AudioClip FailureSound => failureSound;
+    internal AudioClip FallRespawnSound => fallRespawnSound;
     internal AudioClip TeleportSound => teleportSound;
     public float TransitionDuration => transitionDuration;
     public float MusicFadeDuration => musicFadeDuration;
