@@ -46,6 +46,16 @@ public sealed class AutumnDoor : MonoBehaviour
         doorRenderer.size = size;
     }
 
+    private void OnEnable()
+    {
+        if (isMoving) SetMovingSound(true);
+    }
+
+    private void OnDisable()
+    {
+        if (isMoving) SetMovingSound(false);
+    }
+
     internal bool TryBind(AutumnLever source)
     {
         if (lever != null && lever != source) return false;
@@ -84,6 +94,7 @@ public sealed class AutumnDoor : MonoBehaviour
         Transform parent = transform.parent;
         moveTarget = parent == null ? candidate : parent.InverseTransformPoint(candidate);
         isMoving = true;
+        SetMovingSound(true);
         return true;
     }
 
@@ -98,12 +109,18 @@ public sealed class AutumnDoor : MonoBehaviour
         {
             transform.localPosition = moveTarget;
             isMoving = false;
+            SetMovingSound(false);
         }
         else
         {
             transform.position = nextPosition;
         }
         Physics2D.SyncTransforms();
+    }
+
+    private void SetMovingSound(bool moving)
+    {
+        GameFlowController.Instance?.AudioPlayer.SetDoorMoving(this, moving);
     }
 
     private HashSet<Vector2Int> CollectMechanismCells()

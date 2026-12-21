@@ -5,6 +5,7 @@ public sealed class MechanismTile : Tile
 {
     [SerializeField] private Vector2 triggerOffset;
     [SerializeField] private float triggerRotation;
+    [SerializeField] private bool usePrefabRendering;
 
     public override bool StartUp(Vector3Int position, ITilemap tilemap, GameObject instance)
     {
@@ -19,6 +20,13 @@ public sealed class MechanismTile : Tile
         if (instance.TryGetComponent(out ConfusionMushroom mushroom))
         {
             mushroom.BindTile(map, position);
+        }
+
+        if (usePrefabRendering && Application.IsPlaying(map.gameObject))
+        {
+            map.RemoveTileFlags(position, TileFlags.LockColor);
+            map.SetColor(position, Color.clear);
+            return true;
         }
 
         foreach (SpriteRenderer renderer in instance.GetComponentsInChildren<SpriteRenderer>(true))

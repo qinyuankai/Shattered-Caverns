@@ -34,6 +34,8 @@ public sealed class ConfusionMushroom : MonoBehaviour
 
         hasTriggered = true;
         playerMovement.SetHorizontalInputInverted(!playerMovement.IsHorizontalInputInverted);
+        GameFlowController flow = GameFlowController.Instance;
+        flow?.AudioPlayer.PlaySound(flow.Configuration.MushroomSound);
         if (tilemap != null)
         {
             tilemap.SetTile(tileCell, null);

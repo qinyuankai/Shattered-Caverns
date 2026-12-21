@@ -51,8 +51,6 @@ public sealed class AutumnLever : MonoBehaviour
 
         isPulled = nextState;
         UpdateVisual();
-        GameFlowController flow = GameFlowController.Instance;
-        flow?.AudioPlayer.PlaySound(flow.Configuration.LeverSound);
     }
 
     private void UpdateVisual()

@@ -396,6 +396,39 @@ MonoBehaviour:
     ScarfAnchor: {x: 0, y: 0.26}
     AlignmentAnchor: {x: -0.0025, y: -0.31}
     AirCenterY: 0
+  climb:
+  - Sprite: {fileID: 550004600, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.15, y: 0.1}
+    AlignmentAnchor: {x: 0.3, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004601, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.14, y: 0.1}
+    AlignmentAnchor: {x: 0.31, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004602, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.15, y: 0.1}
+    AlignmentAnchor: {x: 0.31, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004603, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.15, y: 0.1}
+    AlignmentAnchor: {x: 0.3, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004604, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.16, y: 0.09}
+    AlignmentAnchor: {x: 0.3, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004605, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.17, y: 0.09}
+    AlignmentAnchor: {x: 0.3, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004606, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.17, y: 0.09}
+    AlignmentAnchor: {x: 0.31, y: 0.035}
+    AirCenterY: 0
+  - Sprite: {fileID: 550004607, guid: 5715fe4e3c084a4a897ad3c202af37ad, type: 3}
+    ScarfAnchor: {x: -0.16, y: 0.09}
+    AlignmentAnchor: {x: 0.32, y: 0.035}
+    AirCenterY: 0
   takeoff:
   - Sprite: {fileID: 550004509, guid: 66fd4c5d539b48ba98a41365de44ff46, type: 3}
     ScarfAnchor: {x: 0.07, y: 0.12}
@@ -442,6 +475,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 08e9f0c576d316544bacabb691b5c81d, type: 3}
   - {fileID: 21300000, guid: 74d52c59fe533d5489e84f02eac0eb59, type: 3}
   runFrameSeconds: 0.075
+  climbFrameSeconds: 0.1
   takeoffFrameSeconds: 0.045
   landFrameSeconds: 0.06
   frostFrameSeconds: 0.09

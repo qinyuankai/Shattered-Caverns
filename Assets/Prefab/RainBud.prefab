@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 561280003}
   - component: {fileID: 561280074}
   m_Layer: 0
-  m_Name: SunlightBud
+  m_Name: RainBud
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -1,11 +1,19 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class GameAudioPlayer : MonoBehaviour
 {
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource soundSource;
-    [SerializeField] private AudioSource runLoopSource;
+    [FormerlySerializedAs("runLoopSource")]
+    [SerializeField] private AudioSource movementLoopSource;
+    [SerializeField] private AudioSource doorLoopSource;
+
+    private readonly HashSet<AutumnDoor> movingDoors = new HashSet<AutumnDoor>();
+    private readonly Dictionary<AudioClip, double> singleSoundEnds = new Dictionary<AudioClip, double>();
+    private bool gameplayRunning;
     private GameSaveStore saveStore;
     private Coroutine musicTransition;
     private AudioClip requestedMusic;
@@ -18,9 +26,10 @@ public class GameAudioPlayer : MonoBehaviour
     public AudioClip CurrentMusic => musicSource.clip;
     public bool IsMusicPaused => isMusicPaused;
 
-    public void Initialize(GameSaveStore store)
+    public void Initialize(GameSaveStore store, AudioClip doorMoveSound)
     {
         saveStore = store;
+        if (doorLoopSource != null) doorLoopSource.clip = doorMoveSound;
         ApplyVolumes();
     }
 
@@ -112,7 +121,11 @@ public class GameAudioPlayer : MonoBehaviour
         CancelMusicTransition();
         requestedMusic = musicSource.clip;
         musicGain = 1f;
-        SetRunLoop(null);
+        SetMovementLoop(null);
+        movingDoors.Clear();
+        singleSoundEnds.Clear();
+        gameplayRunning = false;
+        RefreshDoorLoop();
         if (saveStore != null) ApplyVolumes();
     }
 
@@ -121,12 +134,48 @@ public class GameAudioPlayer : MonoBehaviour
         if (clip != null) soundSource.PlayOneShot(clip);
     }
 
-    internal void SetRunLoop(AudioClip clip)
+    internal void PlaySoundWithoutOverlap(AudioClip clip)
     {
-        if (runLoopSource == null || runLoopSource.clip == clip) return;
-        runLoopSource.Stop();
-        runLoopSource.clip = clip;
-        if (clip != null) runLoopSource.Play();
+        if (clip == null) return;
+
+        double now = AudioSettings.dspTime;
+        if (singleSoundEnds.TryGetValue(clip, out double end) && now < end) return;
+
+        PlaySound(clip);
+        singleSoundEnds[clip] = now + clip.length;
+    }
+
+    internal void SetGameplayRunning(bool running)
+    {
+        if (gameplayRunning == running) return;
+
+        gameplayRunning = running;
+        RefreshDoorLoop();
+    }
+
+    internal void SetDoorMoving(AutumnDoor door, bool moving)
+    {
+        bool changed = moving ? movingDoors.Add(door) : movingDoors.Remove(door);
+        if (changed) RefreshDoorLoop();
+    }
+
+    private void RefreshDoorLoop()
+    {
+        if (doorLoopSource == null) return;
+
+        bool shouldPlay = gameplayRunning && movingDoors.Count > 0 && doorLoopSource.clip != null;
+        if (shouldPlay == doorLoopSource.isPlaying) return;
+
+        if (shouldPlay) doorLoopSource.Play();
+        else doorLoopSource.Stop();
+    }
+
+    internal void SetMovementLoop(AudioClip clip)
+    {
+        if (movementLoopSource == null || movementLoopSource.clip == clip) return;
+        movementLoopSource.Stop();
+        movementLoopSource.clip = clip;
+        if (clip != null) movementLoopSource.Play();
     }
 
     public void SetMasterVolume(float value)
@@ -152,6 +201,7 @@ public class GameAudioPlayer : MonoBehaviour
         musicSource.volume = MasterVolume * MusicVolume * musicGain;
         float effectVolume = MasterVolume * SoundVolume;
         soundSource.volume = effectVolume;
-        if (runLoopSource != null) runLoopSource.volume = effectVolume;
+        if (movementLoopSource != null) movementLoopSource.volume = effectVolume;
+        if (doorLoopSource != null) doorLoopSource.volume = effectVolume;
     }
 }

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-public sealed class SunlightBud : MonoBehaviour
+public sealed class RainBud : MonoBehaviour
 {
     [SerializeField] private GameObject closedBud;
     [SerializeField] private BoxCollider2D openPlatform;
@@ -16,7 +16,7 @@ public sealed class SunlightBud : MonoBehaviour
         levelManager = FindObjectOfType<LevelManager>();
         if (levelManager == null || closedBud == null || openPlatform == null)
         {
-            Debug.LogError("SunlightBud requires a LevelManager and its prefab references.", this);
+            Debug.LogError("RainBud requires a LevelManager and its prefab references.", this);
             enabled = false;
         }
     }
@@ -24,7 +24,7 @@ public sealed class SunlightBud : MonoBehaviour
     private void FixedUpdate()
     {
         CellWeather weather = levelManager.Weather.GetAirWeatherAbove(transform.position);
-        bool shouldOpen = (weather & CellWeather.DirectSunlight) != 0;
+        bool shouldOpen = (weather & CellWeather.Rain) != 0;
 
         if (shouldOpen == openPlatform.gameObject.activeSelf)
         {
@@ -39,5 +39,10 @@ public sealed class SunlightBud : MonoBehaviour
 
         openPlatform.gameObject.SetActive(shouldOpen);
         closedBud.SetActive(!shouldOpen);
+        if (shouldOpen)
+        {
+            GameFlowController flow = GameFlowController.Instance;
+            flow?.AudioPlayer.PlaySoundWithoutOverlap(flow.Configuration.PlantGrowthSound);
+        }
     }
 }

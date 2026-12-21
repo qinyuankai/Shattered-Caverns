@@ -47,6 +47,7 @@ public class PlayerMovement : MonoBehaviour
     public PlayerFacingDirection FacingDirection => facingDirection;
     internal bool HasReceivedMovementInput { get; private set; }
     internal bool HasGroundSupport { get; private set; }
+    internal bool ClimbFacingLeft { get; private set; }
     internal Vector3 BodyTop
     {
         get
@@ -79,13 +80,13 @@ public class PlayerMovement : MonoBehaviour
             horizontalInput = 0f;
             verticalInput = 0f;
             jumpRequested = false;
-            SetRunningSound(false);
+            StopMovementSound();
         }
     }
 
     internal void RespawnAt(Vector3 position)
     {
-        SetRunningSound(false);
+        StopMovementSound();
         ClearClimb();
         ResetDandelionFlight();
         HasReceivedMovementInput = false;
@@ -142,7 +143,7 @@ public class PlayerMovement : MonoBehaviour
 
     private void OnDisable()
     {
-        SetRunningSound(false);
+        StopMovementSound();
         ClearClimb();
         ResetDandelionFlight();
     }
@@ -219,13 +220,26 @@ public class PlayerMovement : MonoBehaviour
         jumpRequested = false;
         UpdateState(HasGroundSupport);
         UpdateFacingDirection();
-        SetRunningSound(inputEnabled && CurrentState == PlayerMovementState.Running);
     }
 
-    private void SetRunningSound(bool running)
+    private void LateUpdate()
     {
         GameFlowController flow = GameFlowController.Instance;
-        flow?.AudioPlayer.SetRunLoop(running ? flow.Configuration.RunSound : null);
+        if (flow == null) return;
+
+        AudioClip clip = inputEnabled ? CurrentState switch
+        {
+            PlayerMovementState.Running => flow.Configuration.RunSound,
+            PlayerMovementState.Climbing when Mathf.Abs(playerRigidbody.velocity.y) > VerticalMovementTolerance
+                => flow.Configuration.ClimbSound,
+            _ => null
+        } : null;
+        flow.AudioPlayer.SetMovementLoop(clip);
+    }
+
+    private void StopMovementSound()
+    {
+        GameFlowController.Instance?.AudioPlayer.SetMovementLoop(null);
     }
 
     private void PlayJumpSound()
@@ -275,17 +289,26 @@ public class PlayerMovement : MonoBehaviour
 
     private bool ApplyClimbing(ref Vector2 velocity)
     {
-        bool inVine = false;
+        bool? nextFacingLeft = null;
         foreach (Collider2D overlap in movementOverlaps)
         {
-            if (overlap.isTrigger && overlap.TryGetComponent(out VineWall vine) && vine.CanClimb)
+            if (!overlap.isTrigger || !overlap.TryGetComponent(out VineWall vine) || !vine.CanClimb)
             {
-                inVine = true;
+                continue;
+            }
+
+            Vector3 side = overlap.transform.TransformVector(Vector3.right * overlap.offset.x);
+            bool facesLeft = side.x > 0f;
+            if (!isClimbing || facesLeft == ClimbFacingLeft)
+            {
+                nextFacingLeft = facesLeft;
                 break;
             }
+
+            nextFacingLeft ??= facesLeft;
         }
 
-        if (!inVine)
+        if (!nextFacingLeft.HasValue)
         {
             ClearClimb();
             return false;
@@ -297,6 +320,7 @@ public class PlayerMovement : MonoBehaviour
 
         isRidingUpdraft = false;
         isClimbing = !jumpRequested;
+        if (isClimbing) ClimbFacingLeft = nextFacingLeft.Value;
         waitForVineExit = jumpRequested;
         SetFlightGravity(isClimbing);
         velocity = new Vector2(horizontalInput * moveSpeed,
@@ -382,7 +406,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (isFrozen)
         {
-            SetRunningSound(false);
+            StopMovementSound();
             ClearClimb();
             ResetDandelionFlight();
             constraintsBeforeFreeze = playerRigidbody.constraints;
