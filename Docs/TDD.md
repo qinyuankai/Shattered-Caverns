@@ -348,8 +348,9 @@ Chunk
 - 同一 Prefab 内的 UI、音频与流程引用均序列化绑定。关卡中的玩家与交互组件在场景加载后查找。
 - UI 采用 uGUI 和 TextMeshPro。Canvas 使用 1600×900 参考分辨率与 Scale With Screen Size。
 - `Assets/Prefab/DialogueBox.prefab` 是 uGUI 对话视图。全局界面按需在 Canvas 上实例化，面板底部居中，左侧复用玩家待机 Sprite，右侧使用预制体上绑定的黑影 Sprite，每句仅显示当前说话人的立绘。`DialogueView.ApplySeason` 按当前关卡美术主题切换框体。
-- 在 `GameConfiguration.asset` 的 `Levels` 中填写每关的 `Entry Dialogue`（说话方、可选姓名、正文）和 `Completion Story`（插画、展示秒数）。数组为空时保持原流程。过关插画按序播放并保持原图比例。播放期间使用 `Story` 流程状态暂停游戏和阻断玩家输入，界面使用非缩放时间。
+- 在 `GameConfiguration.asset` 的 `Levels` 中填写每关的 `Entry Dialogue`（说话方、可选姓名、正文）和 `Completion Story`（插画、展示秒数）。数组为空时保持原流程。过关插画按序播放并保持原图比例。播放期间使用 `Story` 流程状态暂停游戏和阻断玩家操作，界面使用非缩放时间。对白播放期间不能打开暂停菜单或返回选关。
 - 入场对白最后一句确认后，`GameSaveStore` 将稳定关卡 ID 写入 `seenEntryDialogueLevelIds`，旧存档沿用原存档键，缺少该字段时按空列表读取。首次通关判定复用 `completedLevelIds`，到达终点即保存通关与解锁，插画结束后才显示胜利界面。
+- 台本对白写入按选关名称匹配的 15 个关卡条目，包括引导关和尾声。各段都在入场时播放，括号里的动作和停顿随正文显示。
 - 主菜单背景使用内含标题的 `Assets/Art/Backgrounds/MainMenuCaveBackground.png`，按 Sprite (2D and UI) 导入，使用 Point 过滤、Clamp 包裹，关闭 Mipmap 和纹理压缩。
 - `MainMenuPanel/Background` 使用 `AspectRatioFitter.EnvelopeParent` 保持背景比例，并关闭 Raycast Target。底部居中的 `StartPrompt` 是纯 TextMeshPro 提示，关闭 Raycast Target。
 - 主菜单从打开后的下一帧接收输入。除 Esc 外的键盘按键及退出按钮范围之外的鼠标点击由 `GameInterfaceController.StartGame` 打开选关。
@@ -369,7 +370,7 @@ Chunk
 - `SeasonalCeiling` 在关卡加载时根据美术主题选择 `Art/Foregrounds` 中的天花板 Sprite。通过 GameHUD 的首个子 Image 固定在屏幕顶部，全宽铺开，最高占屏高 16%。天花板在世界画面上方、HUD 和菜单下方，不接收射线。第 0 关使用春季天花板。
 - 主菜单、选关、设置、暂停和结果面板带 0.12 秒 unscaled-time 淡入；淡入不禁用交互，场景加载期间的输入屏蔽仍由 Loading 状态和 Transition CanvasGroup 负责。
 - 全局按钮统一 Hover、Selected、Pressed 和 Disabled 色彩反馈；Canvas 按 1600×900 高度适配，已覆盖 4:3、16:9、16:10 和约 21:9 比例。
-- 中文字体源文件与许可证位于 `Assets/Settings/Fonts`。界面和 TextMeshPro 默认字体使用动态 SDF 的站酷小薇体，缺字时回退到 Noto Sans SC。缝合像素字体 12px 简体比例版已存入字体目录。UI 重建工具读取 TextMeshPro 默认字体。TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
+- 中文字体源文件与许可证位于 `Assets/Settings/Fonts`。界面和 TextMeshPro 默认字体使用动态 SDF 的站酷小薇体，缺字时回退到 Noto Sans SC。站酷小薇体的源字体字符映射和 SDF 字符表移除了「回」（U+56DE），由已有的 Noto Sans SC 回退字体显示这一字形。缝合像素字体 12px 简体比例版已存入字体目录。UI 重建工具读取 TextMeshPro 默认字体。TMP 基础资源位于 `Assets/Settings/TextMeshPro`。
 - `CavernsPipeline.asset` 和 `CavernsRenderer2D.asset` 为缺失管线引用的替代配置，使用 URP 2D Renderer；没有调整 Layer、Tag 或物理矩阵。
 
 ### 2.关卡配置
@@ -391,7 +392,7 @@ Chunk
 - 春 4 采用两行两列的四块布局。春 5 在三行两列的布局中留空左上和右下，共四块。春 6 采用四列两排的布局，上排第三列留空，共七块。三个关卡的区块开局均已放置。
 - 配置了指定放置位置的春季区块在确认放置时校验目标槽，被拒绝时保留预览。玩家进入关卡下方的掉空触发区时整关重开。
 - `Summer1` 使用上下两块固定区块，对齐上下三格口，靠掉空复位从下室进入上室。`Summer4` 有七块开局放置的固定区块。拾取区块 004 的一枚碎片即可解锁区块 008，以 0° 放在下排中央后接通左右下层房间。沿右下房掉空可通过右上区块的顶口进入出口房。
-- `Summer2`「翻过石阶」开局放置三块固定区块，左侧三枚碎片解锁未放置的石阶。中岛的蘑菇用于将取回的石阶镜像放到另一侧。`Summer3`「独石回身」开局放置一排五块，第四块可移动，右端保留单格独石供站立拿取和放回。两关沿用通用区块操作和接触出口通关。`Summer6` 的九个 16×16 区块按 3×3 排列，按每行从左到右、各行从上到下编号。左列三个区块在初始布局中按格左右镜像地形与道具，左右尖刺互换方向，合并碰撞路径同步镜像。第二、三列的六块沿用左下区块镜像前的地形和尖刺布局。九块均开局放置且可移动。夏季关卡的掉空区使用「掉空复位」。
+- `Summer2`「翻过石阶」开局放置三块固定区块，左侧三枚碎片解锁未放置的石阶。中岛的蘑菇用于将取回的石阶镜像放到另一侧。`Summer3`「独石回身」开局放置一排五块，第四块可移动，右端保留单格独石供站立拿取和放回。两关沿用通用区块操作和接触出口通关。`Summer6` 的九个 16×16 区块按 3×3 排列，按每行从左到右、各行从上到下编号。左列三个区块在初始布局中按格左右镜像地形与道具，左右尖刺互换方向，合并碰撞路径同步镜像。第二、三列的六块沿用左下区块镜像前的地形和尖刺布局。九块均开局放置且可移动。夏 2、夏 3 的掉空区使用「掉空重开」。夏 1、夏 4–6 使用「掉空复位」。
 - 夏 2、3、4 的场景按选关编号命名，存档 ID 依次为 `Summer3`、`Summer4`、`Summer2`。
 
 ### 3.流程入口
@@ -403,7 +404,7 @@ Chunk
 - `RestartLevel()` 异步重新加载当前关卡，使用场景初始状态。即死伤害可调用此接口。从 Unity 编辑器直接试玩未登记的关卡时，使用编辑器场景加载接口重开已保存的场景，加载结束后恢复游玩状态。
 - `RespawnPlayerAt(Vector3 position)` 仅在游玩状态有效。它取消区块预览，将玩家移到指定世界坐标，清除线速度、角速度和缓存跳跃，再刷新玩家所属区块。左右颠倒状态随玩家保留。已收集碎片、已确认的区块修改和机关状态随当前场景保留。
 - `LoadLevel(string levelId)`：只加载已解锁且已加入构建列表的关卡。
-- `LoadNextLevel()`、`ReturnToMainMenu()`、`StartGame()` 提供流程入口。
+- `LoadNextLevel()`、`ReturnToMainMenu()` 提供流程入口。
 - `LevelFlowTrigger` 可挂到带 2D Trigger Collider 的出口或伤害区域，使用 Inspector 选择通关或重载当前关卡。它只响应自身或所属刚体带 `Player` Tag 的非 Trigger 碰撞体，默认只触发一次。
 - 在关卡场景中直接摆放玩家。玩家根对象的位置就是关卡加载及重开时的出生位置。
 - 过关点使用 `Assets/Prefab/LevelExitPoint.prefab`，配置为 `Exit` Tag、`AutoTrigger` Layer 和 `BoxCollider2D` Trigger，通过 `LevelFlowTrigger` 接入通关流程。只有玩家实体碰撞体进入才触发通关，外围交互 Trigger 不触发。出口的默认 Sprite、颜色、材质和排序设置在预制体上。出口可作为区块的预制体子对象摆放，也可在 `MechanismTilemap` 上绘制对应季节的出口瓦片。预制体实例通过覆盖 Sprite 区分季节，出口瓦片通过 `MechanismTile` 实例化同一预制体。第 0 关使用春季贴图。

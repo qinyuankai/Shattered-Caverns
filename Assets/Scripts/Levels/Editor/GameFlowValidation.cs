@@ -232,10 +232,23 @@ public static class GameFlowValidation
                     step = 1; break;
                 case 1:
                     if (flow.State == GameFlowState.LevelSelect) return;
+                    if (flow.State == GameFlowState.Story)
+                    {
+                        if (Get<GameObject>(ui, "storyOverlay") == null) return;
+                        if (!flow.BlocksGameplayInput || Time.timeScale != 0f
+                            || flow.SaveStore.HasSeenEntryDialogue(flow.CurrentLevel.id))
+                            throw new Exception("Entry dialogue must pause gameplay and remain unread until it finishes");
+                        typeof(GameInterfaceController).GetField("storyAdvanceRequested", BindingFlags.Instance | BindingFlags.NonPublic)
+                            .SetValue(ui, true);
+                        break;
+                    }
                     Require(flow.State == GameFlowState.Playing && flow.CurrentLevel == flow.Configuration.Levels[0],
                         "The first unlocked level loads from level selection");
-                    Require(new GameSaveStore(flow.Configuration).Data.lastLevelId == flow.CurrentLevel.id,
+                    GameSaveStore entrySave = new GameSaveStore(flow.Configuration);
+                    Require(entrySave.Data.lastLevelId == flow.CurrentLevel.id,
                         "Successfully entering a level saves its ID");
+                    if (flow.CurrentLevel.entryDialogue?.Any(line => line != null && !string.IsNullOrWhiteSpace(line.text)) == true)
+                        Require(entrySave.HasSeenEntryDialogue(flow.CurrentLevel.id), "Finishing entry dialogue saves it as read");
                     Require(UnityEngine.Object.FindObjectsOfType<GameFlowController>().Length == 1, "Only one persistent application exists");
                     Require(UnityEngine.Object.FindObjectsOfType<UnityEngine.EventSystems.EventSystem>().Length == 1, "Only one active event system exists");
                     Transform hud = Get<GameObject>(ui, "hudPanel").transform;
@@ -327,13 +340,13 @@ public static class GameFlowValidation
         foreach (PlayerFacingDirection direction in Enum.GetValues(typeof(PlayerFacingDirection)))
         {
             facing.SetValue(player, direction);
-            enter.Invoke(interaction, null);
+            enter.Invoke(interaction, new object[] { flow });
             if (interaction.CurrentState != PlayerChunkInteractionState.Normal) break;
         }
         if (interaction.CurrentState == PlayerChunkInteractionState.Normal)
         {
             player.SetFrozen(true);
-            enter.Invoke(interaction, null);
+            enter.Invoke(interaction, new object[] { flow });
         }
         Require(interaction.CurrentState != PlayerChunkInteractionState.Normal, "Existing scene can enter chunk operation");
         flow.PauseGame(); flow.ResumeGame();

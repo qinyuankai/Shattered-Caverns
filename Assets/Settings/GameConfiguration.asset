@@ -48,14 +48,92 @@ MonoBehaviour:
     scenePath: Assets/Scenes/Level0.unity
     seasonalArtOverride: Spring
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "这是哪？"
+    - speaker: 1
+      speakerName: ""
+      text: "（沉默）"
+    - speaker: 0
+      speakerName: ""
+      text: "！"
+    - speaker: 0
+      speakerName: ""
+      text: "你是谁？"
+    - speaker: 1
+      speakerName: ""
+      text: "你又是谁？"
+    - speaker: 0
+      speakerName: ""
+      text: "我是……是……谁？"
+    - speaker: 1
+      speakerName: ""
+      text: "慢慢想。你会想起来的。"
+    - speaker: 1
+      speakerName: ""
+      text: "（离开）"
+    - speaker: 0
+      speakerName: ""
+      text: "别跑！"
+    - speaker: 0
+      speakerName: ""
+      text: "等等……我跟这个地方，好像有种说不清的联系。"
+    - speaker: 0
+      speakerName: ""
+      text: "就像抬手一样。我想抬，手就会动。"
+    - speaker: 0
+      speakerName: ""
+      text: "离我近的那几块岩石……我好像也能这样让它们动起来。"
   - id: SpringIntro
     displayName: 春1
     scenePath: Assets/Scenes/Spring1.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "你在这里等我吗？"
+    - speaker: 1
+      speakerName: ""
+      text: "（沉默）"
+    - speaker: 0
+      speakerName: ""
+      text: "你认识我吗？你知道这是什么地方吗？"
+    - speaker: 1
+      speakerName: ""
+      text: "我能告诉你的，只有这里的名字——"
+    - speaker: 1
+      speakerName: ""
+      text: "欢迎来到【破碎洞窟】"
+    - speaker: 1
+      speakerName: ""
+      text: "（离开）"
+    - speaker: 0
+      speakerName: ""
+      text: "别跑！"
   - id: Spring1
     displayName: 春2
     scenePath: Assets/Scenes/Spring2.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "这里不像是洞窟"
+    - speaker: 0
+      speakerName: ""
+      text: "反倒像爸爸以前给我做的木拼图"
+    - speaker: 0
+      speakerName: ""
+      text: "我小时候好像还幻想过，把那些木块拼起来，就是一个完整的世界"
+    - speaker: 0
+      speakerName: ""
+      text: "父亲？"
+    - speaker: 0
+      speakerName: ""
+      text: "（沉默）"
+    - speaker: 0
+      speakerName: ""
+      text: "我想你了"
   - id: Spring2
     displayName: 春3
     scenePath: Assets/Scenes/Spring3.unity
@@ -64,6 +142,31 @@ MonoBehaviour:
     displayName: 春4
     scenePath: Assets/Scenes/Spring4.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "我喜欢下雨"
+    - speaker: 0
+      speakerName: ""
+      text: "可我好像很久没这样在雨里走过了"
+    - speaker: 0
+      speakerName: ""
+      text: "也是难免的事吧"
+    - speaker: 0
+      speakerName: ""
+      text: "作为姐姐，我总是要比弟弟妹妹们懂事一点的"
+    - speaker: 1
+      speakerName: ""
+      text: "但在这里，你可以享受淋雨的感觉"
+    - speaker: 1
+      speakerName: ""
+      text: "而且不会打湿衣服"
+    - speaker: 0
+      speakerName: ""
+      text: "！"
+    - speaker: 0
+      speakerName: ""
+      text: "是欸"
   - id: Spring4
     displayName: 春5
     scenePath: Assets/Scenes/Spring5.unity
@@ -72,14 +175,56 @@ MonoBehaviour:
     displayName: 春6
     scenePath: Assets/Scenes/Spring6.unity
     music: {fileID: 8300000, guid: aa98e047cafd48909fc3442f3fb177e5, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "这个地方真有趣"
+    - speaker: 0
+      speakerName: ""
+      text: "在这里待了这么久，真要走了，还有点舍不得呢"
+    - speaker: 1
+      speakerName: ""
+      text: "不是喜欢春天吗，为什么还要走？"
+    - speaker: 0
+      speakerName: ""
+      text: "走得越远，我想起来的事就越多"
+    - speaker: 0
+      speakerName: ""
+      text: "我要离开这个世界，回到我的家人那里"
+    - speaker: 0
+      speakerName: ""
+      text: "而且我想起来，下雨的时候，小芽的腿总是很疼……"
   - id: Summer1
     displayName: 夏1
     scenePath: Assets/Scenes/Summer1.unity
     music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
+    entryDialogue:
+    - speaker: 1
+      speakerName: ""
+      text: "如果你掉进深渊里怎么办？"
+    - speaker: 0
+      speakerName: ""
+      text: "那就让这个世界重新接住我吧"
+    - speaker: 0
+      speakerName: ""
+      text: "就像我第一次来的时候一样"
   - id: Summer3
     displayName: 夏2
     scenePath: Assets/Scenes/Summer2.unity
     music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "我想起以前跟爸爸和弟弟妹妹们一起摘蘑菇的事了"
+    - speaker: 0
+      speakerName: ""
+      text: "小满总是对那些五颜六色的蘑菇情有独钟"
+    - speaker: 1
+      speakerName: ""
+      text: "或许你可以趁此机会替他尝尝？"
+    - speaker: 0
+      speakerName: ""
+      text: "但愿我不会像他一样变得晕头转向吧"
   - id: Summer4
     displayName: 夏3
     scenePath: Assets/Scenes/Summer3.unity
@@ -92,6 +237,22 @@ MonoBehaviour:
     displayName: 夏5
     scenePath: Assets/Scenes/Summer5.unity
     music: {fileID: 8300000, guid: 31aca7285609472d82759a2fc1b5cdd5, type: 3}
+    entryDialogue:
+    - speaker: 1
+      speakerName: ""
+      text: "你还是不肯放弃离开这里吗？"
+    - speaker: 1
+      speakerName: ""
+      text: "这个世界只属于你一个人……还有美味的蘑菇"
+    - speaker: 0
+      speakerName: ""
+      text: "别像吃了菌子的人一样胡言乱语了"
+    - speaker: 0
+      speakerName: ""
+      text: "虽然很多事都不记得了，但我知道"
+    - speaker: 0
+      speakerName: ""
+      text: "我的家人们还在等我"
   - id: Summer6
     displayName: 夏6
     scenePath: Assets/Scenes/Summer6.unity
@@ -100,6 +261,31 @@ MonoBehaviour:
     displayName: 秋1
     scenePath: Assets/Scenes/Autumn1.unity
     music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "弟弟妹妹们总是讨论哪个季节最好"
+    - speaker: 0
+      speakerName: ""
+      text: "有一次小枫说"
+    - speaker: 0
+      speakerName: ""
+      text: "“秋天和我一样，有穿越空间的力量。”"
+    - speaker: 1
+      speakerName: ""
+      text: "感觉只是不合逻辑的中二话语"
+    - speaker: 0
+      speakerName: ""
+      text: "但或许真的是这样吧，它将那些金黄的果实送到我们的面前……"
+    - speaker: 1
+      speakerName: ""
+      text: "这说法好像忽视了其他三个季节的努力呢"
+    - speaker: 1
+      speakerName: ""
+      text: "不过在这里，传送门至少能把你送到另一边"
+    - speaker: 1
+      speakerName: ""
+      text: "虽然我并不喜欢就是了"
   - id: Autumn2
     displayName: 秋2
     scenePath: Assets/Scenes/Autumn2.unity
@@ -108,6 +294,25 @@ MonoBehaviour:
     displayName: 秋3
     scenePath: Assets/Scenes/Autumn3.unity
     music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "小枫就像秋天一样，跑得那么快，总是穿越空间将欢乐带给我们"
+    - speaker: 0
+      speakerName: ""
+      text: "但后来他不怎么跑了"
+    - speaker: 1
+      speakerName: ""
+      text: "有些路看着是堵死了。等那扇门挪开，说不定又能走了"
+    - speaker: 0
+      speakerName: ""
+      text: "（沉默）"
+    - speaker: 0
+      speakerName: ""
+      text: "我能替小枫挪开挡路的那扇门吗？"
+    - speaker: 1
+      speakerName: ""
+      text: "或者干脆踩着那扇门上去？"
   - id: Autumn4
     displayName: 秋4
     scenePath: Assets/Scenes/Autumn4.unity
@@ -116,6 +321,37 @@ MonoBehaviour:
     displayName: 秋5
     scenePath: Assets/Scenes/Autumn5.unity
     music: {fileID: 8300000, guid: 4620eb99524f436d92f7925621dabd0c, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "这个季节似乎格外的长啊"
+    - speaker: 1
+      speakerName: ""
+      text: "人们总是希望收获的季节长一些"
+    - speaker: 0
+      speakerName: ""
+      text: "（沉默）"
+    - speaker: 0
+      speakerName: ""
+      text: "是你在耍手段，是吗？"
+    - speaker: 1
+      speakerName: ""
+      text: "我只是希望你在这个乐园里多待一会"
+    - speaker: 0
+      speakerName: ""
+      text: "这个世界确实美好，但我只需要稍作休息"
+    - speaker: 0
+      speakerName: ""
+      text: "我还是想回家，回到他们身边"
+    - speaker: 0
+      speakerName: ""
+      text: "别再阻挡我了"
+    - speaker: 1
+      speakerName: ""
+      text: "（沉默）"
+    - speaker: 1
+      speakerName: ""
+      text: "那就要看你的本事了"
   - id: Autumn6
     displayName: 秋6
     scenePath: Assets/Scenes/Autumn6.unity
@@ -136,6 +372,25 @@ MonoBehaviour:
     displayName: 冬1
     scenePath: Assets/Scenes/Winter1.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+    entryDialogue:
+    - speaker: 1
+      speakerName: ""
+      text: "冬天荒凉而寒冷，你为什么要到这里来？"
+    - speaker: 0
+      speakerName: ""
+      text: "冬天总是要来的"
+    - speaker: 1
+      speakerName: ""
+      text: "但在这里你可以永远待在温暖的春天"
+    - speaker: 0
+      speakerName: ""
+      text: "我坚信冬天过后真正的春天才会来到"
+    - speaker: 1
+      speakerName: ""
+      text: "但愿你别冻上"
+    - speaker: 0
+      speakerName: ""
+      text: "就算那样，我也会想办法让阳光照进来"
   - id: Winter2
     displayName: 冬2
     scenePath: Assets/Scenes/Winter2.unity
@@ -148,6 +403,34 @@ MonoBehaviour:
     displayName: 冬4
     scenePath: Assets/Scenes/Winter4.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+    entryDialogue:
+    - speaker: 0
+      speakerName: ""
+      text: "（搓手）还是好冷"
+    - speaker: 1
+      speakerName: ""
+      text: "没想到你能坚持到现在"
+    - speaker: 1
+      speakerName: ""
+      text: "就此结束吧"
+    - speaker: 0
+      speakerName: ""
+      text: "你已经无能为力了吗"
+    - speaker: 1
+      speakerName: ""
+      text: "你还没想起自己为何来到这里吗？"
+    - speaker: 0
+      speakerName: ""
+      text: "为了离开"
+    - speaker: 1
+      speakerName: ""
+      text: "我指的是来到这个世界"
+    - speaker: 0
+      speakerName: ""
+      text: "这不是该问你吗？"
+    - speaker: 1
+      speakerName: ""
+      text: "只有你自己才知道答案"
   - id: Winter5
     displayName: 冬5
     scenePath: Assets/Scenes/Winter5.unity
@@ -160,6 +443,31 @@ MonoBehaviour:
     displayName: 冬7
     scenePath: Assets/Scenes/Winter7.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+    entryDialogue:
+    - speaker: 1
+      speakerName: ""
+      text: "你已经耗尽了我的耐心"
+    - speaker: 1
+      speakerName: ""
+      text: "冻僵在这永冬中吧"
+    - speaker: 0
+      speakerName: ""
+      text: "小雪比谁都怕冻，但她依然敢于面对严冬"
+    - speaker: 0
+      speakerName: ""
+      text: "我曾告诉她"
+    - speaker: 0
+      speakerName: ""
+      text: "“不论什么时候，姐姐都可以是温暖你的那束光”"
+    - speaker: 0
+      speakerName: ""
+      text: "现在似乎反了过来"
+    - speaker: 0
+      speakerName: ""
+      text: "我感受到了家人们的光"
+    - speaker: 0
+      speakerName: ""
+      text: "他们正越过一切障碍照向我"
   - id: Winter8
     displayName: 冬8
     scenePath: Assets/Scenes/Winter8.unity
@@ -180,6 +488,16 @@ MonoBehaviour:
     displayName: 尾声
     scenePath: Assets/Scenes/WinterAutumn.unity
     music: {fileID: 8300000, guid: efbf0cdbd92444d9a53203e4441fa3a8, type: 3}
+    entryDialogue:
+    - speaker: 1
+      speakerName: ""
+      text: "别跑！"
+    - speaker: 0
+      speakerName: ""
+      text: "就差最后一步了"
+    - speaker: 0
+      speakerName: ""
+      text: "走完这里，也许就能回家了"
   dialoguePrefab: {fileID: 4170188003894178248, guid: 4d0f932645de64278a099b27ff9a9aa5, type: 3}
   menuMusic: {fileID: 8300000, guid: 1b75ffd4c0d04e808a3395ea58f73e31, type: 3}
   buttonSound: {fileID: 8300000, guid: 32fabbf7f0bc446d99752da3ced3ce3e, type: 3}

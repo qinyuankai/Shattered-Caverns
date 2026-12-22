@@ -141,11 +141,6 @@ public class GameFlowController : MonoBehaviour
         else EnterScene(sceneState);
     }
 
-    public void StartGame()
-    {
-        if (configuration.Levels.Count > 0) LoadLevel(configuration.Levels[0].id);
-    }
-
     public void LoadLevel(string levelId)
     {
         GameLevelDefinition level = configuration.FindLevel(levelId);
