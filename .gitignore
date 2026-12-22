@@ -45,3 +45,6 @@ sysinfo.txt
 crash-report.txt
 *.bak
 *.tmp
+
+!/ShatteredCaverns-Delivery-Windows-x64/*.exe
+/ShatteredCaverns-Delivery-Windows-x64.zip
