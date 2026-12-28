@@ -1,0 +1,37 @@
+name: Delivery checks
+on:
+  push:
+    branches: [main, deploy]
+  pull_request:
+    branches: [main, deploy]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: Install scheduler dependencies
+        run: python -m pip install -r automation/requirements.txt tzdata
+      - name: Validate build scenes
+        run: python -m unittest discover -s Tests -v
+      - name: Test development scheduler
+        run: python -m unittest discover -s automation/tests -v
+      - name: Test linked game sources
+        run: dotnet test Tests/Logic/Logic.csproj --settings Tests/logic.runsettings --collect:"XPlat Code Coverage" --results-directory TestResults --logger trx
+      - name: Summarize coverage
+        run: python Tests/coverage_summary.py TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logic-results
+          path: TestResults
+          if-no-files-found: warn

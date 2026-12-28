@@ -50,10 +50,19 @@ Assets/
 └── Resources/
 
 Docs/
-├── README.md
 ├── GDD.md
 ├── TDD.md
-└── AGENTS.md
+├── 道具文档.md
+├── AutumnMechanics.md
+├── WinterMechanics.md
+├── Worldview.md
+├── MeetingMinutes.md
+├── CodingStandards.md
+├── TestReport.md
+└── Deployment.md
+
+Tests/                     独立逻辑测试和关卡配置检查
+.github/workflows/         持续集成配置
 ```
 
 - 脚本按照职责放入现有的 `Character`、`Chunk`、`Items` 和 `Levels` 目录。
@@ -76,7 +85,7 @@ Docs/
 - 当前预制体数量较少，暂不进一步分类；数量增加后再分类。
 - `MainMenu`、`LevelSelect`、`Level0` 和各季节关卡场景放在 `Assets/Scenes`。
 - 当前其他游戏资源数量较少，暂不建立更细的资源分类；后续需要时再定义。
-- 当前没有新增顶层目录的需要。确需新增时，应先说明用途和目录归属。
+- Tests 放在 Assets 外，勿将引擎替身导入 Unity。确需新增时，应先说明用途和目录归属。
 - 游戏内对象、Prefab、场景和资源统一使用英文命名，不使用中文命名。
 
 ## 三、命名规范
@@ -177,7 +186,11 @@ Background → Environment → Characters → Effects → Foreground → UI
 
 `Docs/TDD.md` 记录技术基线、对象结构、脚本职责、公共接口、数据流、资源配置和实际实现约定。
 
-### 4.AGENTS
+### 4.交付材料
+
+会议纪要仅记录实际讨论。编码规范与工程约定保持一致。测试报告标明版本、验证范围和证据，部署说明区分源码构建与发行包运行。README 提供索引。
+
+### 5.AGENTS
 
 `AGENTS.md` 只记录长期有效的 AI 协作和工程修改规则，不记录阶段性任务清单或临时实验方案。
 

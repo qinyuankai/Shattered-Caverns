@@ -45,3 +45,10 @@ sysinfo.txt
 crash-report.txt
 *.bak
 *.tmp
+
+# Standalone tests, isolated from the Unity asset import pipeline
+/Tests/Logic/bin/
+/Tests/Logic/obj/
+!/Tests/Logic/Logic.csproj
+/TestResults/
+/Tests/__pycache__/

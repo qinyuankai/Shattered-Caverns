@@ -1,0 +1,11 @@
+<RunSettings>
+  <DataCollectionRunSettings><DataCollectors>
+    <DataCollector friendlyName="XPlat Code Coverage">
+      <Configuration>
+        <Format>cobertura</Format>
+        <IncludeTestAssembly>true</IncludeTestAssembly>
+        <ExcludeByFile>**/EngineDoubles.cs,**/GameLogicTests.cs,**/obj/**,**/Microsoft.NET.Test.Sdk.Program.cs</ExcludeByFile>
+      </Configuration>
+    </DataCollector>
+  </DataCollectors></DataCollectionRunSettings>
+</RunSettings>
