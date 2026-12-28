@@ -63,6 +63,18 @@
 
 Unity Editor 中可通过 `Tools > Shattered Caverns > Validate Game Flow` 验证关卡配置、连续选关与主要游戏流程。
 
+## 交付与开发记录
+
+Windows 发行版需要整个构建目录。源码交付分支为 deploy，入口场景为 MainMenu。游戏无需管理员账号。
+
+| 用途 | 入口 |
+| --- | --- |
+| 构建、启动与验收 | [安装、部署与运行](Docs/Deployment.md) |
+| 测试结果与复现 | [软件测试报告](Docs/TestReport.md) · [自动检查](.github/workflows/delivery.yml) |
+| 计划与变更 | [开发计划](PLAN.md) · [进度与逐次提交记录](PROGRESS.md) |
+| 协同开发 | [会议纪要](Docs/MeetingMinutes.md) · [代码规范](Docs/CodingStandards.md) |
+| 季节与叙事 | [秋季机关](Docs/AutumnMechanics.md) · [冬季光照](Docs/WinterMechanics.md) · [世界观](Docs/Worldview.md) |
+
 ## 项目文档
 
 - [玩法规则](Docs/GDD.md)
