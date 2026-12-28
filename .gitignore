@@ -52,3 +52,7 @@ crash-report.txt
 !/Tests/Logic/Logic.csproj
 /TestResults/
 /Tests/__pycache__/
+
+# Standalone delivery attachments
+/ShatteredCaverns-Delivery-Windows-x64.zip
+/Docs/TestEvidence/ShatteredCaverns-FullPlaythrough.mp4
