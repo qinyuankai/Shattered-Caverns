@@ -46,6 +46,7 @@ crash-report.txt
 *.bak
 *.tmp
 
+
 # Standalone tests, isolated from the Unity asset import pipeline
 /Tests/Logic/bin/
 /Tests/Logic/obj/
@@ -54,5 +55,6 @@ crash-report.txt
 /Tests/__pycache__/
 
 # Standalone delivery attachments
+!/ShatteredCaverns-Delivery-Windows-x64/*.exe
 /ShatteredCaverns-Delivery-Windows-x64.zip
 /Docs/TestEvidence/ShatteredCaverns-FullPlaythrough.mp4
