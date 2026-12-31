@@ -1,2 +1,4 @@
 ShatteredCaverns-Delivery-Windows-x64/ShatteredCaverns_Data/resources.assets.resS filter=lfs diff=lfs merge=lfs -text
 Docs/DeliveryReport.pdf binary
+Delivery/ShatteredCaverns-Delivery-Windows-x64.zip filter=lfs diff=lfs merge=lfs -text
+Delivery/68cfeca0cd61ba0d66ed7ea19bbbbd3f.mp4 filter=lfs diff=lfs merge=lfs -text
