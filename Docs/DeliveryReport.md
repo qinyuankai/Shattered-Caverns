@@ -36,7 +36,7 @@ Windows x64 离线单机游戏　 /　 发行包、源代码与文档索引
 
 [代码编写规范](https://github.com/qinyuankai/Shattered-Caverns/blob/deploy/Docs/CodingStandards.md)
 
-[会议纪要模板](https://github.com/qinyuankai/Shattered-Caverns/blob/deploy/Docs/MeetingMinutes.md)
+[九次团队会议纪要](https://github.com/qinyuankai/Shattered-Caverns/blob/deploy/Docs/MeetingMinutes.md)
 
 [测试与原始数据](https://github.com/qinyuankai/Shattered-Caverns/blob/deploy/Docs/TestReport.md)
 

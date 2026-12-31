@@ -56,7 +56,12 @@ Docs/
 ├── AutumnMechanics.md
 ├── WinterMechanics.md
 ├── Worldview.md
-├── MeetingMinutes.md
+├── MeetingMinutes.md          会议目录
+├── MeetingMinutes/            分次纪要
+├── DeliveryReport.md
+├── DeliveryReport.pdf
+├── ReportFigures/
+├── TestEvidence/
 ├── CodingStandards.md
 ├── TestReport.md
 └── Deployment.md
