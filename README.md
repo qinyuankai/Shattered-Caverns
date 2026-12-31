@@ -69,6 +69,8 @@ Windows 发行版需要整个构建目录。源码交付分支为 deploy，入�
 
 | 用途 | 入口 |
 | --- | --- |
+| C9 组交付报告 | [PDF 版](Docs/DeliveryReport.pdf) · [可编辑正文](Docs/DeliveryReport.md) |
+| Windows x64 | [发行目录](ShatteredCaverns-Delivery-Windows-x64/) · [游玩指南](ShatteredCaverns-Delivery-Windows-x64/游玩指南.md) · 从 Git 检出后先执行 git lfs pull |
 | 构建、启动与验收 | [安装、部署与运行](Docs/Deployment.md) |
 | 测试结果与复现 | [软件测试报告](Docs/TestReport.md) · [自动检查](.github/workflows/delivery.yml) |
 | 计划与变更 | [开发计划](PLAN.md) · [进度与逐次提交记录](PROGRESS.md) |

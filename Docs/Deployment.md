@@ -21,6 +21,8 @@
 | 渲染与依赖 | C#、URP 2D，依赖版本见 [manifest.json](../Packages/manifest.json) 与 [packages-lock.json](../Packages/packages-lock.json) |
 | 构建目标 | Windows，Intel 64-bit。安装与脚本后端匹配的 Windows 构建支持。 |
 
+从 Git 获取发行目录须安装 Git LFS 并执行 `git lfs install`。克隆完成后在仓库根目录执行 `git lfs pull` 和 `git lfs fsck`。确认 ShatteredCaverns_Data/resources.assets.resS 为 142,000,752 字节。若只有一行版本号及哈希、大小等文本，说明仍是指针文件。使用课程提供的完整发行 ZIP 可跳过此步骤。
+
 1. 运行 git clone --branch deploy --single-branch https://github.com/qinyuankai/Shattered-Caverns.git 并进入目录。记录 git rev-parse HEAD。确认工作区干净，避免混入本地 Unity 自动升级。
 2. 用 Unity Hub 添加包含 Assets、Packages、ProjectSettings 的项目根目录。首次导入时等待包恢复和脚本编译。确认 Console 无编译错误。
 3. 打开 Assets/Scenes/MainMenu.unity。执行 Tools > Shattered Caverns > Validate Game Flow，保存 Console 输出。此步骤检查配置和流程，另需逐关试玩。

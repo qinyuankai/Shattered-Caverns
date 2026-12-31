@@ -4,7 +4,7 @@
 
 ## 总览
 
-交付核对日期为 2026-12-28。游戏基线为 [096e6f1](https://github.com/qinyuankai/Shattered-Caverns/commit/096e6f1)。当前已配置 34 关和 2 个菜单场景。秋、冬共 20 关由团队确认可通关，其他关卡的实测结果见 [测试报告](Docs/TestReport.md)。下表按原 14 个批次保留验收口径，早期记录中的阻塞描述只代表当时情况。
+交付核对日期为 2026-12-31。发行包基于 096e6f1 构建，deploy 已整合主线发行目录和测试资料。团队确认 34 关通关、12 项功能通过，合并后复跑 45 项自动化检查全部通过。详见[交付报告](Docs/DeliveryReport.pdf)和[测试报告](Docs/TestReport.md)。下表保留原 14 个批次各自的验收口径。
 
 | Batch | 任务 | 状态 | 测试结果 | 提交记录 |
 |---|---|---|---|---|
@@ -15,13 +15,13 @@
 | 05 | 通关与失败界面重设计 | completed | Unity 编译通过；36 项流程验证通过；状态视觉、按钮显示和默认焦点验收通过 | 5c9189c |
 | 06 | HUD 视觉重设计 | completed | Unity 编译通过；36 项流程验证通过；4:3 实机显示和三类状态提示验收通过 | 17ed936 |
 | 07 | 全局动效、焦点与分辨率收口 | completed | 36 项回归通过；4:3、16:9、16:10、约 21:9 实机检查通过 | 5d0aa8e |
-| 08 | 正式关卡配置与存档校准 | in_progress | 34 个稳定 ID、36 个构建场景检查通过，存档真实读写待复核 | fad56da、9e685c6、5b9203e |
-| 09 | 正式通关与失败事件接入 | in_progress | 已接入正式关卡，团队确认秋冬通关，其他场景及失败路径待复测 | ceb6a5c、f9fbce9、096e6f1 |
+| 08 | 正式关卡配置与存档校准 | in_progress | 34 个稳定 ID、36 个构建场景检查通过，F10 重启存档通过 | fad56da、9e685c6、5b9203e |
+| 09 | 正式通关与失败事件接入 | in_progress | 已接入正式关卡，34 关通关，逐关失败路径未单列 | ceb6a5c、f9fbce9、096e6f1 |
 | 10 | 菜单与流程音频接入 | in_progress | 已接入音频，团队确认系统可用，菜单逐项复核待补 | 762bcf0、4edb1d8 |
 | 11 | 关卡音乐与玩法音效接入 | in_progress | 四季曲目和玩法音效已接入，逐项触发记录待补 | 4edb1d8 |
 | 12 | 可选 Windows 显示设置 | pending | 可选项，未确认独立显示设置的验收范围 |  |
-| 13 | Windows 构建与全量回归 | in_progress | 逻辑、场景和调度测试通过，Windows 发行包回归与性能待测 | 5b9203e |
-| 14 | main 同步与 Pull Request 整理 | in_progress | 主线已有 PR #1–#7 合并记录，交付资料已整理，远端发布需核验 | ab0209f、3184157 |
+| 13 | Windows 构建与全量回归 | in_progress | 发行包 12 项功能通过，已采样主菜单和冬 2，逐项见测试报告 | 5b9203e |
+| 14 | main 同步与 Pull Request 整理 | in_progress | 主线已有 PR #1–#7 合并记录，发行目录已合入 deploy，远端状态以 GitHub 为准 | ab0209f、3184157 |
 
 ## 更新规则
 
@@ -33,6 +33,13 @@
 6. 回退提交或发现回归时，应同步恢复状态并记录原因。
 
 ## 交付阶段补充记录
+
+### 发行包合并与交付报告 · 2026-12-31
+
+- 合入 d6bc9a0 的 Windows x64 发行目录和游玩指南。核对 269 个发行文件、原始 ZIP 校验值与 Git LFS 资源。
+- Windows 下复跑场景配置 4 项、开发工具 12 项、.NET 逻辑 29 项，全部通过。三份受测源码命中 182/212 行、90/94 个分支。
+- 从两个 PresentMon CSV 复算平均 FPS 和 P95，与 12 月 28 日记录一致。未增加新的实机采样。
+- 增补七章交付报告、四张 UML 图与发行版交互原型。会议纪要保留空白模板。
 
 ### 正式关卡、交互与音频 · 2026-12-22
 
@@ -227,5 +234,9 @@
 | 2026-12-21 | wangg-24 | merge: 同步 main 到剧情集成分支 | 美术、音频、资源、场景、脚本、文档、工程设置 | [fe0461e](https://github.com/qinyuankai/Shattered-Caverns/commit/fe0461ebd3ed651d37e402baf74e5e3f1c03441e) |
 | 2026-12-21 | Northhill | Merge pull request #7 from qinyuankai/integration/story-dialogue-pr | 美术、资源、脚本、文档 | [ab0209f](https://github.com/qinyuankai/Shattered-Caverns/commit/ab0209fdb3d6ed9241999feca11157d543c783d3) |
 | 2026-12-22 | wangg-24 | feat: 实装关卡入场对白并调整春夏关卡 | 场景、脚本、资源、文档 | [096e6f1](https://github.com/qinyuankai/Shattered-Caverns/commit/096e6f1e5c55433f99eb849565b36e192646ba39) |
+| 2026-12-22 | wangg-24 | chore: 添加 Windows 交付版与游玩指南 | 发行版、指南、LFS | [d6bc9a0](https://github.com/qinyuankai/Shattered-Caverns/commit/d6bc9a0422bcc59db815b04b71e71759212b0034) |
 | 2026-12-28 | qyk24 | test: 接入游戏逻辑单元测试、关卡清单校验与覆盖率工作流 | CI、其他、文档、测试 | [5b9203e](https://github.com/qinyuankai/Shattered-Caverns/commit/5b9203efacc162dc2c40b74af6f301d68f89dda3) |
 | 2026-12-28 | qyk24 | docs: 整理交付索引、会议纪要模板、编码规范、测试报告与部署说明 | 文档 | [3184157](https://github.com/qinyuankai/Shattered-Caverns/commit/31841577b66f1b7a7fb2b8032b09ec551eec5e44) |
+| 2026-12-28 | qyk24 | docs: 按提交核对开发批次并归档逐次变更 | 文档 | [cd71764](https://github.com/qinyuankai/Shattered-Caverns/commit/cd7176436808303b9315b21ca4e1d062cee72597) |
+| 2026-12-28 | wangg-24 | docs: 补齐交付版测试记录与部署说明 | 测试、文档 | [3e16d91](https://github.com/qinyuankai/Shattered-Caverns/commit/3e16d9134b607f8caa44c6276c77acfe190e4158) |
+| 2026-12-31 | qyk24 | merge: 将 Windows x64 发行目录、LFS 配置及游玩指南合入 deploy | 发行版、配置 | [aba7e2c](https://github.com/qinyuankai/Shattered-Caverns/commit/aba7e2c76fb3a7452c21c1b2e2f0244463964309) |

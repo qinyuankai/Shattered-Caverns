@@ -104,6 +104,10 @@ python Tests/coverage_summary.py TestResults
 
 Unity 内另行执行 Tools > Shattered Caverns > Validate Game Flow。保留 Console 的实际输出。最终按 [部署说明](Deployment.md) 验收 Windows 包。
 
+### 合并后复核 · 2026-12-31
+
+在 Windows 的 deploy 集成版本 aba7e2c 上复跑上述三组检查，4 + 12 + 29 项全部通过，行与分支覆盖率同第六节。重新读取两份原始 CSV，平均 FPS 和 P95 与第五节一致。本次未重新采集硬件数据，人工记录仍以 12 月 28 日为准。
+
 ## 八、问题与回归
 
 2026-12-28 的 Windows x64 交付包人工验收中，12 项功能用例全部通过。
